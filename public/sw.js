@@ -82,7 +82,10 @@ async function cacheFirst(request, cacheName) {
     if (hit) return hit;
 
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    // A build asset that is not on disk yet (mid-deploy) falls through to the SPA
+    // shell: HTML with a 200. Stored here it would be served as the script forever.
+    const html = (response.headers.get('content-type') || '').includes('text/html');
+    if (response.ok && !html) cache.put(request, response.clone());
     return response;
 }
 

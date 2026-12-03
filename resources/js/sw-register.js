@@ -16,6 +16,10 @@ export default function registerServiceWorker() {
 
     window.addEventListener('load', async () => {
         try {
+            // Null on a first visit. The worker claims the page the moment it
+            // activates, and that fires controllerchange too — an install, not
+            // an update. Reloading for it loaded every first visit twice.
+            const hadController = !!navigator.serviceWorker.controller;
             const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
 
             registration.addEventListener('updatefound', () => {
@@ -33,7 +37,7 @@ export default function registerServiceWorker() {
 
             let reloading = false;
             navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (reloading) return;
+                if (!hadController || reloading) return;
                 reloading = true;
                 window.location.reload();
             });
