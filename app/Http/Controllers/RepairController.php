@@ -23,7 +23,7 @@ class RepairController extends Controller
         $photoPath = null;
         if ($request->hasFile('photo')) {
             $file = $request->file('photo');
-            $name = 'r'.now()->format('YmdHis').'-'.Str::random(6).'.'.$file->getClientOriginalExtension();
+            $name = 'r'.now()->format('YmdHis').'-'.Str::random(6).'.'.$file->extension();
             $file->move(public_path('images/repairs'), $name);
             $photoPath = 'images/repairs/'.$name;
         }

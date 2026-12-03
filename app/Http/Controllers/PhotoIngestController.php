@@ -93,7 +93,7 @@ class PhotoIngestController extends Controller
         $image = $this->ingest->store(
             product: $product,
             sha256: $sha,
-            extension: $file->getClientOriginalExtension() ?: 'jpg',
+            extension: $file->extension() ?: 'jpg',
             sourceName: $data['source_name'],
             frame: isset($data['frame']) ? (int) $data['frame'] : null,
             view: $data['view'] ?? null,

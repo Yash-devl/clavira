@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Certificate;
 use App\Models\FxRate;
+use App\Models\RepairRequest;
 use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\Concerns\BuildsShop;
 use Tests\TestCase;
 
@@ -106,5 +108,30 @@ class StorefrontSurfacesTest extends TestCase
         $item = WishlistItem::firstOrFail();
         $this->assertSame($customer->id, $item->user_id);
         $this->assertNull($item->session_token);
+    }
+
+    /**
+     * The filename a browser sends is attacker-chosen, and this folder is served
+     * straight from the web root: a JPEG stored as .html is a page on our origin.
+     */
+    public function test_a_repair_photo_is_filed_under_the_extension_its_bytes_say(): void
+    {
+        // Real JPEG bytes under a hostile name. UploadedFile::fake() cannot stand
+        // in: it reports the MIME type of the name, never of the bytes.
+        $jpeg = tempnam(sys_get_temp_dir(), 'clv');
+        copy(public_path('images/catalog/d2-earring-03.jpg'), $jpeg);
+
+        $this->post('/api/repairs', [
+            'name' => 'Asha',
+            'email' => 'asha@example.com',
+            'phone' => '9000000000',
+            'message' => 'Loose stone.',
+            'photo' => new UploadedFile($jpeg, 'page.html', 'text/html', null, true),
+        ])->assertCreated();
+
+        $path = RepairRequest::sole()->photo_path;
+        @unlink(public_path($path));
+
+        $this->assertStringEndsWith('.jpg', $path);
     }
 }

@@ -89,7 +89,7 @@ class ProductAdminController extends Controller
         $request->validate(['image' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096']);
 
         $file = $request->file('image');
-        $name = 'u'.now()->format('YmdHis').'-'.Str::random(6).'.'.$file->getClientOriginalExtension();
+        $name = 'u'.now()->format('YmdHis').'-'.Str::random(6).'.'.$file->extension();
         $file->move(public_path('images/catalog/uploads'), $name);
 
         $image = $product->images()->create([
