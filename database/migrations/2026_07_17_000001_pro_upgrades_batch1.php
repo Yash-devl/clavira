@@ -10,11 +10,20 @@ return new class extends Migration
     {
         // Verified-buyer flag on reviews — set true when the reviewer's email
         // has a real (paid+) order containing the product being reviewed.
-        Schema::table('reviews', function (Blueprint $table) {
-            $table->boolean('verified')->default(false)->after('status');
-        });
+        // Guarded: the 2026-08-21 deploy died at migrate and was never root-caused.
+        // Live has none of the later migrations, so this file is where it stopped or
+        // never started — and MySQL DDL is not transactional, so either half of it
+        // may already exist there.
+        if (! Schema::hasColumn('reviews', 'verified')) {
+            Schema::table('reviews', function (Blueprint $table) {
+                $table->boolean('verified')->default(false)->after('status');
+            });
+        }
 
         // Repair / restoration service intake (on-brand for Jadau/Kundan heirlooms).
+        if (Schema::hasTable('repair_requests')) {
+            return;
+        }
         Schema::create('repair_requests', function (Blueprint $table) {
             $table->id();
             $table->string('name');

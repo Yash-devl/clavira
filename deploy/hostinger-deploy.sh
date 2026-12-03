@@ -46,3 +46,30 @@ php artisan route:cache
 php artisan view:clear
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] deploy complete"
+
+# ---- appended 2026-12-03 (append-only — see NOTE at the top) ----------------
+# Git replaces this file on pull, so the bash already running it finishes the
+# OLD copy: anything appended here first runs on the deploy AFTER the one that
+# delivers it. Everything below is idempotent for that reason.
+
+# vendor/ ships in the repo and the server has no Composer, so nothing ever
+# refreshed the package manifest — a newly added package (dompdf, for invoice
+# PDFs) was never registered. Rebuild it, then re-cache against it.
+php artisan package:discover
+php artisan config:cache
+php artisan route:cache
+
+# Static files that live in public/ but are served from the web root. Only
+# build/ and images/ were exposed before, so the PWA files and the try-on
+# models fell through to the SPA shell (HTML with a 200).
+for f in sw.js manifest.webmanifest offline.html; do
+  if [ -f "$LARAVEL_DIR/public/$f" ]; then cp -f "$LARAVEL_DIR/public/$f" "$DOCROOT/$f"; fi
+done
+if [ -d "$LARAVEL_DIR/public/models" ] && [ ! -L "$DOCROOT/models" ]; then
+  rm -rf "$DOCROOT/models"
+  ln -sfn "$LARAVEL_DIR/public/models" "$DOCROOT/models"
+fi
+# robots.txt is a route now; the static copy setup left at the web root shadows it.
+if [ ! -f "$LARAVEL_DIR/public/robots.txt" ]; then rm -f "$DOCROOT/robots.txt"; fi
+
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] post-deploy sync complete"
