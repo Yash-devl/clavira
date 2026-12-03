@@ -47,6 +47,17 @@ php artisan view:clear
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] deploy complete"
 
+# --- appended (per the append-only rule above) ---------------------------
+# Try-on runtime + 3D pieces live under laravel/public but must be reachable
+# at the web root, same as images/. Symlinks survive future pulls, so this
+# only has to succeed once. NOTE: on the deploy that first ships these lines
+# bash is still executing the previous version of this file (old inode), so
+# they take effect from the NEXT changed deploy onward — push any trivial
+# commit after the main one to trigger it.
+[ -L "$DOCROOT/models" ] || { rm -rf "$DOCROOT/models"; ln -sfn "$LARAVEL_DIR/public/models" "$DOCROOT/models"; }
+[ -L "$DOCROOT/mediapipe" ] || { rm -rf "$DOCROOT/mediapipe"; ln -sfn "$LARAVEL_DIR/public/mediapipe" "$DOCROOT/mediapipe"; }
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] tryon runtime symlinks ensured"
+
 # ---- appended 2026-12-03 (append-only — see NOTE at the top) ----------------
 # Git replaces this file on pull, so the bash already running it finishes the
 # OLD copy: anything appended here first runs on the deploy AFTER the one that
@@ -60,15 +71,11 @@ php artisan config:cache
 php artisan route:cache
 
 # Static files that live in public/ but are served from the web root. Only
-# build/ and images/ were exposed before, so the PWA files and the try-on
-# models fell through to the SPA shell (HTML with a 200).
+# build/ and images/ were exposed before, so the PWA files fell through to the
+# SPA shell (HTML with a 200). models/ and mediapipe/ are linked just above.
 for f in sw.js manifest.webmanifest offline.html; do
   if [ -f "$LARAVEL_DIR/public/$f" ]; then cp -f "$LARAVEL_DIR/public/$f" "$DOCROOT/$f"; fi
 done
-if [ -d "$LARAVEL_DIR/public/models" ] && [ ! -L "$DOCROOT/models" ]; then
-  rm -rf "$DOCROOT/models"
-  ln -sfn "$LARAVEL_DIR/public/models" "$DOCROOT/models"
-fi
 # robots.txt is a route now; the static copy setup left at the web root shadows it.
 if [ ! -f "$LARAVEL_DIR/public/robots.txt" ]; then rm -f "$DOCROOT/robots.txt"; fi
 
