@@ -156,22 +156,26 @@ gate via `ADMIN_GATE_KEY`), nightly `clavira:backup` with 14-day retention,
 
 ## 7. Documentation index (`docs/`)
 
+Anything marked ⚠️ below predates the Hostinger Cloud move and the December release,
+in whole or in part. Read those as history and take §8 of this file as current.
+
 | File | What it holds |
 |---|---|
-| `LOCALHOST-SETUP.md` | New-PC setup, step by step with screenshot checkpoints |
-| `HANDOVER-NEW-TEAM.md` | Full handover: system overview, **server repoint procedure (Part C)**, boss checklist |
-| `ADMIN-ACCESS-AND-DEPLOY.md` | Admin panel access, owner sign-in, invites, security features, production `.env` reference |
-| `ROADMAP.md` | Phase status — what's done, what's pending and on whom |
-| `BUILD-LOG.md` | Detailed history of completed work |
+| `LOCALHOST-SETUP.md` | New-PC setup, step by step with screenshot checkpoints. Current — and its "repoint your remote off `marketing-ankan`" step is about **your clone**, which is still right. |
+| `HANDOVER-NEW-TEAM.md` | The Aug 2026 handover: system overview and boss checklist. ⚠️ **Stale (24 Aug).** Part A2's "live is running pre-upgrade code" and Part C's server repoint both describe the decommissioned server — ignore them, see §8. |
+| `ADMIN-ACCESS-AND-DEPLOY.md` | Admin panel access, owner sign-in, invites, security features, production `.env` reference — all still accurate. ⚠️ Its **deploy (§6) and cron (§8) sections are stale (5 Aug)**: they describe `deploy/hostinger-deploy.sh` on the old server. How deploys work now is §2 above. |
+| `ROADMAP.md` | Phase status and what's blocked on whom. ⚠️ **Stale (5 Aug):** predates try-on shipping and the December release, and its test count (39/169) is long overdue. |
+| `BUILD-LOG.md` | History of completed work. ⚠️ **Stale (15 Jul):** nothing since is recorded. |
 | `CREDENTIALS.local.md` | **Git-ignored; NOT in the repo.** Owner credentials — must be handed over privately |
-| `TRYON-MODELS.md` | 3D try-on asset notes |
+| `TRYON-MODELS.md` | 3D try-on asset notes (the CAD-to-GLB pipeline and the converted ring lot) |
 
 ## 8. Current state & pending work (as of 2026-12-14)
 
 **Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 14 except cross-browser QA,
-15 (live deploy), 16 (backups/monitoring), 17 (GST invoice PDF); admin hardening;
-accessibility AA pass; virtual try-on; repair requests. The test suite is **54 tests /
-245 assertions** on sqlite `:memory:` — `php artisan test` (never `config:cache` first).
+15 (live deploy), 16 monitoring (`/api/health`, automated gold-rate fetch),
+17 (GST invoice PDF); admin hardening; accessibility AA pass; virtual try-on;
+repair requests. The test suite is **54 tests / 245 assertions** on sqlite `:memory:`
+— `php artisan test` (never `config:cache` first).
 
 **The December 2026 release is out.** Four pull requests merged on 2026-12-14: #2
 (database schema) and #3 (the code) split the release so the schema landed first,
@@ -200,6 +204,13 @@ pipeline works end to end: `Yash-devl/clavira` → `main` → the Cloud cron. `P
   courier quotes.
 
 **Open — ours:**
+- **Nightly database backups do not run on live.** `clavira:backup` dumps via
+  `mysqldump` through Symfony `Process`, and this server disables `exec`/`shell_exec`/
+  `proc_open` for artisan (§2), so the scheduled job cannot work there — phase 16
+  shipped its monitoring half only. Meanwhile every deploy runs `migrate --force`
+  against the live database, so rule 7's "the owner takes a backup first" is currently
+  the only safety net, and it is manual. Fixing it means a PHP-only dump (PDO, no
+  shelling out) or leaning on hPanel's own backups instead.
 - Cross-browser QA, Safari/iOS in particular. The last unticked item in phase 14.
 - `docs/ROADMAP.md` (29 Jul), `docs/BUILD-LOG.md` (15 Jul) and
   `docs/HANDOVER-NEW-TEAM.md` (24 Aug) all predate the Cloud move and the December
