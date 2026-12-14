@@ -166,24 +166,52 @@ gate via `ADMIN_GATE_KEY`), nightly `clavira:backup` with 14-day retention,
 | `CREDENTIALS.local.md` | **Git-ignored; NOT in the repo.** Owner credentials — must be handed over privately |
 | `TRYON-MODELS.md` | 3D try-on asset notes |
 
-## 8. Current state & pending work (as of 2026-08-19)
+## 8. Current state & pending work (as of 2026-12-14)
 
-**Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 15 (live deploy),
-16 (backups/monitoring); admin hardening; accessibility AA pass.
+**Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 14 except cross-browser QA,
+15 (live deploy), 16 (backups/monitoring), 17 (GST invoice PDF); admin hardening;
+accessibility AA pass; virtual try-on; repair requests. The test suite is **54 tests /
+245 assertions** on sqlite `:memory:` — `php artisan test` (never `config:cache` first).
+
+**The December 2026 release is out.** Four pull requests merged on 2026-12-14: #2
+(database schema) and #3 (the code) split the release so the schema landed first,
+then #4 fixed try-on on live by serving the public files the Cloud web root does not
+publish (see §2), and #5 turned off Navratna's try-on, which was showing a ring the
+customer could not buy. `dev` and `main` are level.
+
+**The server-remote handover task is DONE — do not re-open it.** Earlier versions of
+this section told you to repoint the live server's git remote away from the abandoned
+`marketing-ankan` account before anything else. The move to Hostinger Cloud on
+2026-11-22 replaced that server outright, and the December release proves the current
+pipeline works end to end: `Yash-devl/clavira` → `main` → the Cloud cron. `Part C` of
+`docs/HANDOVER-NEW-TEAM.md` describes the old server and no longer applies.
 
 **Open — blocked on the owners (not on you):**
 - Phase 10 payments go-live: live Razorpay keys in the server `.env`, webhook secret
   in the Razorpay dashboard, then `RAZORPAY_ENABLED=true` and real payment tests.
+  Until then the site cannot take money — everything else about checkout is built.
+- `SELLER_GSTIN` and the other `SELLER_*` vars in the server `.env`. Until they are
+  set every tax invoice prints watermarked **PROVISIONAL**, so this wants doing in the
+  same pass as the Razorpay keys, before the first real order.
+- SMTP mailbox password in the server `.env`. Order confirmations, admin invites and
+  login alerts are built and will silently not send until it is there.
 - Phase 7: real product photography, final prices/SKUs, legal review of policy copy.
 - International shipping figures in `config/countries.php` are placeholders pending
   courier quotes.
 
-**Open — handover tasks (do these before anything else):**
-- **Repoint the live server's git remote to the new repo** (it still points at the
-  abandoned `marketing-ankan` account). Full procedure: `docs/HANDOVER-NEW-TEAM.md`
-  Part C. Until done, pushes to `main` in the new repo NEVER reach clavira.in.
-- Obtain `docs/CREDENTIALS.local.md` and hPanel/SSH access from the previous
-  developer / boss.
+**Open — ours:**
+- Cross-browser QA, Safari/iOS in particular. The last unticked item in phase 14.
+- `docs/ROADMAP.md` (29 Jul), `docs/BUILD-LOG.md` (15 Jul) and
+  `docs/HANDOVER-NEW-TEAM.md` (24 Aug) all predate the Cloud move and the December
+  release. Treat this section as the current picture and those three as history until
+  someone refreshes them.
+- Obtain `docs/CREDENTIALS.local.md` and hPanel access from the boss if you do not
+  have them.
+
+**What no session can check from here:** the live server, its `.env` and its deploy
+log are all outside this repo, and the owners hold the hosting account. Anything about
+what is actually running on clavira.in has to come from opening the site or from
+whoever holds hPanel — never assume it from the repo.
 
 ## 9. Working with this team (beginner protocol)
 
