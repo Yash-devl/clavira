@@ -169,6 +169,38 @@ if ($gateKey = config('admin.gate_key')) {
     });
 }
 
+// Files that live in public/ but that the Cloud server's web root does not publish:
+// it exposes only /build (refreshed by the server's deploy script) and /images (a
+// symlink). Anything else in public/ falls through to the SPA below and comes back
+// as HTML - which is how the try-on camera runtime, the service worker and its
+// offline page all failed silently on the first release to this server. A new
+// top-level path in public/ needs adding to the pattern here.
+Route::get('/{file}', function (string $file) {
+    // The pattern admits no dots except before the extension, so "../" cannot reach
+    // this far; realpath() containment is the second lock, in case a symlink ever
+    // lands under public/ pointing somewhere it shouldn't.
+    $root = realpath(public_path());
+    $path = realpath(public_path($file));
+    abort_unless($path && is_file($path) && str_starts_with($path, $root.DIRECTORY_SEPARATOR), 404);
+
+    // Browsers are strict here: a service worker must be JavaScript and wasm must be
+    // application/wasm, or they are refused outright.
+    $types = [
+        'js' => 'text/javascript',
+        'wasm' => 'application/wasm',
+        'glb' => 'model/gltf-binary',
+        'webmanifest' => 'application/manifest+json',
+        'html' => 'text/html',
+    ];
+
+    return response()->file($path, [
+        'Content-Type' => $types[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? 'application/octet-stream',
+        // The worker must be re-checked on every visit, or a fix to it takes a day to
+        // reach anyone. The camera runtime is ~20 MB and changes only with a release.
+        'Cache-Control' => $file === 'sw.js' ? 'no-cache' : 'public, max-age=604800',
+    ]);
+})->where('file', '(models|mediapipe)/[A-Za-z0-9_\-/]+\.[A-Za-z0-9]+|sw\.js|manifest\.webmanifest|offline\.html');
+
 // SPA — React Router owns every non-API path. When a gate key is configured,
 // admin UI paths 404 unless the visitor has knocked first (set-password links
 // stay reachable so invitees can always activate their accounts).
