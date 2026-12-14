@@ -86,4 +86,38 @@ class GoldRateFreshnessTest extends TestCase
         $this->assertNotNull($service->publish(12405.94, force: true));
         $this->assertSame(12405.94, GoldRate::latest_rate()->rate_24k);
     }
+
+    /**
+     * Exactly the live situation found on 2026-12-14: clavira.in had served
+     * rate_24k 7450 dated 2026-07-15 since launch. A flat 20% guard measured
+     * against that baseline refused every catch-up towards ~12,400 as a ~66%
+     * move — and refusing kept the baseline stale, which kept it refusing. The
+     * guard was a one-way ratchet that locked itself shut.
+     */
+    public function test_a_long_stale_baseline_no_longer_locks_out_the_catch_up(): void
+    {
+        $this->seedRate(GoldRate::fromPure(7450.00) + [
+            'rate_date' => today()->subDays(152)->toDateString(),
+            'effective_at' => now()->subDays(152),
+        ]);
+
+        $published = app(GoldRateService::class)->publish(12405.94);
+
+        $this->assertNotNull($published, 'A five-month-stale rate is still locked out of catching up.');
+        $this->assertSame(12405.94, GoldRate::latest_rate()->rate_24k);
+    }
+
+    /** Widening with age must not turn the guard off — a broken feed is still refused. */
+    public function test_the_widened_band_still_refuses_a_broken_feed(): void
+    {
+        $this->seedRate(GoldRate::fromPure(12400.00) + [
+            'rate_date' => today()->subDays(3)->toDateString(),
+            'effective_at' => now()->subDays(3),
+        ]);
+
+        // 3 days of slack allows 60%; a feed returning ten times the real rate
+        // is 900% and must still be rejected.
+        $this->assertNull(app(GoldRateService::class)->publish(124000.00));
+        $this->assertSame(12400.0, GoldRate::latest_rate()->rate_24k);
+    }
 }

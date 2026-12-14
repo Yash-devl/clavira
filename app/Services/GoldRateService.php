@@ -123,13 +123,29 @@ class GoldRateService
 
         if ($last && $last->rate_24k > 0 && ! $force) {
             $move = abs($rate24k - $last->rate_24k) / $last->rate_24k;
-            $max = (float) config('clavira.gold_rate.max_move', 0.20);
+
+            // The guard can only meaningfully defend a RECENT baseline. Measured
+            // against a stale one it becomes a ratchet that locks itself shut:
+            // live sat on 7450 from 2026-07-15 for five months because every
+            // catch-up towards ~12,400 was a ~66% move and got refused — and
+            // refusing kept the baseline stale, which kept it refusing. Widen
+            // the band by the baseline's age, so a day-on-day feed glitch is
+            // still caught (1 day = the configured 20%) while a recovery after
+            // an outage gets through instead of being locked out forever.
+            //
+            // ponytail: linear in days, deliberately crude — a stale baseline is
+            // not worth defending precisely. If a tighter band is ever wanted,
+            // check against an absolute plausible range rather than the last row.
+            $days = max(1, (int) abs($last->effective_at?->diffInDays(now()) ?? 1));
+            $max = (float) config('clavira.gold_rate.max_move', 0.20) * $days;
 
             if ($move > $max) {
                 Log::warning('Gold rate publish rejected by sanity check', [
                     'fetched' => $rate24k,
                     'last' => $last->rate_24k,
                     'move' => $move,
+                    'max_allowed' => $max,
+                    'baseline_age_days' => $days,
                 ]);
 
                 return null;

@@ -95,7 +95,14 @@ class AdminUserController extends Controller
         }
 
         AdminInvitation::where('user_id', $user->id)->delete();
-        $user->update(['is_admin' => false]);
+
+        // Direct assignment, NOT update(['is_admin' => false]): is_admin is
+        // deliberately absent from User::$fillable so a request body can never
+        // mass-assign it. Mass assignment silently DROPS a non-fillable key, so
+        // the update() form returned ok while leaving is_admin = 1 and the
+        // revoked admin fully signed in.
+        $user->is_admin = false;
+        $user->save();
 
         return response()->json(['ok' => true]);
     }
@@ -123,10 +130,16 @@ class AdminUserController extends Controller
             return response()->json(['message' => 'This link is invalid or has expired. Ask an owner to re-send it.'], 422);
         }
 
-        $invite->user->update([
-            'password' => Hash::make($data['password']),
-            'is_admin' => true,
-        ]);
+        // is_admin is not fillable, so passing it to update() here was silently
+        // dropped — harmless in practice, because invite() already granted the
+        // flag by direct assignment, so this was only ever re-asserting it. Set
+        // it directly anyway: it is the honest way to write it, and under
+        // Model::preventSilentlyDiscardingAttributes (on outside production)
+        // the update() form would now throw rather than quietly drop.
+        $invite->user->password = Hash::make($data['password']);
+        $invite->user->is_admin = true;
+        $invite->user->save();
+
         $invite->update(['accepted_at' => now()]);
 
         return response()->json(['ok' => true, 'email' => $invite->email]);
