@@ -217,6 +217,31 @@ per-gram metal rate in every product's price breakup.
 `GOLD_RATE_MAX_MOVE`. Day-to-day moves sit well inside 20%, so once it is
 current the scheduled job keeps it there.
 
+### Demo-mode orders already in the live database
+
+Until 2026-12-14 a demo checkout wrote `order.status = 'paid'` having collected
+nothing. `paid` feeds reported revenue, the verified-purchase badge on reviews,
+and the GST invoice series, so **every demo order since launch has been telling
+those three things it was real money.** The code no longer does this, but rows
+already written are untouched.
+
+To size up the backlog, on the server:
+
+```bash
+php artisan clavira:demo-audit
+```
+
+**Strictly read-only** — it runs SELECTs and prints. It reports demo orders by
+status, how much of the dashboard's revenue figure is demo, which invoice
+numbers they have consumed, how many are still one click from consuming
+another, and any verified review badges resting only on a demo order.
+
+There is deliberately no `--fix`. What the right correction is — void the
+orders, cancel them, restate the invoice series, strip the review badges — is
+an accounting and tax question for the owners, not something a command should
+guess. The invoice series is gapless by design, so removing numbers leaves
+holes.
+
 ### Why the schedule uses `Schedule::call`, not `Schedule::command`
 
 This server disables `exec`/`shell_exec`/`proc_open` for PHP CLI. Laravel runs a
