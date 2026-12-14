@@ -8,23 +8,60 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+/*
+|--------------------------------------------------------------------------
+| Scheduled jobs — why these are Schedule::call and not Schedule::command
+|--------------------------------------------------------------------------
+|
+| The live server (Hostinger Cloud) disables exec/shell_exec/proc_open for
+| PHP CLI. Laravel's scheduler runs a Schedule::command() entry by building a
+| shell line and handing it to Symfony Process — see Event::execute() in
+| vendor/laravel/framework/.../Scheduling/Event.php, which calls
+| Process::fromShellCommandline(...)->run(). Symfony Process needs proc_open,
+| so on this host EVERY Schedule::command() entry fails to spawn, and
+| `php artisan schedule:run` reports nothing useful while doing nothing.
+|
+| Schedule::call() instead produces a CallbackEvent, whose execute() is just
+| $container->call($callback) — the command runs in-process, no subprocess,
+| no proc_open. Hence Artisan::call() inside a closure.
+|
+| Keep it that way. Converting any entry below back to Schedule::command()
+| silently stops it running on live; tests/Feature/ScheduleTest.php guards it.
+|
+| A closure has no command name of its own, so ->name() is required before
+| ->withoutOverlapping() can build its mutex key.
+|
+| THIS STILL NEEDS ITS CRON ENTRY. None of it fires unless hPanel runs
+| `schedule:run` every minute — see docs/ADMIN-ACCESS-AND-DEPLOY.md section 8.
+| As of 2026-12-14 that entry has never been added, so nothing here has ever
+| run on live (/api/health reports "no backup found").
+*/
+
 // Publish the day's gold rate before the storefront's first Indian visitors.
-// NOTE: this only fires if `php artisan schedule:run` is on cron. The Hostinger
-// box currently runs ONLY deploy/hostinger-deploy.sh, so a second hPanel cron
-// entry is required — see docs/ADMIN-ACCESS-AND-DEPLOY.md.
-Schedule::command('clavira:gold-rate-fetch')
+// The storefront also self-heals lazily on every rate read, so this is a
+// freshness optimisation rather than the only thing keeping the ticker right.
+Schedule::call(fn () => Artisan::call('clavira:gold-rate-fetch') === 0)
+    ->name('clavira:gold-rate-fetch')
     ->dailyAt('09:15')
     ->withoutOverlapping();
 
-// Nightly database backup, in the quiet hours for Indian traffic. Same cron
-// caveat as above: without `schedule:run` on cron this never fires.
-// --quiet-success keeps cron mail silent unless something actually broke.
-Schedule::command('clavira:backup --quiet-success')
+// Nightly database backup, in the quiet hours for Indian traffic.
+//
+// WARNING: this command cannot succeed on the current server even once the
+// cron entry exists. clavira:backup dumps via mysqldump through Symfony
+// Process, which is the very thing proc_open blocks. It is left scheduled on
+// purpose: a daily "Database backup FAILED" line in the log is an honest
+// record of an unsolved problem, and /api/health already reports the gap.
+// Fixing it means a PHP-only dump (PDO, no shelling out) or relying on
+// hPanel's own backups and retiring this command.
+Schedule::call(fn () => Artisan::call('clavira:backup', ['--quiet-success' => true]) === 0)
+    ->name('clavira:backup')
     ->dailyAt('02:30')
     ->withoutOverlapping();
 
 // Indicative FX for NRI price display. Cheap and keyless; the storefront also
 // refreshes lazily, so this is belt-and-braces rather than load-bearing.
-Schedule::command('clavira:fx-fetch')
+Schedule::call(fn () => Artisan::call('clavira:fx-fetch') === 0)
+    ->name('clavira:fx-fetch')
     ->dailyAt('05:45')
     ->withoutOverlapping();

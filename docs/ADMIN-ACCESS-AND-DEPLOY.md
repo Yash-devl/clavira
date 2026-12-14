@@ -158,28 +158,76 @@ committed to the repo and shipped as-is.
 | Add another staff admin | Admin → Admins |
 | Verify a certificate (public) | `/verify` |
 
-_Last updated: 2026-07-16 (live domain clavira.in; owner passwords set directly — see the
+_Section 8 updated 2026-12-14 (scheduler fixed for the Cloud server's `proc_open`
+restriction; the cron entry it needs is still not added). Rest last updated
+2026-07-16 and predates the November server move — treat CLAUDE.md section 8 as
+current where the two disagree._
+
+_Originally: 2026-07-16 (live domain clavira.in; owner passwords set directly — see the
 git-ignored `docs/CREDENTIALS.local.md` on the dev machine)._
 
 ---
 
 ## 8. Scheduled jobs — the second cron entry
 
-The deploy cron (`deploy/hostinger-deploy.sh`) only pulls and rebuilds. Laravel's
-own scheduled jobs need a **separate hPanel cron entry**, running every minute:
+> **Status 2026-12-14: this entry has never been added.** `/api/health` reports
+> `"backup": "no backup found"`, which is the proof — nothing in the schedule has
+> ever run on live. The paths below are from the old (pre-November) server;
+> confirm the real Laravel root in hPanel before pasting anything.
+
+The deploy cron only pulls and rebuilds. Laravel's own scheduled jobs need a
+**separate hPanel cron entry**, running every minute:
 
 ```bash
-cd ~/domains/clavira.in/laravel && php artisan schedule:run >> /dev/null 2>&1
+cd ~/domains/clavira.in/laravel && php artisan schedule:run
 ```
 
-Without it, neither of these ever fires:
+Send the output to a file rather than `/dev/null` for the first few days — this
+has never run here, so you want to see it working:
+
+```bash
+cd ~/domains/clavira.in/laravel && php artisan schedule:run >> storage/logs/schedule.log 2>&1
+```
+
+Without it, none of these ever fires:
 
 | Job | When | What breaks without it |
 |---|---|---|
-| `clavira:gold-rate-fetch` | 09:15 daily | The storefront ticker keeps yesterday's rate until an owner publishes one by hand. |
+| `clavira:gold-rate-fetch` | 09:15 daily | Nothing visible — the storefront self-heals the rate lazily on read. Freshness only. |
+| `clavira:fx-fetch` | 05:45 daily | Nothing visible — also self-heals lazily. Freshness only. |
 | `clavira:backup` | 02:30 daily | **No database backups at all.** |
 
+### Why the schedule uses `Schedule::call`, not `Schedule::command`
+
+This server disables `exec`/`shell_exec`/`proc_open` for PHP CLI. Laravel runs a
+`Schedule::command()` entry by building a shell line and handing it to Symfony
+`Process` (`Event::execute` → `Process::fromShellCommandline`), which needs
+`proc_open`. **On this host every `Schedule::command()` entry fails to spawn and
+`schedule:run` exits 0 having done nothing.**
+
+`routes/console.php` therefore registers each job as
+`Schedule::call(fn () => Artisan::call(...))->name(...)`, which runs in-process.
+Do not convert them back — it breaks only in production, because XAMPP allows
+`proc_open` and a reverted entry looks fine locally.
+`tests/Feature/ScheduleTest.php` guards this.
+
 ### Backups
+
+> **`clavira:backup` cannot succeed on the current server, cron entry or not.**
+> It dumps by invoking `mysqldump` through Symfony `Process` — the very thing
+> `proc_open` being disabled blocks. Adding the cron entry above makes the job
+> *run*, then fail at the dump and log `Database backup FAILED`. It is left
+> scheduled deliberately, as an honest daily record of an unsolved problem.
+>
+> Two ways out, neither done yet:
+> 1. **Use hPanel's own automated backups** (Cloud Professional includes them)
+>    and retire this command. Least work; check they are enabled and that
+>    someone knows the restore path.
+> 2. **Rewrite the dump in pure PHP** (PDO `SELECT` → `INSERT` statements, no
+>    shelling out) so it works under the restriction.
+>
+> Until one of those lands, the only safety net before a migration is the owner
+> taking a manual backup — and every deploy runs `migrate --force` on live.
 
 Dumps are written to `storage/backups/` (outside the web root, git-ignored) and
 the newest 14 are kept — change with `BACKUP_KEEP_DAYS`. If `mysqldump` is not on
@@ -191,7 +239,10 @@ Run one by hand at any time:
 php artisan clavira:backup
 ```
 
-A failed backup emails every address in `ADMIN_OWNERS` and logs the reason.
+A failed backup emails every address in `ADMIN_OWNERS` and logs the reason —
+but **the email will not arrive until the SMTP password is in the server `.env`**,
+so right now the log is the only channel. Mail failure is swallowed on purpose so
+it cannot mask the real error.
 **Copy dumps off the server periodically** — a backup that only exists on the
 machine it is backing up is not a backup.
 
