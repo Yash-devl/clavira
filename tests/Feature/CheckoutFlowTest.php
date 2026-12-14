@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Services\OrderMailer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\BuildsShop;
 use Tests\TestCase;
@@ -88,7 +89,16 @@ class CheckoutFlowTest extends TestCase
             ->assertUnprocessable();
     }
 
-    public function test_confirm_marks_paid_and_emails_exactly_once_even_with_webhook_replay(): void
+    /**
+     * Demo mode collects nothing, so nothing downstream may be told it did.
+     *
+     * This test previously asserted 'paid' — it was codifying the bug. On live,
+     * demo checkout marked orders paid for zero rupees, which inflated the
+     * dashboard's revenue figure, granted verified-purchase review rights, and
+     * let the customer download a GST-numbered TAX INVOICE that permanently
+     * consumed a number from the CLV-INV series.
+     */
+    public function test_a_demo_checkout_never_claims_the_order_was_paid(): void
     {
         Mail::fake();
 
@@ -99,16 +109,58 @@ class CheckoutFlowTest extends TestCase
         $this->postJson('/api/cart', ['product_id' => $product->id, 'qty' => 1])->assertOk();
         $place = $this->postJson('/api/checkout', $this->shippingForm())->assertOk();
 
-        $gatewayOrderId = $place->json('gateway_order_id');
-
-        $this->postJson('/api/checkout/confirm', ['gateway_order_id' => $gatewayOrderId])
+        $this->postJson('/api/checkout/confirm', ['gateway_order_id' => $place->json('gateway_order_id')])
             ->assertOk()
-            ->assertJsonPath('status', 'paid');
+            ->assertJsonPath('status', 'pending');
+
+        $order = Order::firstOrFail();
+        $this->assertSame('pending', $order->status);
+        $this->assertSame('demo', Payment::firstOrFail()->status);
+
+        // Not invoiceable: the whole point. A zero-rupee order must never burn
+        // a number out of the fiscal-year invoice series.
+        $this->assertFalse(app(\App\Services\InvoiceService::class)->invoiceable($order));
+
+        // No confirmation, and crucially the single-send stamp is NOT burned,
+        // so a real confirmation can still go out once payments go live.
+        $this->assertNull($order->confirmation_email_sent_at);
+        Mail::assertNothingSent();
+    }
+
+    /**
+     * The real gateway path, with a genuine HMAC — previously untested, so
+     * nothing proved that tightening the demo branch left live checkout intact.
+     */
+    public function test_a_real_payment_marks_paid_and_emails_exactly_once(): void
+    {
+        Mail::fake();
+
+        config([
+            'services.razorpay.enabled' => true,
+            'services.razorpay.key_id' => 'rzp_test_keyid',
+            'services.razorpay.key_secret' => 'rzp_test_secret',
+        ]);
+        Http::fake(['api.razorpay.com/*' => Http::response(['id' => 'order_REAL123'], 200)]);
+
+        $product = $this->makeProduct();
+        $customer = $this->makeCustomer();
+
+        $this->actingAs($customer);
+        $this->postJson('/api/cart', ['product_id' => $product->id, 'qty' => 1])->assertOk();
+        $this->postJson('/api/checkout', $this->shippingForm())->assertOk();
+
+        $signature = hash_hmac('sha256', 'order_REAL123|pay_REAL999', 'rzp_test_secret');
+
+        $this->postJson('/api/checkout/confirm', [
+            'gateway_order_id' => 'order_REAL123',
+            'payment_id' => 'pay_REAL999',
+            'signature' => $signature,
+        ])->assertOk()->assertJsonPath('status', 'paid');
 
         $order = Order::firstOrFail();
         $this->assertSame('paid', $order->status);
-        $this->assertNotNull($order->confirmation_email_sent_at);
         $this->assertSame('captured', Payment::firstOrFail()->status);
+        $this->assertNotNull($order->confirmation_email_sent_at);
 
         // The webhook path reaching the same order later must not re-send.
         app(OrderMailer::class)->sendConfirmation($order->fresh());
@@ -117,6 +169,59 @@ class CheckoutFlowTest extends TestCase
         // The confirmation goes to the address on the ORDER (the shipping
         // form), which may legitimately differ from the account email.
         Mail::assertSent(OrderPlacedMail::class, fn (OrderPlacedMail $mail) => $mail->hasTo('buyer@example.com'));
+    }
+
+    public function test_a_settled_payment_cannot_be_downgraded_by_a_replay(): void
+    {
+        config([
+            'services.razorpay.enabled' => true,
+            'services.razorpay.key_id' => 'rzp_test_keyid',
+            'services.razorpay.key_secret' => 'rzp_test_secret',
+        ]);
+        Http::fake(['api.razorpay.com/*' => Http::response(['id' => 'order_REAL456'], 200)]);
+
+        $product = $this->makeProduct();
+        $customer = $this->makeCustomer();
+
+        $this->actingAs($customer);
+        $this->postJson('/api/cart', ['product_id' => $product->id, 'qty' => 1])->assertOk();
+        $this->postJson('/api/checkout', $this->shippingForm())->assertOk();
+
+        $this->postJson('/api/checkout/confirm', [
+            'gateway_order_id' => 'order_REAL456',
+            'payment_id' => 'pay_REAL456',
+            'signature' => hash_hmac('sha256', 'order_REAL456|pay_REAL456', 'rzp_test_secret'),
+        ])->assertOk();
+
+        // Replaying with a junk signature used to flip both rows to 'failed'.
+        $this->postJson('/api/checkout/confirm', [
+            'gateway_order_id' => 'order_REAL456',
+            'payment_id' => 'pay_REAL456',
+            'signature' => 'not-the-real-signature',
+        ])->assertOk()->assertJsonPath('status', 'paid');
+
+        $this->assertSame('paid', Order::firstOrFail()->status);
+        $this->assertSame('captured', Payment::firstOrFail()->status);
+    }
+
+    public function test_one_customer_cannot_confirm_another_customers_payment(): void
+    {
+        $product = $this->makeProduct();
+
+        $victim = $this->makeCustomer(['email' => 'victim@example.com']);
+        $this->actingAs($victim);
+        $this->postJson('/api/cart', ['product_id' => $product->id, 'qty' => 1])->assertOk();
+        $place = $this->postJson('/api/checkout', $this->shippingForm())->assertOk();
+        $gatewayOrderId = $place->json('gateway_order_id');
+
+        $attacker = $this->makeCustomer(['email' => 'attacker@example.com']);
+        $this->actingAs($attacker);
+
+        $this->postJson('/api/checkout/confirm', ['gateway_order_id' => $gatewayOrderId])
+            ->assertNotFound();
+
+        // The victim's order is untouched.
+        $this->assertSame('pending', Order::firstOrFail()->status);
     }
 
     public function test_confirm_with_bad_stub_signature_fails_the_order(): void

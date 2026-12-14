@@ -119,8 +119,25 @@ class CheckoutController extends Controller
             'signature' => 'nullable|string',
         ]);
 
-        $payment = Payment::where('gateway_order_id', $data['gateway_order_id'])->firstOrFail();
+        // Scoped to the caller: the gateway_order_id is known to the customer,
+        // so an unscoped lookup let anyone signed in act on anyone's payment.
+        $payment = Payment::where('gateway_order_id', $data['gateway_order_id'])
+            ->whereHas('order', fn ($q) => $q->where('user_id', $request->user()->id))
+            ->firstOrFail();
+
         $order = $payment->order;
+
+        // Never re-decide a settled payment. Without this, replaying the
+        // callback with a junk signature flipped a genuinely captured payment
+        // and its order to 'failed', and nothing ever put them back.
+        if ($payment->status === 'captured') {
+            return response()->json([
+                'order_no' => $order->order_no,
+                'status' => $order->status,
+                'total' => $order->total,
+                'email' => $order->email,
+            ]);
+        }
 
         $ok = $this->gateway->verifySignature(
             $data['gateway_order_id'],
@@ -135,15 +152,30 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Payment verification failed.'], 422);
         }
 
+        // In demo mode verifySignature() waves through any 'stub_' id, so $ok
+        // above says nothing about money. Nothing was collected, so neither row
+        // may claim otherwise: 'paid' is what feeds reported revenue, the
+        // verified-purchase gate on reviews, and the GST invoice series, and a
+        // zero-rupee order must reach none of them. 'pending' is the truth — the
+        // order exists and is awaiting payment — and it is already cancellable.
+        $demo = ! $this->gateway->enabled();
+
         $payment->update([
-            'status' => 'captured',
-            'gateway_payment_id' => $data['payment_id'] ?? 'demo',
+            'status' => $demo ? 'demo' : 'captured',
+            'gateway_payment_id' => $data['payment_id'] ?? ($demo ? 'demo' : null),
             'gateway_signature' => $data['signature'] ?? null,
         ]);
-        $order->update(['status' => 'paid']);
+        $order->update(['status' => $demo ? 'pending' : 'paid']);
 
         // Confirmation email. Idempotent — the webhook may also reach this order.
-        $this->mailer->sendConfirmation($order);
+        //
+        // Skipped for a demo order on purpose. sendConfirmation() stamps
+        // confirmation_email_sent_at to guarantee a single send, so mailing a
+        // demo order would burn that stamp and the customer could never be sent
+        // a real confirmation once payments go live.
+        if (! $demo) {
+            $this->mailer->sendConfirmation($order);
+        }
 
         // Clear the cart
         if ($token = $request->session()->get('cart_token')) {
@@ -152,7 +184,7 @@ class CheckoutController extends Controller
 
         return response()->json([
             'order_no' => $order->order_no,
-            'status' => 'paid',
+            'status' => $order->status,
             'total' => $order->total,
             'email' => $order->email,
         ]);
