@@ -39,13 +39,13 @@ export default function CollectionPage() {
                 )}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
                     {(data?.products ?? []).map((p, i) => (
-                        <Reveal key={p.id} delay={(i % 4) * 0.05}>
+                        <Reveal key={p.id} delay={(i % 4) * 0.05} variant="zoom">
                             <ProductCard product={p} />
                         </Reveal>
                     ))}
                 </div>
                 {data && data.products.length === 0 && (
-                    <p className="text-center py-20 font-display text-xl text-charcoal/50">
+                    <p className="text-center py-20 font-display text-xl text-charcoal/60">
                         This edit is being curated — new pieces arriving soon.
                     </p>
                 )}

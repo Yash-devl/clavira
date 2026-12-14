@@ -6,7 +6,8 @@ import { Card, Field, Money, inputCls } from './ui';
 
 const EMPTY = {
     category_id: '', name: '', sku: '', description: '', story: '',
-    base_price: '', diamond_type: 'lab_grown', diamond_quality: 'VVS · E–F',
+    base_price: '', gross_weight_g: '', making_charge: '', metal_value: '', stone_value: '',
+    diamond_type: 'lab_grown', diamond_quality: 'VVS · E–F',
     default_metal: 'yellow', default_purity: 18,
     is_jadau: false, igi_certified: true, bis_hallmarked: true, featured: false, active: true,
 };
@@ -99,7 +100,7 @@ export default function ProductEdit() {
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <h1 className="font-display text-2xl">{isNew ? 'New Product' : form.name || 'Edit Product'}</h1>
                 <div className="flex items-center gap-3">
-                    {msg && <span className="text-sm text-gold">{msg}</span>}
+                    {msg && <span className="text-sm text-gold-ink">{msg}</span>}
                     {!isNew && <button type="button" onClick={destroy} className="text-sm text-maroon hover:underline">Delete</button>}
                     <button type="submit" disabled={busy} className="btn-gold !py-2.5 !px-6">{busy ? 'Saving…' : 'Save'}</button>
                 </div>
@@ -116,6 +117,14 @@ export default function ProductEdit() {
                     </Field>
                     <Field label="SKU (blank = auto)"><input value={form.sku ?? ''} onChange={set('sku')} className={inputCls} /></Field>
                     <Field label="Base price (INR)"><input required type="number" min="0" step="1" value={form.base_price} onChange={set('base_price')} className={inputCls} /></Field>
+                    {/* Price-breakup inputs. Gold weight drives the live gold
+                        value on the PDP; leave blank to fall back to the stored
+                        composition. Making charge is used as-is; the stone is
+                        the remainder, so the breakup always sums to the price. */}
+                    <Field label="Gold weight (grams)"><input type="number" min="0" step="0.001" value={form.gross_weight_g ?? ''} onChange={set('gross_weight_g')} className={inputCls} /></Field>
+                    <Field label="Making charge (INR)"><input type="number" min="0" step="1" value={form.making_charge ?? ''} onChange={set('making_charge')} className={inputCls} /></Field>
+                    <Field label="Metal value (INR, optional)"><input type="number" min="0" step="1" value={form.metal_value ?? ''} onChange={set('metal_value')} className={inputCls} /></Field>
+                    <Field label="Stone value (INR, optional)"><input type="number" min="0" step="1" value={form.stone_value ?? ''} onChange={set('stone_value')} className={inputCls} /></Field>
                     <Field label="Diamond type">
                         <select value={form.diamond_type} onChange={set('diamond_type')} className={inputCls}>
                             {Object.entries(diamondLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -173,12 +182,12 @@ export default function ProductEdit() {
                                 <div className="flex justify-between px-1 py-1 text-[10px]">
                                     {img.is_primary
                                         ? <span className="text-gold uppercase tracking-wide">Primary</span>
-                                        : <button type="button" onClick={() => makePrimary(img.id)} className="text-charcoal/50 hover:text-gold">Set primary</button>}
+                                        : <button type="button" onClick={() => makePrimary(img.id)} className="text-charcoal/60 hover:text-gold">Set primary</button>}
                                     <button type="button" onClick={() => removeImage(img.id)} className="text-maroon/70 hover:text-maroon">✕</button>
                                 </div>
                             </div>
                         ))}
-                        {images.length === 0 && <p className="text-sm text-charcoal/40">No images yet — upload one.</p>}
+                        {images.length === 0 && <p className="text-sm text-charcoal/60">No images yet — upload one.</p>}
                     </div>
                 </Card>
             )}
@@ -188,7 +197,7 @@ export default function ProductEdit() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm min-w-[560px]">
                             <thead>
-                                <tr className="text-left text-[10px] uppercase tracking-[0.16em] text-charcoal/50 border-b border-gold/20">
+                                <tr className="text-left text-[10px] uppercase tracking-[0.16em] text-charcoal/60 border-b border-gold/20">
                                     <th className="py-2 pr-3">Metal</th>
                                     <th className="py-2 pr-3">Purity</th>
                                     <th className="py-2 pr-3">Diamond</th>

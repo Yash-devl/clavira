@@ -3,11 +3,20 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../api';
 import { diamondLabel, formatPrice, metalLabel } from '../format';
 import { useCart } from '../store';
+import { ApproxPrice } from '../currency';
+import CompareSlider from '../components/CompareSlider';
+import JewelleryTryOn from '../components/JewelleryTryOn';
+import { track } from '../analytics';
 import WishlistButton from '../components/WishlistButton';
 import ProductReviews from '../components/ProductReviews';
 import Stars from '../components/Stars';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
+import PriceBreakup from '../components/PriceBreakup';
+import CertificateViewer from '../components/CertificateViewer';
+import GuideModal from '../components/GuideModal';
+
+const DIAMOND_TINT = { lab_grown: '#eaf2f5', natural: '#f3eef7', polki: '#f5ede1', none: '#f3ecdd' };
 
 const RING_SIZES = ['6', '8', '10', '12', '14', '16', '18'];
 const METAL_SWATCH = { yellow: '#d9b36c', white: '#dcdcdc', rose: '#dda583' };
@@ -22,12 +31,17 @@ export default function ProductPage() {
     const [size, setSize] = useState('');
     const [openSection, setOpenSection] = useState('description');
     const [adding, setAdding] = useState(false);
+    const [guide, setGuide] = useState(null);
+    const [compare, setCompare] = useState(false);
+    const [tryOn, setTryOn] = useState(false);
     const cartApi = useCart();
 
     useEffect(() => {
         setData(null);
+        setCompare(false); // a new piece starts in the normal single-image view
         api.get(`/products/${slug}`).then(({ data }) => {
             setData(data);
+            track.viewItem(data.product);
             setActiveImg(0);
             setMetal(data.product.default_metal);
             setPurity(data.product.default_purity);
@@ -39,6 +53,14 @@ export default function ProductPage() {
 
     const product = data?.product;
     const variants = product?.variants ?? [];
+
+    // Compare the selected image against the next one in the set, wrapping at
+    // the end so the last thumbnail still has something to wipe against.
+    const images = product?.images ?? [];
+    const compareWith = images.length > 1 ? images[(activeImg + 1) % images.length] : null;
+
+    // Try-on needs a prepared transparent cutout; pieces without one show no button.
+    const tryOnPiece = product ? window.__CLAVIRA?.tryon?.pieces?.[product.slug] ?? null : null;
 
     const metals = useMemo(() => [...new Set(variants.map((v) => v.metal))], [variants]);
     const purities = useMemo(() => [...new Set(variants.map((v) => v.purity))].sort((a, b) => a - b), [variants]);
@@ -91,7 +113,7 @@ export default function ProductPage() {
     return (
         <main className="max-w-7xl mx-auto px-4 lg:px-8 py-10">
             {/* Breadcrumb */}
-            <nav className="text-[11px] uppercase tracking-[0.18em] text-charcoal/50 mb-8" aria-label="Breadcrumb">
+            <nav className="text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-8" aria-label="Breadcrumb">
                 <Link to="/" className="hover:text-gold">Home</Link>
                 <span className="mx-2">/</span>
                 <Link to={`/category/${product.category.slug}`} className="hover:text-gold">{product.category.name}</Link>
@@ -102,17 +124,29 @@ export default function ProductPage() {
             <div className="grid lg:grid-cols-2 gap-10 lg:gap-16">
                 {/* Gallery */}
                 <div>
-                    <div className="img-zoom aspect-square bg-ivory-dark">
-                        {product.images[activeImg] && (
-                            <img
-                                src={`/${product.images[activeImg].path}`}
-                                alt={product.name}
-                                className="w-full h-full object-cover"
-                            />
-                        )}
-                    </div>
+                    {compare && compareWith ? (
+                        <CompareSlider
+                            before={`/${product.images[activeImg].path}`}
+                            after={`/${compareWith.path}`}
+                            beforeAlt={`${product.name} — studio view`}
+                            afterAlt={`${product.name} — alternate view`}
+                            beforeLabel="This view"
+                            afterLabel="Alternate"
+                        />
+                    ) : (
+                        <div className="img-zoom aspect-square bg-ivory-dark">
+                            {product.images[activeImg] && (
+                                <img
+                                    src={`/${product.images[activeImg].path}`}
+                                    alt={product.name}
+                                    className="w-full h-full object-cover"
+                                />
+                            )}
+                        </div>
+                    )}
+
                     {product.images.length > 1 && (
-                        <div className="flex gap-3 mt-4">
+                        <div className="flex items-center gap-3 mt-4 flex-wrap">
                             {product.images.map((img, i) => (
                                 <button
                                     key={img.id}
@@ -123,7 +157,34 @@ export default function ProductPage() {
                                     <img src={`/${img.path}`} alt="" className="w-full h-full object-cover" />
                                 </button>
                             ))}
+
+                            {/* Side-by-side wipe against the next image in the set. */}
+                            <button
+                                type="button"
+                                onClick={() => setCompare((v) => !v)}
+                                aria-pressed={compare}
+                                className="ml-auto inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-gold-ink border border-gold/30 hover:border-gold px-3 py-2"
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                                    <path d="M12 4v16M4 7h5v10H4zM15 7h5v10h-5z" />
+                                </svg>
+                                {compare ? 'Exit compare' : 'Compare'}
+                            </button>
                         </div>
+                    )}
+
+                    {tryOnPiece && (
+                        <button
+                            type="button"
+                            onClick={() => setTryOn(true)}
+                            className="btn-outline w-full mt-4 !py-3"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                                <path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2" />
+                                <circle cx="12" cy="12" r="3.2" />
+                            </svg>
+                            {tryOnPiece.mode === 'finger' ? 'Try it on your hand' : 'Try it on with your camera'}
+                        </button>
                     )}
                 </div>
 
@@ -143,25 +204,41 @@ export default function ProductPage() {
                     {data.rating?.count > 0 && (
                         <div className="flex items-center gap-2 mt-3">
                             <Stars value={data.rating.average} size={15} />
-                            <span className="text-xs text-charcoal/50">{data.rating.average} · {data.rating.count} review{data.rating.count === 1 ? '' : 's'}</span>
+                            <span className="text-xs text-charcoal/60">{data.rating.average} · {data.rating.count} review{data.rating.count === 1 ? '' : 's'}</span>
                         </div>
                     )}
                     <p className="text-charcoal/60 mt-3 leading-relaxed">{product.description}</p>
 
                     <p className="font-display text-3xl text-gold mt-6">{formatPrice(price)}</p>
-                    <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/40 mt-1">
+                    <p className="text-sm mt-1"><ApproxPrice value={price} /></p>
+                    <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-1">
                         Inclusive of all certifications · GST additional at checkout
                     </p>
+
+                    <PriceBreakup
+                        price={price}
+                        components={{
+                            metal_value: product.metal_value,
+                            making_charge: product.making_charge,
+                            stone_value: product.stone_value,
+                            gross_weight_g: product.gross_weight_g,
+                        }}
+                        goldRate={data.gold_rate}
+                        purity={purity}
+                    />
+
+                    <CertificateViewer certificate={data.certificate} product={product} />
 
                     {/* Configurator */}
                     <div className="mt-8 space-y-6">
                         {metals.length > 1 && (
-                            <Option label={`Metal — ${metalLabel[metal]}`}>
+                            <Option label={`Metal — ${metalLabel[metal]}`} guide="metal" onGuide={setGuide}>
                                 {metals.map((m) => (
                                     <button
                                         key={m}
                                         onClick={() => setMetal(m)}
                                         aria-label={metalLabel[m]}
+                                        title={metalLabel[m]}
                                         className={`w-9 h-9 rounded-full border-2 transition-transform ${metal === m ? 'border-gold scale-110' : 'border-charcoal/20'}`}
                                         style={{ background: METAL_SWATCH[m] }}
                                     />
@@ -170,7 +247,7 @@ export default function ProductPage() {
                         )}
 
                         {purities.length > 1 && (
-                            <Option label="Gold Purity">
+                            <Option label="Gold Purity" guide="metal" onGuide={setGuide}>
                                 {purities.map((p) => (
                                     <Pill key={p} active={purity === p} onClick={() => setPurity(p)}>{p}kt</Pill>
                                 ))}
@@ -178,17 +255,28 @@ export default function ProductPage() {
                         )}
 
                         {diamonds.length > 1 && (
-                            <Option label="Diamond">
+                            <Option label="Diamond" guide="diamond" onGuide={setGuide}>
                                 {diamonds.map((d) => (
-                                    <Pill key={d} active={diamond === d} onClick={() => setDiamond(d)}>
-                                        {diamondLabel[d]}
-                                    </Pill>
+                                    <button
+                                        key={d}
+                                        onClick={() => setDiamond(d)}
+                                        className={`flex items-center gap-2.5 border px-3 py-2 transition-colors ${
+                                            diamond === d ? 'border-gold bg-gold-pale/50' : 'border-gold/30 hover:border-gold'
+                                        }`}
+                                    >
+                                        <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ background: DIAMOND_TINT[d] }}>
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8a6d3f" strokeWidth="1.3">
+                                                <path d="M6 3h12l3 6-9 12L3 9l3-6zM3 9h18M9 3l3 18M15 3l-3 18" />
+                                            </svg>
+                                        </span>
+                                        <span className="text-[12px] leading-tight text-left">{diamondLabel[d]}</span>
+                                    </button>
                                 ))}
                             </Option>
                         )}
 
                         {isRing && (
-                            <Option label="Ring Size (Indian)">
+                            <Option label="Ring Size (Indian)" guide="size" onGuide={setGuide}>
                                 {RING_SIZES.map((s) => (
                                     <Pill key={s} active={size === s} onClick={() => setSize(s)}>{s}</Pill>
                                 ))}
@@ -205,7 +293,7 @@ export default function ProductPage() {
                         </Link>
                     </div>
 
-                    <p className="text-[11px] text-charcoal/50 mt-4 leading-relaxed">
+                    <p className="text-[11px] text-charcoal/60 mt-4 leading-relaxed">
                         ✦ Made to order · Dispatched fully insured · Diamonds can be lab-grown or natural as required
                     </p>
 
@@ -262,14 +350,26 @@ export default function ProductPage() {
                         <h2 className="font-display text-3xl gold-rule">You May Also Admire</h2>
                     </Reveal>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-                        {data.related.map((p) => (
-                            <ProductCard key={p.id} product={p} />
+                        {data.related.map((p, i) => (
+                            <Reveal key={p.id} delay={(i % 4) * 0.05} variant="zoom">
+                                <ProductCard product={p} />
+                            </Reveal>
                         ))}
                     </div>
                 </section>
             )}
 
             <ProductReviews slug={product.slug} />
+
+            <GuideModal guide={guide} onClose={() => setGuide(null)} />
+
+            {tryOn && tryOnPiece && (
+                <JewelleryTryOn
+                    piece={tryOnPiece}
+                    productName={product.name}
+                    onClose={() => setTryOn(false)}
+                />
+            )}
         </main>
     );
 }
@@ -282,10 +382,23 @@ function Badge({ children, dark = false }) {
     );
 }
 
-function Option({ label, children }) {
+function Option({ label, children, guide, onGuide }) {
     return (
         <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-charcoal/60 mb-3">{label}</p>
+            <div className="flex items-center justify-between mb-3">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-charcoal/60">{label}</p>
+                {guide && (
+                    <button
+                        onClick={() => onGuide(guide)}
+                        className="flex items-center gap-1 text-[11px] text-gold-ink hover:text-charcoal transition-colors"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                            <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
+                        </svg>
+                        Guide
+                    </button>
+                )}
+            </div>
             <div className="flex flex-wrap gap-2">{children}</div>
         </div>
     );

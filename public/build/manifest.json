@@ -1,6 +1,12 @@
 {
+  "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs": {
+    "file": "assets/vision_bundle-DU5csDql.js",
+    "name": "vision_bundle",
+    "src": "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-CW6zRnKz.css",
+    "file": "assets/app-gVPUn2Ym.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -8,10 +14,20 @@
       "app.css"
     ]
   },
+  "resources/js/components/tryon/JewelleryStage3D.js": {
+    "file": "assets/JewelleryStage3D-kdplRcn3.js",
+    "name": "JewelleryStage3D",
+    "src": "resources/js/components/tryon/JewelleryStage3D.js",
+    "isDynamicEntry": true
+  },
   "resources/js/main.jsx": {
-    "file": "assets/main-BtN33vFB.js",
+    "file": "assets/main-BDZRHNyQ.js",
     "name": "main",
     "src": "resources/js/main.jsx",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/components/tryon/JewelleryStage3D.js",
+      "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs"
+    ]
   }
 }

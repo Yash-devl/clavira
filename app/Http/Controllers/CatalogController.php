@@ -7,18 +7,37 @@ use App\Models\Certificate;
 use App\Models\Collection;
 use App\Models\GoldRate;
 use App\Models\Product;
+use App\Services\GoldRateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    public function __construct(private readonly GoldRateService $goldRates) {}
+
     public function home(): JsonResponse
     {
+        // The ticker reads from here; never let it serve yesterday's rate when
+        // today's is fetchable (the scheduler cron may simply not be running).
+        $this->goldRates->ensureFresh();
+
         return response()->json([
             'categories' => Category::where('active', true)->orderBy('sort_order')->get(),
             'collections' => Collection::where('active', true)->orderBy('sort_order')->get(),
             'featured' => Product::with('images')->where('featured', true)->where('active', true)->get()
                 ->map(fn ($p) => $this->card($p)),
+            'testimonials' => \App\Models\Review::with('product:id,name,slug')
+                ->where('status', 'approved')->where('rating', '>=', 4)
+                ->latest('approved_at')->limit(8)->get()
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'name' => $r->name,
+                    'rating' => $r->rating,
+                    'title' => $r->title,
+                    'body' => \Illuminate\Support\Str::limit($r->body, 220),
+                    'product_name' => $r->product?->name,
+                    'product_slug' => $r->product?->slug,
+                ]),
             'gold_rate' => GoldRate::latest_rate(),
             'contact' => [
                 'whatsapp' => config('clavira.whatsapp'),
@@ -42,6 +61,12 @@ class CatalogController extends Controller
         }
         if ($request->query('jadau') === '1') {
             $query->where('is_jadau', true);
+        }
+        if ($metal = $request->query('metal')) {
+            $query->whereHas('variants', fn ($q) => $q->where('metal', $metal));
+        }
+        if ($purity = $request->query('purity')) {
+            $query->whereHas('variants', fn ($q) => $q->where('purity', (int) $purity));
         }
         if ($min = $request->query('min_price')) {
             $query->where('base_price', '>=', (float) $min);
@@ -82,6 +107,9 @@ class CatalogController extends Controller
         return response()->json([
             'product' => $product,
             'related' => $related,
+            // Lets the PDP price breakup value the gold at today's published
+            // rate instead of a figure frozen at seed time.
+            'gold_rate' => GoldRate::latest_rate(),
             'certificate' => $certificate?->only(['certificate_no', 'type']),
             'rating' => [
                 'count' => (clone $approved)->count(),
@@ -126,18 +154,54 @@ class CatalogController extends Controller
 
     public function goldRate(): JsonResponse
     {
+        $this->goldRates->ensureFresh();
+
         return response()->json(['gold_rate' => GoldRate::latest_rate()]);
+    }
+
+    /**
+     * Public rate history for the /gold-rate page. Always returns the full
+     * 30-day window; the page slices it client-side for its 7/14/21/30 toggle
+     * so switching ranges costs no round-trip.
+     */
+    public function goldRateHistory(): JsonResponse
+    {
+        $this->goldRates->ensureFresh();
+
+        $current = GoldRate::latest_rate();
+        $previous = GoldRate::previousDay();
+
+        $change = null;
+        if ($current && $previous) {
+            $change = [
+                'rate_24k' => round($current->rate_24k - $previous->rate_24k, 2),
+                'rate_22k' => round($current->rate_22k - $previous->rate_22k, 2),
+                'rate_18k' => round($current->rate_18k - $previous->rate_18k, 2),
+                'rate_14k' => round($current->rate_14k - $previous->rate_14k, 2),
+                'since' => ($previous->rate_date ?? $previous->effective_at)->toDateString(),
+            ];
+        }
+
+        return response()->json([
+            'gold_rate' => $current,
+            'change' => $change,
+            'series' => GoldRate::series(30),
+        ]);
     }
 
     private function card(Product $p): array
     {
+        $primary = $p->primaryImage();
+
         return [
             'id' => $p->id,
             'name' => $p->name,
             'slug' => $p->slug,
             'price' => $p->base_price,
             'currency' => $p->currency,
-            'image' => $p->primaryImage(),
+            'image' => $primary,
+            // A different shot for the card's hover crossfade (null when only one image)
+            'image_alt' => $p->images->firstWhere('path', '!=', $primary)?->path,
             'diamond_type' => $p->diamond_type,
             'diamond_quality' => $p->diamond_quality,
             'is_jadau' => $p->is_jadau,
