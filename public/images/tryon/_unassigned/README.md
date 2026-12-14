@@ -42,3 +42,20 @@ Cutout needed three passes beyond a plain flood fill:
   3. neutral-grey removal — the cast shadow is dead neutral (sat 0.008) while
      gold sits at 0.55 and the diamonds at lum 233, so a narrow neutral+mid
      luminance band lifts the shadow and touches neither
+
+---
+
+## floral-baguette-cluster-ring.png  (was wired to navratna-diamond-ring)
+
+Live on the Navratna Diamond Ring product until 2026-12-14, and WRONG there: this
+is a white-metal floral cluster of baguette diamonds with added sparkle effects,
+while that product's only photo (`images/catalog/p06_05.jpg`) is a pink-centre
+three-stone ring with emerald-cut side stones. Caught by an end-to-end test of the
+live try-on, where it drew correctly on the finger but showed the wrong piece.
+
+Its finger-hole geometry was already measured, if a matching product turns up:
+
+    'mode'     => 'finger',
+    'anchor_x' => 0.487,
+    'anchor_y' => 0.794,
+    'scale'    => 1.26,

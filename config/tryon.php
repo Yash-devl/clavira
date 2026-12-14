@@ -106,13 +106,12 @@ return [
         ],
 
         // anchor/scale measured from each cutout's own finger hole.
-        'navratna-diamond-ring' => [
-            'mode' => 'finger',
-            'asset' => '/images/tryon/navratna-diamond-ring.png',
-            'anchor_x' => 0.487,
-            'anchor_y' => 0.794,
-            'scale' => 1.26,
-        ],
+        //
+        // navratna-diamond-ring is deliberately absent: its cutout was a floral
+        // baguette cluster, while the product's only photo is a pink-centre
+        // three-stone ring, so customers were trying on a ring they could not
+        // buy. The image is parked in _unassigned/ until a cutout is made from
+        // the product's own photo.
         'rose-swirl-statement-ring' => [
             'mode' => 'finger',
             'asset' => '/images/tryon/rose-swirl-statement-ring.png',
