@@ -156,34 +156,73 @@ gate via `ADMIN_GATE_KEY`), nightly `clavira:backup` with 14-day retention,
 
 ## 7. Documentation index (`docs/`)
 
+Anything marked ⚠️ below predates the Hostinger Cloud move and the December release,
+in whole or in part. Read those as history and take §8 of this file as current.
+
 | File | What it holds |
 |---|---|
-| `LOCALHOST-SETUP.md` | New-PC setup, step by step with screenshot checkpoints |
-| `HANDOVER-NEW-TEAM.md` | Full handover: system overview, **server repoint procedure (Part C)**, boss checklist |
-| `ADMIN-ACCESS-AND-DEPLOY.md` | Admin panel access, owner sign-in, invites, security features, production `.env` reference |
-| `ROADMAP.md` | Phase status — what's done, what's pending and on whom |
-| `BUILD-LOG.md` | Detailed history of completed work |
+| `LOCALHOST-SETUP.md` | New-PC setup, step by step with screenshot checkpoints. Current — and its "repoint your remote off `marketing-ankan`" step is about **your clone**, which is still right. |
+| `HANDOVER-NEW-TEAM.md` | The Aug 2026 handover: system overview and boss checklist. ⚠️ **Stale (24 Aug).** Part A2's "live is running pre-upgrade code" and Part C's server repoint both describe the decommissioned server — ignore them, see §8. |
+| `ADMIN-ACCESS-AND-DEPLOY.md` | Admin panel access, owner sign-in, invites, security features, production `.env` reference — all still accurate. ⚠️ Its **deploy (§6) and cron (§8) sections are stale (5 Aug)**: they describe `deploy/hostinger-deploy.sh` on the old server. How deploys work now is §2 above. |
+| `ROADMAP.md` | Phase status and what's blocked on whom. ⚠️ **Stale (5 Aug):** predates try-on shipping and the December release, and its test count (39/169) is long overdue. |
+| `BUILD-LOG.md` | History of completed work. ⚠️ **Stale (15 Jul):** nothing since is recorded. |
 | `CREDENTIALS.local.md` | **Git-ignored; NOT in the repo.** Owner credentials — must be handed over privately |
-| `TRYON-MODELS.md` | 3D try-on asset notes |
+| `TRYON-MODELS.md` | 3D try-on asset notes (the CAD-to-GLB pipeline and the converted ring lot) |
 
-## 8. Current state & pending work (as of 2026-08-19)
+## 8. Current state & pending work (as of 2026-12-14)
 
-**Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 15 (live deploy),
-16 (backups/monitoring); admin hardening; accessibility AA pass.
+**Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 14 except cross-browser QA,
+15 (live deploy), 16 monitoring (`/api/health`, automated gold-rate fetch),
+17 (GST invoice PDF); admin hardening; accessibility AA pass; virtual try-on;
+repair requests. The test suite is **54 tests / 245 assertions** on sqlite `:memory:`
+— `php artisan test` (never `config:cache` first).
+
+**The December 2026 release is out.** Four pull requests merged on 2026-12-14: #2
+(database schema) and #3 (the code) split the release so the schema landed first,
+then #4 fixed try-on on live by serving the public files the Cloud web root does not
+publish (see §2), and #5 turned off Navratna's try-on, which was showing a ring the
+customer could not buy. `dev` and `main` are level.
+
+**The server-remote handover task is DONE — do not re-open it.** Earlier versions of
+this section told you to repoint the live server's git remote away from the abandoned
+`marketing-ankan` account before anything else. The move to Hostinger Cloud on
+2026-11-22 replaced that server outright, and the December release proves the current
+pipeline works end to end: `Yash-devl/clavira` → `main` → the Cloud cron. `Part C` of
+`docs/HANDOVER-NEW-TEAM.md` describes the old server and no longer applies.
 
 **Open — blocked on the owners (not on you):**
 - Phase 10 payments go-live: live Razorpay keys in the server `.env`, webhook secret
   in the Razorpay dashboard, then `RAZORPAY_ENABLED=true` and real payment tests.
+  Until then the site cannot take money — everything else about checkout is built.
+- `SELLER_GSTIN` and the other `SELLER_*` vars in the server `.env`. Until they are
+  set every tax invoice prints watermarked **PROVISIONAL**, so this wants doing in the
+  same pass as the Razorpay keys, before the first real order.
+- SMTP mailbox password in the server `.env`. Order confirmations, admin invites and
+  login alerts are built and will silently not send until it is there.
 - Phase 7: real product photography, final prices/SKUs, legal review of policy copy.
 - International shipping figures in `config/countries.php` are placeholders pending
   courier quotes.
 
-**Open — handover tasks (do these before anything else):**
-- **Repoint the live server's git remote to the new repo** (it still points at the
-  abandoned `marketing-ankan` account). Full procedure: `docs/HANDOVER-NEW-TEAM.md`
-  Part C. Until done, pushes to `main` in the new repo NEVER reach clavira.in.
-- Obtain `docs/CREDENTIALS.local.md` and hPanel/SSH access from the previous
-  developer / boss.
+**Open — ours:**
+- **Nightly database backups do not run on live.** `clavira:backup` dumps via
+  `mysqldump` through Symfony `Process`, and this server disables `exec`/`shell_exec`/
+  `proc_open` for artisan (§2), so the scheduled job cannot work there — phase 16
+  shipped its monitoring half only. Meanwhile every deploy runs `migrate --force`
+  against the live database, so rule 7's "the owner takes a backup first" is currently
+  the only safety net, and it is manual. Fixing it means a PHP-only dump (PDO, no
+  shelling out) or leaning on hPanel's own backups instead.
+- Cross-browser QA, Safari/iOS in particular. The last unticked item in phase 14.
+- `docs/ROADMAP.md` (29 Jul), `docs/BUILD-LOG.md` (15 Jul) and
+  `docs/HANDOVER-NEW-TEAM.md` (24 Aug) all predate the Cloud move and the December
+  release. Treat this section as the current picture and those three as history until
+  someone refreshes them.
+- Obtain `docs/CREDENTIALS.local.md` and hPanel access from the boss if you do not
+  have them.
+
+**What no session can check from here:** the live server, its `.env` and its deploy
+log are all outside this repo, and the owners hold the hosting account. Anything about
+what is actually running on clavira.in has to come from opening the site or from
+whoever holds hPanel — never assume it from the repo.
 
 ## 9. Working with this team (beginner protocol)
 
