@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Services\OrderMailer;
 use App\Services\RazorpayGateway;
 use Illuminate\Http\JsonResponse;
@@ -218,6 +219,29 @@ class CheckoutController extends Controller
                 if ($captured) {
                     $this->mailer->sendConfirmation($payment->order->refresh());
                 }
+            }
+        }
+
+        // Refund lifecycle. Razorpay answers a refund request with 'pending'
+        // while it settles, and Refund::scopeCounted deliberately counts pending
+        // refunds against the refundable balance so a double-submit cannot
+        // return the money twice. These events are what eventually resolve that:
+        // without them a refund the gateway later REJECTED stayed 'pending' for
+        // ever, holding its amount out of the balance with no way for an admin
+        // to release it, and an order could sit marked 'refunded' having
+        // returned nothing.
+        $refundEntity = $request->json('payload.refund.entity');
+
+        if ($refundEntity && in_array($event, ['refund.processed', 'refund.failed'], true)) {
+            $refund = Refund::where('gateway_refund_id', $refundEntity['id'] ?? '')->first();
+
+            if ($refund) {
+                $refund->update([
+                    'status' => $event === 'refund.processed' ? 'processed' : 'failed',
+                    'payload' => $refundEntity,
+                ]);
+
+                $refund->order?->syncRefundedState($refund->payment);
             }
         }
 

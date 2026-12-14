@@ -202,22 +202,15 @@ class OrderAdminController extends Controller
             return [null, $e->getMessage()];
         }
 
-        $this->syncRefundedState($order, $payment);
+        $order->syncRefundedState($payment);
 
         return [$refund->fresh(), null];
     }
 
     /** Roll the refund up onto the payment and the order. */
-    private function syncRefundedState(Order $order, Payment $payment): void
-    {
-        if ($payment->fresh()->refundableAmount() <= 0) {
-            $payment->update(['status' => 'refunded']);
-        }
-
-        if ($order->refundedTotal() >= round($order->total, 2) && $order->status !== 'cancelled') {
-            $order->update(['status' => 'refunded']);
-        }
-    }
+    // syncRefundedState now lives on Order — the gateway webhook needs the same
+    // logic, and it is the only path that ever learns a refund was rejected
+    // after the fact, so both have to agree on what the result means.
 
     private function refundablePayment(Order $order, ?int $paymentId = null): ?Payment
     {
