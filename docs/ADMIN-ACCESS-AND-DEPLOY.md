@@ -193,9 +193,29 @@ Without it, none of these ever fires:
 
 | Job | When | What breaks without it |
 |---|---|---|
-| `clavira:gold-rate-fetch` | 09:15 daily | Nothing visible — the storefront self-heals the rate lazily on read. Freshness only. |
-| `clavira:fx-fetch` | 05:45 daily | Nothing visible — also self-heals lazily. Freshness only. |
+| `clavira:gold-rate-fetch` | 09:15 daily | **The live rate is already stuck** at ₹7,450 / 2026-07-15 (the seeder's fallback). See the warning below — this job alone will not unstick it. |
+| `clavira:fx-fetch` | 05:45 daily | FX also refreshes lazily on read, and has no sanity cap, so this one is freshness only. |
 | `clavira:backup` | 02:30 daily | **No database backups at all.** |
+
+### The gold rate is deadlocked — the cron entry will not fix it
+
+Live has served `rate_24k` **7450**, `rate_date` **2026-07-15**, `source` `"manual"`
+since launch, with an empty `/api/gold-rate/history` series. That is
+`CatalogSeeder`'s fallback value: no fetch has ever succeeded in production.
+
+It cannot recover on its own. `GoldRateService::ensureFresh()` calls `publish()`
+**without** `force`, and `publish()` rejects any move beyond
+`clavira.gold_rate.max_move` (0.20). The real rate is around ₹12,400 — a ~66%
+move against 7450 — so every fetch is rejected by the sanity guard and logged.
+The guard compares against the stale value, so it locks harder over time.
+
+This is customer-facing: it drives the "Today's Gold Rate" figure and the
+per-gram metal rate in every product's price breakup.
+
+**Unsticking it** needs a one-off forced publish against live, e.g. a single
+`GoldRate::fromPure()` publish with `force: true`, or temporarily raising
+`GOLD_RATE_MAX_MOVE`. Day-to-day moves sit well inside 20%, so once it is
+current the scheduled job keeps it there.
 
 ### Why the schedule uses `Schedule::call`, not `Schedule::command`
 

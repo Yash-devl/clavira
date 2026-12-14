@@ -38,8 +38,20 @@ Artisan::command('inspire', function () {
 */
 
 // Publish the day's gold rate before the storefront's first Indian visitors.
-// The storefront also self-heals lazily on every rate read, so this is a
-// freshness optimisation rather than the only thing keeping the ticker right.
+//
+// WARNING: this job alone will NOT unstick the live rate. Live has served
+// rate_24k 7450 dated 2026-07-15 (CatalogSeeder's fallback, source "manual")
+// ever since launch, and /api/gold-rate/history is an empty series. The lazy
+// ensureFresh() path calls publish() WITHOUT force, and publish() rejects any
+// move beyond clavira.gold_rate.max_move (0.20). The real rate is ~12,400, a
+// ~66% move against 7450, so every fetch is rejected by the sanity guard and
+// logged. The guard measures against the stale value, so it locks harder the
+// longer it sits. That figure is customer-facing: it drives the homepage
+// ticker and the per-gram rate in every product price breakup.
+//
+// Unsticking it needs a ONE-OFF forced publish (or a temporarily raised
+// GOLD_RATE_MAX_MOVE) against the live database. After that this job keeps it
+// fresh, because day-to-day moves sit well inside 20%.
 Schedule::call(fn () => Artisan::call('clavira:gold-rate-fetch') === 0)
     ->name('clavira:gold-rate-fetch')
     ->dailyAt('09:15')
