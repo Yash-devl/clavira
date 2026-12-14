@@ -300,3 +300,57 @@ alone. Point one at `https://clavira.in/api/health`.
 It reports three checks — `database`, `storage`, `backup`. A stale or missing
 backup is reported as `warn` and does **not** fail the endpoint: it is urgent for
 an owner, but it is not the shop being down and should not page anyone at 3am.
+
+---
+
+## 9. Response security headers (added 2026-12-14)
+
+`app/Http/Middleware/SecurityHeaders.php` is appended to the global middleware
+stack in `bootstrap/app.php`, so every response — pages, API and webhooks — carries:
+
+| Header | Value | Why |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Stops a browser second-guessing a declared MIME type. Matters here because `routes/web.php` hand-serves `.wasm`, `.glb` and `sw.js`. |
+| `X-Frame-Options` | `SAMEORIGIN` | Clickjacking. Razorpay does not frame us — it opens its own frame on our page — so this is safe. |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Keeps order ids and admin paths out of the `Referer` sent to third parties. |
+| `Permissions-Policy` | `camera=(self), microphone=(), geolocation=()` | **`camera=(self)` is load-bearing.** `resources/js/components/JewelleryTryOn.jsx` calls `getUserMedia`; drop it and the try-on dies with a permission error and nothing in the server log. |
+| `Strict-Transport-Security` | `max-age=31536000` | `http://clavira.in` already 301s to https. No `includeSubDomains` (not every subdomain is known to be HTTPS) and no `preload` (that one is genuinely hard to undo). |
+
+Sent unconditionally rather than behind `$request->secure()`: the app is behind the
+host's proxy and Laravel trusts no proxy by default, so `secure()` can read false on
+a request the client made over HTTPS. Browsers must ignore an STS header delivered
+over plain http, so the unconditional form is safe and proxy-independent.
+
+### Why the app sends no Content-Security-Policy
+
+The host already injects `Content-Security-Policy: upgrade-insecure-requests` in
+front of the app (confirmed with `curl -sI https://clavira.in/` on 2026-12-14).
+Browsers enforce the **intersection** of every CSP header on a response, so a second
+policy from the app would combine with that one rather than replace it — a
+half-tuned policy here breaks things in ways that look like the host's fault.
+
+If you add one, do it as `Content-Security-Policy-Report-Only` first and collect
+real violations. **Do not** write it from the table below and switch it straight on:
+this list came from grepping the source on 2026-12-14, not from observed traffic,
+and the cost of being wrong is Razorpay failing at the moment of payment.
+
+| Directive | Must admit | Source |
+|---|---|---|
+| `script-src` | `'self'`, `checkout.razorpay.com`, `www.googletagmanager.com`, `connect.facebook.net`, `'wasm-unsafe-eval'`, **and inline** | `app.blade.php:75` loads Razorpay; `resources/js/analytics.js:43,60` injects GTM and the Meta pixel at runtime; MediaPipe needs wasm; the shell sets `window.__CLAVIRA` in an inline `<script>`, so this needs a nonce or `'unsafe-inline'` |
+| `style-src` | `'self'`, `fonts.googleapis.com`, and inline | `app.blade.php:72-74`; React/Tailwind emit inline styles |
+| `font-src` | `fonts.gstatic.com` | `app.blade.php:73` |
+| `frame-src` | Razorpay's checkout origins | the payment modal is an iframe |
+| `worker-src` / `media-src` | `blob:` | MediaPipe workers and the camera stream |
+| `img-src` | `'self'`, `data:`, pixel beacon origins | product images, inline SVG, Meta pixel |
+
+`resources/views/welcome.blade.php` also references `fonts.bunny.net`, but that is
+Laravel's stock welcome page and the SPA never serves it — check whether it is
+reachable before adding that origin.
+
+### `ADMIN_GATE_KEY` is not a defect when blank
+
+It is listed as unset in some audits. That is the **documented default** (§4): blank
+leaves `/admin` reachable directly, and `config/admin.php` says so. Real
+authentication plus the server-side allowlist still apply — the gate key is an
+obscurity layer on top, not the lock. Setting it is a cheap extra and costs nothing
+but a bookmark; leaving it blank is not a hole.

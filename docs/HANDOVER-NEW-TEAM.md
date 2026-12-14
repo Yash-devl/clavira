@@ -5,13 +5,34 @@ of this file assumed the `marketing-ankan` account would be abandoned and the co
 moved to a brand-new repo. That is NOT the plan any more. If you have an old copy of
 this document, throw it away; several of its instructions are now actively wrong._
 
+> ### ⚠️ SUPERSEDED IN PART — read this before Part B or C (2026-12-14)
+>
+> This file warns you above that its 2026-08-19 version went stale. It has now done
+> the same thing itself. Two things changed after it was written:
+>
+> 1. **The repo is `github.com/Yash-devl/clavira`, not `marketing-ankan/clavira`.**
+>    Everywhere below that tells you to clone, set, or verify a `marketing-ankan`
+>    remote is wrong, including the instruction telling Claude to refuse to continue
+>    if the remote is anything else. Corrected in place.
+> 2. **The live server moved to a different Hostinger account on 2026-11-22**, and
+>    the deploy cron there is NOT this repo's `deploy/hostinger-deploy.sh`. The
+>    account, path and schedule are infrastructure identifiers and this repo is
+>    public, so they are not written here — get them from Ankan or
+>    `docs/CREDENTIALS.local.md` (git-ignored). Pushing to `main` still deploys, and
+>    now does so within about a minute.
+>
+> Everything else below (Part B local setup, the branch discipline, the owner-blocked
+> list) was NOT re-verified on 2026-12-14. Treat an unverified step as a question for
+> Ankan, not as fact.
+
 **The current plan:**
 
 - **Yash takes over Clavira development**, working with Claude (Claude Code).
 - **Ankan keeps push/deploy control.** `main` deploys itself to the live shop, and
   only Ankan pushes or merges to `main`. Developers work on `dev` and feature
   branches; deploying is Ankan's call, every time.
-- **The repo stays `github.com/marketing-ankan/clavira`** (public). On 2026-08-24 the
+- **The repo is `github.com/Yash-devl/clavira`** (public). [Corrected 2026-12-14 — the
+  2026-08-24 text said `marketing-ankan/clavira`.] On 2026-08-24 the
   live server was switched to pull from it directly (verified in the deploy log).
   The temporary second repo (`yashwinquest-cell/clavira`) is **retired** — nobody
   works there, nothing pulls from it.
@@ -34,16 +55,19 @@ you have confirmed it looks right.
 There are three copies of Clavira, and changes flow in one direction:
 
 ```
-Your PC (XAMPP, localhost)  →  GitHub: marketing-ankan/clavira  →  Hostinger (LIVE clavira.in)
+Your PC (XAMPP, localhost)  →  GitHub: Yash-devl/clavira      →  Hostinger (LIVE clavira.in)
         you edit here             dev branch = daily work            a cron job pulls `main`
-                                  main branch = LIVE                 every ~5 minutes and
+                                  main branch = LIVE                 every minute and      
                                   (Ankan controls main)              deploys automatically
 ```
 
 The three facts that explain everything else:
 
 1. **Pushing to `main` IS deploying.** A cron job on the Hostinger server runs
-   `deploy/hostinger-deploy.sh` every ~5 minutes. It does `git pull origin main`; if
+   a deploy script every minute. (Until 2026-11-22 that was this repo's
+   `deploy/hostinger-deploy.sh` every ~5 minutes; after the server move it is a
+   script on the server itself, which is not in this repo — ask Ankan.) It does
+   `git pull origin main`; if
    anything changed it runs migrations, refreshes the built assets, and rebuilds
    caches. There is no "deploy button" — merging to `main` is the button.
    Therefore: **all daily work happens on the `dev` branch**, and `main` is only
@@ -144,7 +168,7 @@ Claude: verify PHP is 8.2+ and Node is 20+ before continuing.
 From inside `C:\xampp\htdocs` (or wherever your XAMPP htdocs is):
 
 ```bash
-git clone https://github.com/marketing-ankan/clavira.git clavira
+git clone https://github.com/Yash-devl/clavira.git clavira
 ```
 
 If you were given a pasted/copied folder instead, verify its remote — inside the
@@ -155,12 +179,12 @@ git remote -v
 git branch -a
 ```
 
-`origin` must be `https://github.com/marketing-ankan/clavira.git` and you should see
+`origin` must be `https://github.com/Yash-devl/clavira.git` and you should see
 `main` and `dev` branches. If the remote points anywhere else (in particular the
 retired `yashwinquest-cell/clavira`), fix it:
 
 ```bash
-git remote set-url origin https://github.com/marketing-ankan/clavira.git
+git remote set-url origin https://github.com/Yash-devl/clavira.git
 ```
 
 Then start your work from `dev`:
@@ -172,8 +196,14 @@ git pull origin dev
 
 📸 **CHECKPOINT 2** — screenshot of `git remote -v` and `git branch -a` output.
 Claude: refuse to continue if the remote is anything other than
-`marketing-ankan/clavira` — that is the ONLY repo; the old "new repo" plan from the
-2026-08-19 version of this document is cancelled.
+`Yash-devl/clavira` — that is the ONLY repo. [Corrected 2026-12-14; this line named
+`marketing-ankan/clavira` until then, so a developer who followed it would have
+repointed a working checkout at an abandoned account.]
+
+Note for whoever pushes: on a machine where `gh` is signed in as a different account,
+`git push origin` can resolve to the wrong identity and fail with a 403 naming it.
+Pushing with the account in the URL — `git push https://<user>@github.com/Yash-devl/clavira.git <branch>`
+— works, but needs a real terminal so the credential helper can prompt.
 
 ### B3. Database
 
@@ -251,10 +281,14 @@ products. This is the "setup complete" proof.
 
 ## Part C — Proving the deploy pipeline (the one server task still open)
 
-**What is already done (2026-08-24):** the server's git remote was switched to
-`https://github.com/marketing-ankan/clavira.git` and verified two ways — `git remote
--v` on the server, and a fresh cron tick in the deploy log pulling from
-marketing-ankan. The repo is public, so the server needs no token to pull.
+**What was done on 2026-08-24:** the server's git remote was switched to the shared
+repo and verified two ways — `git remote -v` on the server, and a fresh cron tick in
+the deploy log. The repo is public, so the server needs no token to pull.
+
+**Superseded 2026-11-22:** the site was moved to a different Hostinger account, so
+that verification no longer describes the live box, and the deploy-log route
+referenced below is frozen. Deploys from `main` were confirmed working again on
+2026-12-14 by pushing and watching the live site stay healthy.
 
 **What is NOT yet done:** nobody has proven a full deploy end-to-end since
 2026-07-15 (see Part A2 #3). Before the first real release, run this test —
@@ -307,7 +341,8 @@ Follow them on every task in this repo.
   git checkout dev
   ```
 
-  Then verify **https://clavira.in** after ~5–10 minutes AND check
+  Then verify **https://clavira.in** after ~1–2 minutes (it was ~5–10 before the
+  2026-11-22 server move) AND check
   `storage/logs/deploy.log` on the server (Part C step 3) — a push that pulls but
   doesn't finish deploying fails **silently** on the website itself.
 - Before any merge to main, confirm the change was seen working on localhost
@@ -361,7 +396,7 @@ Follow them on every task in this repo.
 
 - [ ] `docs/CREDENTIALS.local.md` handed over privately (it is NOT in the repo)
 - [ ] Yash added as hPanel collaborator and can open the **clavira.in** site pages
-- [ ] Yash has GitHub access to `marketing-ankan/clavira` (collaborator, so he can
+- [ ] Yash has GitHub access to `Yash-devl/clavira` (collaborator, so he can
       push `dev`/feature branches; `main` stays protected by Ankan's control)
 - [ ] Yash completed Part B with all five screenshots
 - [ ] Test deploy passed end-to-end (Part C, Checkpoint 6)

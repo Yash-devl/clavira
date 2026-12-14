@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'ingest.token' => \App\Http\Middleware\VerifyIngestToken::class,
         ]);
 
+        // Baseline response hardening on every route, API and webhooks included.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         // Server-to-server callers authenticated by signature or shared secret,
         // not by a session — a CSRF token would be meaningless to both.
         $middleware->validateCsrfTokens(except: [
