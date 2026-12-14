@@ -25,6 +25,96 @@ this document, throw it away; several of its instructions are now actively wrong
 > list) was NOT re-verified on 2026-12-14. Treat an unverified step as a question for
 > Ankan, not as fact.
 
+## State at handover — 2026-12-14
+
+Written as the previous developer stepped off the project. Everything in this
+section was checked on the day; everything *outside* it was not.
+
+### Where the code stands
+
+`main` = `dev` = `origin/main` = `ec9b4c5`. Nothing unmerged, no uncommitted work,
+75 tests / 325 assertions passing, and the deploy was confirmed reaching the live
+site about 90 seconds after a push. **Nothing is half-finished** — you are not
+inheriting a broken branch.
+
+Two releases shipped that day, seven commits, all from auditing this repo's own
+documentation against the code rather than trusting it. Several of the claims in
+these docs turned out to be wrong, which is the main thing to take from this
+section: **verify a doc claim before you build on it, including this one.**
+
+| Fixed | Why it mattered |
+|---|---|
+| Scheduler used `Schedule::command()` | Dispatches via Symfony Process, which needs `proc_open` — disabled on this server. Adding the cron entry alone would have run nothing and exited 0. Now `Schedule::call()`, which runs in-process. |
+| Admin revoke was a silent no-op | `update(['is_admin' => false])` with `is_admin` deliberately outside `$fillable`; the key was dropped, the endpoint returned ok, the revoked admin kept access. |
+| Gold rate was deadlocked | The move guard refused any jump over 20%, and the stale baseline made every catch-up larger than that — so it could never recover. The band now widens with the baseline's age. |
+| Demo checkout marked orders `paid` | `paid` feeds dashboard revenue, the verified-purchase review gate and invoice eligibility, so zero-rupee demo orders inflated revenue, earned review badges, and could mint a real GST invoice. Now stays `pending`. |
+| Order numbers raced | `max('id') + 1` with no lock — two concurrent checkouts built the same `order_no` and the second got a 500 with no order and an uncleared cart. Now `lockForUpdate()`. |
+| Refunds could stay `pending` for ever | The webhook never handled `refund.processed` / `refund.failed`, and pending refunds count against the refundable balance — so a rejected refund held its amount hostage with no admin path to release it. |
+| No security headers | Added; see §9 of `ADMIN-ACCESS-AND-DEPLOY.md` before touching them. |
+
+### Three things open on the SERVER (none of them are in git)
+
+These need hPanel or SSH. They are the first things worth doing.
+
+1. **The `schedule:run` cron entry has never been added.** Nothing in the schedule
+   has ever run. The proof is `https://clavira.in/api/health` reporting
+   `"backup": "no backup found"`. Confirm the live path in hPanel first — the path
+   in older notes is from the pre-November server — then add it to run every minute.
+2. **`php artisan clavira:demo-audit` has never been run on live.** It is read-only
+   and does not shell out, so it works on this server. It reports how many demo
+   orders exist, how much of the reported revenue is fake, and which invoice numbers
+   they consumed. **Nobody knows the count** — it could be zero. The code fix stops
+   new ones; it does not correct rows already written.
+3. **Backups do not exist and `clavira:backup` cannot create one.** It shells to
+   `mysqldump` through the same disabled `proc_open`. It is left scheduled on purpose
+   so the failure stays on the record. The real fix is the host's own backup feature,
+   or a PDO-only dump. **Take a backup before merging any migration.**
+
+### One thing that was simply waiting on a clock
+
+At handover the live gold rate still read ₹7,450 dated 2026-07-15. The fix was
+deployed and running; `ensureFresh()` just holds a 60-minute cooldown between fetch
+attempts. If it has not corrected itself by the time you read this, something else is
+wrong — but first check whether an admin published a rate by hand, which is the quick
+fix: **Admin → Settings → Gold Rates** writes directly and bypasses the move guard
+entirely. Note that this also means the manual path has no sanity check at all: a
+typo there publishes instantly.
+
+### Traps that cost real time — read before your first push
+
+- **`git push origin` can resolve to the wrong GitHub identity** and fail with a 403
+  naming an account you have never heard of. Push with the account in the URL
+  instead, from a real terminal so the credential helper can prompt.
+- **`gh pr create` may fail with "must be a collaborator"** even when pushing works.
+  Check `gh auth status` against your actual repo permissions.
+- **`composer install` only, never `composer update`**, unless explicitly asked.
+- **Never re-run `deploy/hostinger-setup.sh`.** It runs `migrate:fresh --seed` and
+  wipes the live database.
+- **Never hand-edit anything in `public/build`** — `vite build` destroys it. Edit
+  source, rebuild, commit the result (the server has no Node or Composer).
+- **A new top-level path in `public/` must be added to the whitelisted file route in
+  `routes/web.php`**, or on live it falls through to the SPA and returns HTML. This
+  has already silently broken the try-on runtime, the service worker and the offline
+  page once.
+- **`proc_open` / `exec` are disabled for PHP CLI on this server.** Anything that
+  shells out fails quietly. Check this before writing a command that calls a binary.
+
+### Not in git — must be handed over person-to-person
+
+`docs/CREDENTIALS.local.md` (git-ignored, holds admin passwords), hPanel access for
+the account the site moved to in November 2026, the server `.env`, and a GitHub
+collaborator invite. **This repo is public** — if a task looks like it needs a secret
+committed, stop and ask.
+
+### Still blocked on the owners, not on development
+
+Live Razorpay keys (**the shop cannot take money until these are set** — checkout
+runs in demo mode and now honestly reports orders as `pending` rather than falsely
+claiming payment), the SMTP mailbox password, the `SELLER_*` GST fields, and the
+brand phone number, which is still the placeholder `+91 90000 00000` on every page.
+
+---
+
 **The current plan:**
 
 - **Yash takes over Clavira development**, working with Claude (Claude Code).
@@ -101,6 +191,11 @@ The three facts that explain everything else:
 ---
 
 ## Part A2 — Current state of LIVE + open items (2026-08-24). Read before your first task.
+
+> **Partly superseded — see "State at handover — 2026-12-14" at the top of this file.**
+> That section is the current open-items list. Keep reading here for the history of how
+> each item arose, but where the two disagree, the 2026-12-14 one was verified; this
+> one was not.
 
 This section is a snapshot of real, unresolved problems. Whoever fixes one should
 update this section.
