@@ -40,6 +40,12 @@ Developer PC (XAMPP)  →  GitHub (Yash-devl/clavira)  →  Hostinger Cloud (LIV
   `clavira:backup`) cannot run there.
 - **Do not add `.htaccess` or `hostinger` at the repo root.** The server already has
   them, and the deploy would fail.
+- **The web root publishes only `/build` and `/images` from `public/`.** Everything else
+  there (`sw.js`, `offline.html`, `manifest.webmanifest`, `models/`, `mediapipe/`) is
+  served by the whitelisted route just above the SPA catch-all in `routes/web.php`. **Any
+  new top-level file or folder in `public/` must be added to that route's pattern**, or on
+  live it silently comes back as the SPA's HTML. `tests/Feature/PublicFilesTest.php`
+  guards it.
 - The deploy script lives on the server, outside this repo. `deploy/hostinger-deploy.sh`
   and `storage/logs/deploy.log` belong to the old pre-move server and say nothing about
   live deploys now.
@@ -93,11 +99,8 @@ Then check **https://clavira.in** straight away. The server's deploy log can't b
 from the repo; if anything looks wrong, tell the developer immediately (the owner holds the
 hosting account).
 
-**One-time caveat:** `main` contains an August rollback commit (`fa3e97b`), so a plain
-merge of `dev` into `main` ships none of the rolled-back work. The pending release is
-prepared as `release/step-1-schema` then `release/step-2-code`; ship those, in that
-order and checking the site between them, instead of merging `dev`. After that, normal
-pull requests from `dev` work.
+The December 2026 release (pull requests #2 schema, #3 code) is live, and `dev` contains
+`main`'s history, so a normal pull request from `dev` carries only new work.
 
 ## 5. Running locally
 
