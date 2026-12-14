@@ -80,6 +80,102 @@ fix: **Admin → Settings → Gold Rates** writes directly and bypasses the move
 entirely. Note that this also means the manual path has no sanity check at all: a
 typo there publishes instantly.
 
+### The order to do the open items in — runbook
+
+Written 2026-12-14 for the next working session. **The order matters.** Items 5 and 6
+change live data or live config, and item 3 tells you whether item 4 is even needed.
+Doing these out of order is the way this goes wrong.
+
+#### 0. First, take a database backup. Not optional.
+
+hPanel → Backups. Nothing below should be attempted without one, because
+`clavira:backup` **cannot make one for you** (see above). Confirm the backup actually
+exists and note its timestamp before moving on. This is also the standing rule for
+any migration: back up before it merges.
+
+#### 1. Check whether the gold rate fixed itself (30 seconds, zero risk)
+
+```
+curl https://clavira.in/api/gold-rate
+```
+
+The fix was deployed 2026-12-14 and the lazy-refresh cooldown expired about 15:28Z
+that day.
+
+- **Moved off 7450** → the automatic path works. Nothing to do. This also proves the
+  feed is reachable from the server.
+- **Still 7450** → publish by hand: **Admin → Settings → Gold Rates**.
+  ⚠️ That path writes straight to the table and has **no sanity check at all** — a
+  mistyped figure publishes instantly to every price on the site.
+
+Do this one first because it is the only item that might already be done, and the
+answer tells you whether the fetch works *before* you wire up the scheduler.
+
+#### 2. Add the `schedule:run` cron entry
+
+hPanel → Cron Jobs, **every minute**:
+
+```
+cd <live-laravel-path> && php artisan schedule:run >> storage/logs/schedule.log 2>&1
+```
+
+- **Confirm the live path in hPanel first.** Older notes in this repo carry the
+  pre-November path and it is wrong.
+- Verify: wait two minutes, then check `storage/logs/schedule.log` exists and is
+  being written to.
+- **Expect `clavira:backup` to fail every night.** It is left scheduled on purpose so
+  the failure stays visible. That is not a new bug you introduced.
+
+#### 3. Run the demo-order audit (read-only — changes nothing)
+
+```
+php artisan clavira:demo-audit
+```
+
+Reports how many demo orders exist, how much of the reported revenue is fake, which
+invoice numbers they consumed, and how many are still one click from consuming
+another. **Run this before deciding anything** — the count may be zero, which would
+make the next item moot.
+
+#### 4. Decide what happens to any demo orders — owner's call, not a developer's
+
+Voiding, cancelling or restating them is an accounting and tax decision. The audit
+command deliberately has no `--fix` flag for this reason. **Do not let anyone "just
+delete them"** — invoice numbering is gapless by design and deletions show up.
+
+#### 5. Razorpay live keys — the one that actually opens the shop
+
+Until these are set the shop cannot take money, and checkout stays in demo mode.
+
+- After editing the server `.env`, **make sure the config cache is rebuilt**.
+  Production runs `config:cache`, so an `.env` edit on its own can change nothing at
+  all. Check what the server's deploy script does about caches before assuming.
+- Verify with a **real low-value payment end-to-end, then refund it.** That exercises
+  the capture path, the confirmation email, the invoice, and the refund webhook in
+  one go.
+- Note the behaviour change: real payments mark orders `paid` again. The `pending`
+  behaviour you may have read about is demo mode being honest, not a bug.
+
+#### 6. The remaining owner-supplied values
+
+- **SMTP mailbox password** — unblocks admin invites, order confirmations and login
+  alerts. Until it is set, an invited admin cannot receive their set-password link.
+- **`SELLER_*` GST fields** — required for invoices to be correct.
+- **Brand phone** — the placeholder `+91 90000 00000` is live on every page right now.
+
+#### 7. Device QA (needs real hardware, not a browser)
+
+The virtual try-on has only ever been exercised against a faked camera. Test it with
+a real camera on a real phone, and do a Safari/iOS pass on the storefront.
+
+#### Rules for the day
+
+- **Never re-run `deploy/hostinger-setup.sh`** — `migrate:fresh --seed` wipes live.
+- `composer install`, **never** `composer update`.
+- **Merging to `main` deploys in about 90 seconds.** There is no undo except another
+  deploy.
+- The rest of the traps are in the section directly below. Read it first.
+
 ### Traps that cost real time — read before your first push
 
 - **`git push origin` can resolve to the wrong GitHub identity** and fail with a 403
