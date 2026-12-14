@@ -1,10 +1,14 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { CartProvider } from './store';
 import { AccountProvider } from './account';
+import { ConsentProvider, usePageViewTracking } from './consent';
+import { CurrencyProvider } from './currency';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import TrustBar from './components/TrustBar';
 import CartDrawer from './components/CartDrawer';
 import WhatsAppButton from './components/WhatsAppButton';
+import PaletteSwitcher from './components/PaletteSwitcher';
 import HomePage from './pages/HomePage';
 import CategoryPage from './pages/CategoryPage';
 import ProductPage from './pages/ProductPage';
@@ -13,13 +17,16 @@ import CollectionPage from './pages/CollectionPage';
 import CraftsmanshipPage from './pages/CraftsmanshipPage';
 import NriPage from './pages/NriPage';
 import VerifyPage from './pages/VerifyPage';
+import GoldRatePage from './pages/GoldRatePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import SearchPage from './pages/SearchPage';
 import ContactPage from './pages/ContactPage';
 import ConsultationPage from './pages/ConsultationPage';
+import RepairPage from './pages/RepairPage';
 import PolicyPage from './pages/PolicyPage';
 import AccountAuth from './pages/AccountAuth';
+import AccountResetPassword from './pages/AccountResetPassword';
 import AccountLayout from './pages/AccountLayout';
 import AccountOverview from './pages/AccountOverview';
 import { AccountOrders, AccountOrderDetail } from './pages/AccountOrders';
@@ -38,16 +45,38 @@ import Settings from './admin/Settings';
 import Admins from './admin/Admins';
 import Reviews from './admin/Reviews';
 import Consultations from './admin/Consultations';
+import Repairs from './admin/Repairs';
+
+/** Client-side navigations are not page loads, so page views are sent here. */
+function RouteAnalytics() {
+    usePageViewTracking(useLocation().pathname);
+
+    return null;
+}
 
 function ShopLayout() {
     return (
         <AccountProvider>
             <CartProvider>
-                <Header />
-                <CartDrawer />
-                <Outlet />
-                <Footer />
-                <WhatsAppButton />
+                <CurrencyProvider>
+                <ConsentProvider>
+                    <RouteAnalytics />
+                    {/* First focusable element on the page: lets keyboard and
+                        screen-reader users jump the header's ~20 nav links.
+                        Each page supplies its own <main>, so this wraps the
+                        outlet rather than adding a second landmark. */}
+                    <a href="#main-content" className="skip-link">Skip to content</a>
+                    <Header />
+                    <CartDrawer />
+                    <div id="main-content" tabIndex={-1}>
+                        <Outlet />
+                    </div>
+                    <TrustBar />
+                    <Footer />
+                    <WhatsAppButton />
+                    <PaletteSwitcher />
+                </ConsentProvider>
+                </CurrencyProvider>
             </CartProvider>
         </AccountProvider>
     );
@@ -67,13 +96,16 @@ export default function App() {
                     <Route path="/craftsmanship" element={<CraftsmanshipPage />} />
                     <Route path="/nri" element={<NriPage />} />
                     <Route path="/verify" element={<VerifyPage />} />
+                    <Route path="/gold-rate" element={<GoldRatePage />} />
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success" element={<OrderSuccessPage />} />
                     <Route path="/search" element={<SearchPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/consultation" element={<ConsultationPage />} />
+                    <Route path="/services/repair" element={<RepairPage />} />
                     <Route path="/policies/:slug" element={<PolicyPage />} />
                     <Route path="/account/login" element={<AccountAuth />} />
+                    <Route path="/account/reset-password/:token" element={<AccountResetPassword />} />
                     <Route path="/account" element={<AccountLayout />}>
                         <Route index element={<AccountOverview />} />
                         <Route path="orders" element={<AccountOrders />} />
@@ -96,6 +128,7 @@ export default function App() {
                     <Route path="enquiries" element={<Enquiries />} />
                     <Route path="reviews" element={<Reviews />} />
                     <Route path="consultations" element={<Consultations />} />
+                    <Route path="repairs" element={<Repairs />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="admins" element={<Admins />} />
                 </Route>

@@ -26,15 +26,31 @@ export default function CategoryPage() {
 
     const sort = params.get('sort') ?? 'featured';
     const diamond = params.get('diamond_type') ?? '';
+    const jadau = params.get('jadau') ?? '';
+    const metal = params.get('metal') ?? '';
+    const purity = params.get('purity') ?? '';
+    const minPrice = params.get('min_price') ?? '';
+    const maxPrice = params.get('max_price') ?? '';
     const page = params.get('page') ?? '1';
 
     useEffect(() => {
         setLoading(true);
-        api.get(`/categories/${slug}`, { params: { sort, diamond_type: diamond || undefined, page } })
+        api.get(`/categories/${slug}`, {
+            params: {
+                sort,
+                diamond_type: diamond || undefined,
+                jadau: jadau || undefined,
+                metal: metal || undefined,
+                purity: purity || undefined,
+                min_price: minPrice || undefined,
+                max_price: maxPrice || undefined,
+                page,
+            },
+        })
             .then(({ data }) => setData(data))
             .finally(() => setLoading(false));
         window.scrollTo(0, 0);
-    }, [slug, sort, diamond, page]);
+    }, [slug, sort, diamond, jadau, metal, purity, minPrice, maxPrice, page]);
 
     const setParam = (key, value) => {
         const next = new URLSearchParams(params);
@@ -96,21 +112,33 @@ export default function CategoryPage() {
                 {/* Grid */}
                 {loading ? (
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+                        {/* Mirrors the real tile's full height — image + text block
+                            + CTA — so the loaded grid doesn't jump. */}
                         {Array.from({ length: 8 }).map((_, i) => (
-                            <div key={i} className="aspect-square bg-ivory-dark animate-pulse" />
+                            <div key={i} className="bg-white border border-gold/15">
+                                <div className="aspect-square bg-ivory-dark animate-pulse" />
+                                <div className="px-3 pt-4 pb-3 space-y-2">
+                                    <div className="h-2.5 bg-ivory-dark animate-pulse w-1/2 mx-auto" />
+                                    <div className="h-4 bg-ivory-dark animate-pulse w-4/5 mx-auto" />
+                                    <div className="h-4 bg-ivory-dark animate-pulse w-1/3 mx-auto" />
+                                </div>
+                                <div className="px-3 pb-3">
+                                    <div className="h-9 bg-ivory-dark animate-pulse" />
+                                </div>
+                            </div>
                         ))}
                     </div>
                 ) : (
                     <>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
                             {(products?.data ?? []).map((p, i) => (
-                                <Reveal key={p.id} delay={(i % 4) * 0.05}>
+                                <Reveal key={p.id} delay={(i % 4) * 0.05} variant="zoom">
                                     <ProductCard product={p} />
                                 </Reveal>
                             ))}
                         </div>
                         {products?.data?.length === 0 && (
-                            <p className="text-center py-20 font-display text-xl text-charcoal/50">
+                            <p className="text-center py-20 font-display text-xl text-charcoal/60">
                                 No pieces match these filters yet.
                             </p>
                         )}
