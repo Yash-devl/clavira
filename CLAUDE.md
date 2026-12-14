@@ -11,8 +11,8 @@ during handover from the original developer to a new two-person team._
 **Clavira** is a luxury jewellery e-commerce site for the Indian market (NRI-ready):
 lab-grown IGI-certified diamonds and Jadau Kundan heritage pieces in BIS-hallmarked
 gold. It is **LIVE in production at https://clavira.in** (since 2026-07-16), owned by
-Dinesh & Seema (WinQuest). The same deployment also answers on the temp URL
-`olivedrab-butterfly-264768.hostingersite.com`.
+Dinesh & Seema (WinQuest). Since 22 Nov 2026 it runs on Hostinger's Cloud Professional
+plan (moved from the old Agency plan, which is switched off).
 
 - **Backend:** Laravel 12, PHP 8.2, MySQL
 - **Frontend:** React 19 + Vite 7 SPA, Tailwind CSS 4, Framer Motion
@@ -23,28 +23,33 @@ Dinesh & Seema (WinQuest). The same deployment also answers on the temp URL
 ## 2. The deployment model — understand this before touching anything
 
 ```
-Developer PC (XAMPP)  →  GitHub  →  Hostinger shared hosting (LIVE clavira.in)
-   edit on `dev`          `main` = production    a cron job pulls `main` every
-                                                 ~5 min and deploys automatically
+Developer PC (XAMPP)  →  GitHub (Yash-devl/clavira)  →  Hostinger Cloud (LIVE clavira.in)
+   work on a branch       merging to `main` = release     a server cron pulls `main`
+                                                          every minute and deploys
 ```
 
-- A cron job on the server runs `deploy/hostinger-deploy.sh` every ~5 minutes:
-  `git pull --ff-only origin main` → if changed: `php artisan migrate --force`,
-  refresh `<docroot>/build` from `public/build`, rebuild caches. Log:
-  `storage/logs/deploy.log` on the server.
-- **There is no deploy button. Pushing to `main` IS deploying to the live shop.**
-- Hostinger disables the `proc_*` PHP functions, so the server **cannot run Composer
-  or Node**. Therefore `vendor/` and `public/build` are **committed to git** and ship
-  via the repo. Only `node_modules/` is git-ignored.
-- The Laravel app lives at `<docroot>/laravel` on the server; the web root serves
-  `laravel/public` via a patched `index.php`, a copied `build/` folder, and an
-  `images` symlink (all wired by the setup script — already done, don't redo).
+- **Merging or pushing to `main` deploys to the live site within ~1 minute.** There is
+  no deploy button and no staging.
+- **Every deploy runs `php artisan migrate --force` on the LIVE database.** Migrations
+  must be safe and reversible; never drop or rename columns that hold data without a
+  plan. **Ask the owner for a database backup before merging anything with a migration.**
+- The server runs **no Composer and no npm**. Commit `vendor/` after composer changes
+  and commit `public/build/` after `npm run build`. Only `node_modules/` is git-ignored.
+- The server runs **PHP 8.5 with shell functions disabled for artisan**: no
+  `exec`/`shell_exec`/`proc_open`. Anything built on Symfony `Process` (for example
+  `clavira:backup`) cannot run there.
+- **Do not add `.htaccess` or `hostinger` at the repo root.** The server already has
+  them, and the deploy would fail.
+- The deploy script lives on the server, outside this repo. `deploy/hostinger-deploy.sh`
+  and `storage/logs/deploy.log` belong to the old pre-move server and say nothing about
+  live deploys now.
 
 ## 3. Hard rules (non-negotiable)
 
-1. **Work on `dev`. Push to `dev` by default.** Never commit to, merge into, or push
-   `main` unless the developer explicitly says "merge to main" / "deploy" in the
-   current conversation. `main` goes live within ~5 minutes, unreviewed.
+1. **Work on a branch and open a pull request into `main`; merging it is the release.**
+   Push to `dev` or a feature branch by default. Never merge into or push to `main`
+   unless the developer explicitly says "merge to main" / "deploy" in the current
+   conversation. `main` goes live within ~1 minute.
 2. **Frontend change ⇒ `npm run build` ⇒ commit the changed `public/build` files in
    the same commit.** The server serves exactly what git carries; skipping this means
    the live site silently keeps the old UI.
@@ -57,10 +62,10 @@ Developer PC (XAMPP)  →  GitHub  →  Hostinger shared hosting (LIVE clavira.i
 5. **Never run `deploy/hostinger-setup.sh` on the server again.** It runs
    `migrate:fresh --seed` and **wipes the live database** (orders, admins, customers).
    Domain changes use `deploy/set-domain.sh` (non-destructive).
-6. **`deploy/hostinger-deploy.sh` git-pulls itself while running.** Any edit to it
-   must be **append-only** — every earlier byte must stay identical — or bash can
-   misread the running script mid-deploy.
-7. **Migrations must be additive and safe on live data.** The cron applies them with
+6. **`deploy/hostinger-deploy.sh` is the old server's script and no longer deploys the
+   site.** Editing it has no effect on live; the live deploy script is on the server.
+7. **Migrations must be additive and safe on live data, and the owner must take a
+   database backup before one is merged.** Every deploy applies them with
    `migrate --force` automatically. Never write a migration that drops, truncates, or
    renames existing tables/columns without an explicit, confirmed instruction.
 8. **Secrets never enter git.** The server `.env`, `docs/CREDENTIALS.local.md`
@@ -75,19 +80,24 @@ Developer PC (XAMPP)  →  GitHub  →  Hostinger shared hosting (LIVE clavira.i
 11. **UI changes: check responsiveness before any merge to main** — the site is built
     to hold 360→2560px; at minimum eyeball mobile (~375px), 768px, 1024px, desktop.
 
-## 4. The merge-to-main procedure (only on explicit instruction)
+## 4. Releasing (only on explicit instruction)
 
-```bash
-git checkout main
-git pull --ff-only origin main
-git merge dev
-git push origin main
-git checkout dev
-```
+1. The change is on a branch pushed to GitHub, with `public/build` and `vendor/`
+   committed where needed.
+2. If it contains a migration, ask the owner for a fresh database backup first.
+3. Open a pull request into `main` (`gh pr create --base main`) for the developer to
+   review.
+4. Merging the pull request is the release. It is live within ~1 minute.
 
-Then tell the developer: verify **https://clavira.in** after ~5–10 minutes. If it
-looks wrong, check `storage/logs/deploy.log` on the server (SSH port 65002 — if the
-connection hangs, the ISP may block that port; a phone hotspot works).
+Then check **https://clavira.in** straight away. The server's deploy log can't be reached
+from the repo; if anything looks wrong, tell the developer immediately (the owner holds the
+hosting account).
+
+**One-time caveat:** `main` contains an August rollback commit (`fa3e97b`), so a plain
+merge of `dev` into `main` ships none of the rolled-back work. The pending release is
+prepared as `release/step-1-schema` then `release/step-2-code`; ship those, in that
+order and checking the site between them, instead of merging `dev`. After that, normal
+pull requests from `dev` work.
 
 ## 5. Running locally
 
@@ -130,7 +140,7 @@ password (default XAMPP). `MAIL_MAILER=log` locally — emails land in
 - `public/images/` — catalog + uploaded imagery (the SOURCE; served on prod via an
   `images` symlink so admin uploads appear instantly).
 - `deploy/` — `hostinger-setup.sh` (one-time, DESTRUCTIVE — see rule 5),
-  `hostinger-deploy.sh` (the cron script), `set-domain.sh` (safe domain switch).
+  `hostinger-deploy.sh` (the OLD server's cron script, no longer used), `set-domain.sh` (safe domain switch).
 - `docs/` — see index below.
 
 Key behaviors already built: Angara-style product configurator (metal/purity/diamond
@@ -194,4 +204,4 @@ The two developers are new to Laravel, React, and git. Standing behavior:
   it. If a checkpoint fails, debug it fully before stacking anything on top.
 - Explain errors in plain language, then give the exact command or edit to fix them.
 - After a merge to main, the job isn't done until the developer confirms the change
-  is visible on **https://clavira.in** (allow ~5–10 minutes for the cron).
+  is visible on **https://clavira.in** (it deploys within ~1 minute of the merge).
