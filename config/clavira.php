@@ -10,4 +10,8 @@ return [
     'phone' => env('CLAVIRA_PHONE', '+91 90000 00000'),
     'email' => env('CLAVIRA_EMAIL', 'care@clavira.in'),
     'instagram' => env('CLAVIRA_INSTAGRAM', 'https://instagram.com/clavira'),
+
+    // Optional promo line shown as a gold banner under the header on the
+    // storefront. Leave blank to hide it entirely.
+    'offer' => env('CLAVIRA_OFFER', ''),
 ];

@@ -130,6 +130,15 @@ export default function HomePage() {
                 </motion.div>
             </section>
 
+            {/* ---------- OFFER BANNER (config-driven; hidden when blank) ---------- */}
+            {data?.offer && (
+                <section className="bg-gold text-white">
+                    <p className="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] md:text-xs uppercase tracking-[0.22em]">
+                        ✦ {data.offer} ✦
+                    </p>
+                </section>
+            )}
+
             {/* ---------- TRUST STRIP ---------- */}
             <section className="border-b border-gold/15 bg-ivory">
                 <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4">
@@ -141,6 +150,29 @@ export default function HomePage() {
                     ))}
                 </div>
             </section>
+
+            {/* ---------- CATEGORY QUICK CHIPS ---------- */}
+            {(data?.categories?.length ?? 0) > 0 && (
+                <section className="bg-ivory border-b border-gold/10" aria-label="Shop by category">
+                    <div className="max-w-7xl mx-auto px-4 py-4 flex gap-2.5 overflow-x-auto justify-start lg:justify-center">
+                        {data.categories.map((cat) => (
+                            <Link
+                                key={cat.id}
+                                to={`/category/${cat.slug}`}
+                                className="shrink-0 rounded-full border border-gold/40 text-charcoal/70 hover:bg-gold hover:text-white hover:border-gold transition-colors px-4 py-1.5 text-[11px] uppercase tracking-[0.14em]"
+                            >
+                                {cat.name}
+                            </Link>
+                        ))}
+                        <Link
+                            to="/collections"
+                            className="shrink-0 rounded-full bg-charcoal text-gold-light border border-charcoal px-4 py-1.5 text-[11px] uppercase tracking-[0.14em] hover:bg-gold hover:text-white hover:border-gold transition-colors"
+                        >
+                            The Edits ✦
+                        </Link>
+                    </div>
+                </section>
+            )}
 
             {/* ---------- CATEGORIES ---------- */}
             <section className="max-w-7xl mx-auto px-4 lg:px-8 py-24">
@@ -197,6 +229,26 @@ export default function HomePage() {
                     </div>
                 </div>
             </section>
+
+            {/* ---------- NEW ARRIVALS ---------- */}
+            {(data?.new_arrivals?.length ?? 0) > 0 && (
+                <section className="max-w-7xl mx-auto px-4 lg:px-8 py-24">
+                    <Reveal className="text-center mb-14">
+                        <p className="eyebrow text-gold mb-3">Just In</p>
+                        <h2 className="font-display text-3xl md:text-5xl gold-rule">New Arrivals</h2>
+                    </Reveal>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+                        {data.new_arrivals.slice(0, 4).map((p, i) => (
+                            <Reveal key={p.id} delay={i * 0.05}>
+                                <ProductCard product={p} />
+                            </Reveal>
+                        ))}
+                    </div>
+                    <Reveal className="text-center mt-12">
+                        <Link to="/category/rings" className="btn-outline">View All Jewellery</Link>
+                    </Reveal>
+                </section>
+            )}
 
             {/* ---------- JADAU HERITAGE BAND (parallax) ---------- */}
             <section className="bg-charcoal text-white overflow-hidden">

@@ -34,6 +34,28 @@ html[data-palette='emerald'] {
     --color-maroon: #145243;
 }
 
+/* ---- Style experiment: "Modern Rounded" (boss-taste: WinQuest / Art Framer) --
+   Composable with any palette. Pill buttons, soft-radius cards, bold sans
+   display type instead of the serif — flips the voice from editorial-luxury
+   to warm modern commerce without touching component markup. */
+html[data-style='modern'] .font-display {
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+html[data-style='modern'] .btn-gold,
+html[data-style='modern'] .btn-outline,
+html[data-style='modern'] .btn-dark-outline {
+    border-radius: 9999px;
+}
+html[data-style='modern'] .img-zoom,
+html[data-style='modern'] .card-lift {
+    border-radius: 16px;
+    overflow: hidden;
+}
+html[data-style='modern'] .hero-frame { border-radius: 22px; }
+html[data-style='modern'] .eyebrow { letter-spacing: 0.22em; }
+
 /* Palette C "Bordeaux Maison" — oxblood depths with rose-champagne golds. */
 html[data-palette='bordeaux'] {
     --color-ivory: #fbf6f1;

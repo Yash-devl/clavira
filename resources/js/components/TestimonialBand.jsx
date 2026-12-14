@@ -34,6 +34,14 @@ export default function TestimonialBand({ testimonials }) {
                 <Reveal>
                     <p className="eyebrow text-gold-light mb-3">Customer Words</p>
                     <h2 className="font-display text-3xl md:text-4xl gold-rule">Loved. Worn. Treasured.</h2>
+                    <div className="flex items-center justify-center gap-3 mt-6">
+                        <span className="font-display text-3xl text-gold-light leading-none">
+                            {(testimonials.reduce((s, t) => s + t.rating, 0) / testimonials.length).toFixed(1)}
+                        </span>
+                        <span className="text-left text-[10px] uppercase tracking-[0.2em] text-white/60 leading-relaxed">
+                            Average rating<br />from {testimonials.length}+ patron reviews
+                        </span>
+                    </div>
                 </Reveal>
                 <div className="mt-12 min-h-[190px]">
                     <AnimatePresence mode="wait">

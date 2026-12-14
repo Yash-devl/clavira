@@ -19,6 +19,10 @@ class CatalogController extends Controller
             'collections' => Collection::where('active', true)->orderBy('sort_order')->get(),
             'featured' => Product::with('images')->where('featured', true)->where('active', true)->get()
                 ->map(fn ($p) => $this->card($p)),
+            'new_arrivals' => Product::with('images')->where('active', true)
+                ->orderByDesc('id')->limit(8)->get()
+                ->map(fn ($p) => $this->card($p)),
+            'offer' => config('clavira.offer'),
             'testimonials' => \App\Models\Review::with('product:id,name,slug')
                 ->where('status', 'approved')->where('rating', '>=', 4)
                 ->latest('approved_at')->limit(8)->get()
