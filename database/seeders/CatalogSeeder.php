@@ -51,6 +51,11 @@ class CatalogSeeder extends Seeder
             ['Maang Tikka', 'maang-tikka', 'Heirloom adornments for the brow', null],
             ['Nose Pins', 'nose-pins', 'Delicate studs & bridal naths', null],
             ['Mangalsutra', 'mangalsutra', 'The sacred bond, reimagined', null],
+            // Powermark range (2026_12_15_000002 migration).
+            ['Professional Brooches', 'professional-brooches', 'Understated emblems for the working wardrobe', null],
+            ['CA Brooches', 'ca-brooches', 'For Chartered Accountants', null],
+            ['Doctor Brooches', 'doctor-brooches', 'For the medical profession', null],
+            ['Lawyer Brooches', 'lawyer-brooches', 'For the bar and the bench', null],
         ];
         $out = [];
         foreach ($rows as $i => [$name, $slug, $tag, $img]) {

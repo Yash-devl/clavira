@@ -20,6 +20,7 @@ class SitemapController extends Controller
         '' => 1.0,
         'collections' => 0.8,
         'craftsmanship' => 0.6,
+        'powermark' => 0.7,
         'nri' => 0.6,
         'gold-rate' => 0.7,
         'verify' => 0.5,
