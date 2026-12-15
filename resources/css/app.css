@@ -6,7 +6,7 @@
 
 @theme {
     /* Clavira luxury palette — "Champagne Ivory" */
-    --color-ivory: #faf7f2;
+    --color-ivory: #ffffff; /* page background: pure white (owner request, Dec 2026) */
     --color-ivory-dark: #f1ebe1;
     --color-charcoal: #1a1714;
     --color-charcoal-soft: #2b2620;
@@ -356,4 +356,15 @@ body {
 html,
 #main-content {
     overflow-x: clip;
+}
+
+/* Category showcase: the turning 360° ring of a category's pieces (CategoryShowcase.jsx). */
+@keyframes showcase-spin {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(-360deg); }
+}
+.showcase-card {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    -webkit-box-reflect: below 6px linear-gradient(transparent 72%, rgba(255, 255, 255, 0.16));
 }

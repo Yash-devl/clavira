@@ -87,6 +87,10 @@ class CatalogController extends Controller
         return response()->json([
             'category' => $category,
             'hero_images' => $this->heroImages($category->hero_image, $pieces),
+            'showcase' => [
+                'video' => $this->showcaseVideo($category->slug),
+                'images' => $this->showcaseImages($pieces),
+            ],
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
     }
@@ -228,6 +232,48 @@ class CatalogController extends Controller
             ->pluck('path')
             ->values()
             ->all();
+    }
+
+    /**
+     * A real video for the category's header, when one has been uploaded as
+     * public/images/videos/categories/{slug}.mp4 (public/images is served
+     * straight from the web root, so no route is needed). Optional poster:
+     * the same name with .jpg.
+     */
+    private function showcaseVideo(string $slug): ?array
+    {
+        $base = "images/videos/categories/{$slug}";
+        if (! is_file(public_path("{$base}.mp4"))) {
+            return null;
+        }
+
+        return [
+            'src' => "{$base}.mp4",
+            'poster' => is_file(public_path("{$base}.jpg")) ? "{$base}.jpg" : null,
+        ];
+    }
+
+    /**
+     * Photos for the category's turning 360° showcase: one per piece, at most
+     * ten. Each is the piece cut out onto the same charcoal card, made by
+     * scripts/showcase-cards.py as public/images/showcase/<photo name>.jpg, so
+     * every photo on the ring has the same background. A piece whose card has
+     * not been made is left off. Fewer than three is too few to turn, so it
+     * returns none and the page keeps the photo header.
+     */
+    private function showcaseImages($products): array
+    {
+        $paths = $products
+            ->map(fn (Product $p) => $p->primaryImage())
+            ->filter()
+            ->map(fn (string $path) => 'images/showcase/'.pathinfo($path, PATHINFO_FILENAME).'.jpg')
+            ->filter(fn (string $card) => is_file(public_path($card)))
+            ->unique()
+            ->take(10)
+            ->values()
+            ->all();
+
+        return count($paths) >= 3 ? $paths : [];
     }
 
     private function card(Product $p): array

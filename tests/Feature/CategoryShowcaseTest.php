@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Tests\Concerns\BuildsShop;
+use Tests\TestCase;
+
+/**
+ * The moving header a shopper sees on opening a category: a real video when
+ * one has been uploaded for it, else its pieces on a turning ring: one
+ * matching-background card per piece (images/showcase/<photo name>.jpg), at
+ * most ten, a piece without a card left off, none if fewer than three.
+ */
+class CategoryShowcaseTest extends TestCase
+{
+    use BuildsShop, RefreshDatabase;
+
+    private const DIR = 'images/test-showcase';
+
+    private const VIDEOS = 'images/videos/categories';
+
+    private const CARDS = 'images/showcase';
+
+    /** @var string[] cards this test made, removed afterwards */
+    private array $cards = [];
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory(public_path(self::DIR));
+        File::delete($this->cards);
+        File::delete(public_path(self::VIDEOS.'/showcase-test.mp4'));
+        File::delete(public_path(self::VIDEOS.'/showcase-test.jpg'));
+        parent::tearDown();
+    }
+
+    /** A product photo, and (unless $withCard is false) its showcase card. */
+    private function photo(string $name, bool $withCard = true): string
+    {
+        $name = "zz-showcase-test-{$name}";
+        File::ensureDirectoryExists(public_path(self::DIR));
+        File::put(public_path(self::DIR."/{$name}.jpg"), 'x');
+        if ($withCard) {
+            File::ensureDirectoryExists(public_path(self::CARDS));
+            File::put($this->cards[] = public_path(self::CARDS."/{$name}.jpg"), 'x');
+        }
+
+        return self::DIR."/{$name}.jpg";
+    }
+
+    private function card(string $name): string
+    {
+        return self::CARDS."/zz-showcase-test-{$name}.jpg";
+    }
+
+    public function test_the_ring_shows_each_active_pieces_matching_card(): void
+    {
+        $category = $this->makeCategory(['slug' => 'showcase-test']);
+        foreach (['a', 'b', 'c'] as $name) {
+            $p = $this->makeProduct([], $category);
+            $p->images()->create(['path' => $this->photo("{$name}-side"), 'sort_order' => 1]);
+            $p->images()->create(['path' => $this->photo($name), 'is_primary' => true]);
+        }
+        $uncut = $this->makeProduct([], $category);
+        $uncut->images()->create(['path' => $this->photo('uncut', false), 'is_primary' => true]);
+        $hidden = $this->makeProduct(['active' => false], $category);
+        $hidden->images()->create(['path' => $this->photo('hidden'), 'is_primary' => true]);
+
+        $this->getJson('/api/categories/showcase-test')->assertOk()
+            ->assertJsonPath('showcase.video', null)
+            ->assertJsonPath('showcase.images', [$this->card('a'), $this->card('b'), $this->card('c')]);
+    }
+
+    public function test_fewer_than_three_pieces_give_no_ring_and_ten_is_the_most(): void
+    {
+        $small = $this->makeCategory(['slug' => 'showcase-small']);
+        foreach (['a', 'b'] as $name) {
+            $this->makeProduct([], $small)->images()->create(['path' => $this->photo($name), 'is_primary' => true]);
+        }
+        $this->getJson('/api/categories/showcase-small')->assertOk()->assertJsonPath('showcase.images', []);
+
+        $big = $this->makeCategory(['slug' => 'showcase-big']);
+        foreach (range(1, 12) as $i) {
+            $this->makeProduct([], $big)->images()->create(['path' => $this->photo("big{$i}"), 'is_primary' => true]);
+        }
+        $this->assertCount(10, $this->getJson('/api/categories/showcase-big')->json('showcase.images'));
+    }
+
+    public function test_an_uploaded_video_is_offered_with_its_poster(): void
+    {
+        $this->makeCategory(['slug' => 'showcase-test']);
+        File::ensureDirectoryExists(public_path(self::VIDEOS));
+        File::put(public_path(self::VIDEOS.'/showcase-test.mp4'), 'x');
+
+        $this->getJson('/api/categories/showcase-test')->assertOk()
+            ->assertJsonPath('showcase.video', ['src' => self::VIDEOS.'/showcase-test.mp4', 'poster' => null]);
+
+        File::put(public_path(self::VIDEOS.'/showcase-test.jpg'), 'x');
+        $this->getJson('/api/categories/showcase-test')->assertOk()
+            ->assertJsonPath('showcase.video.poster', self::VIDEOS.'/showcase-test.jpg');
+    }
+}

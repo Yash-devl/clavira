@@ -4,6 +4,7 @@ import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 import HeroSlideshow from '../components/HeroSlideshow';
+import { ShowcaseRing, ShowcaseVideo } from '../components/CategoryShowcase';
 
 const SORTS = [
     ['featured', 'Featured'],
@@ -61,22 +62,42 @@ export default function CategoryPage() {
     };
 
     const products = data?.products;
+    const showcase = data?.showcase ?? {};
     // An empty result with no filters means the category itself has no pieces yet.
     const filtered = Boolean(diamond || jadau || metal || purity || minPrice || maxPrice);
 
     return (
         <main>
-            {/* Category hero */}
-            <section className="relative h-64 md:h-80 bg-charcoal flex items-center justify-center overflow-hidden">
-                <HeroSlideshow images={data?.hero_images ?? []} />
-                <div className="relative text-center text-white px-4">
-                    <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
-                    <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
-                    {data?.category?.tagline && (
-                        <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
-                    )}
-                </div>
-            </section>
+            {/* Category hero: the category's video if it has one, else its pieces
+                turning on a 360° ring, else its rotating photos. */}
+            {showcase.images?.length && !showcase.video ? (
+                <section className="relative bg-charcoal overflow-hidden pt-10 md:pt-14 pb-6 md:pb-8">
+                    <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
+                    <div className="relative text-center text-white px-4">
+                        <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
+                        <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
+                        {data?.category?.tagline && (
+                            <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
+                        )}
+                    </div>
+                    <div className="relative mt-6 md:mt-8">
+                        <ShowcaseRing images={showcase.images} />
+                    </div>
+                </section>
+            ) : (
+                <section className="relative h-64 md:h-80 bg-charcoal flex items-center justify-center overflow-hidden">
+                    {showcase.video
+                        ? <ShowcaseVideo video={showcase.video} />
+                        : <HeroSlideshow images={data?.hero_images ?? []} />}
+                    <div className="relative text-center text-white px-4">
+                        <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
+                        <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
+                        {data?.category?.tagline && (
+                            <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
+                        )}
+                    </div>
+                </section>
+            )}
 
             <section className="max-w-7xl mx-auto px-4 lg:px-8 py-10">
                 {/* Filter bar */}
