@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
+import HeroSlideshow from '../components/HeroSlideshow';
 
 export default function CollectionPage() {
     const { slug } = useParams();
@@ -17,9 +18,7 @@ export default function CollectionPage() {
     return (
         <main>
             <section className="relative h-80 md:h-96 bg-charcoal flex items-center justify-center overflow-hidden">
-                {data?.collection?.hero_image && (
-                    <img src={`/${data.collection.hero_image}`} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />
-                )}
+                <HeroSlideshow images={data?.hero_images ?? []} />
                 <div className="relative text-center text-white px-4 max-w-2xl">
                     <p className="eyebrow text-gold-light mb-3">{data?.collection?.badge}</p>
                     <h1 className="font-display text-4xl md:text-5xl">{data?.collection?.name ?? ''}</h1>

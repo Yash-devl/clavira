@@ -82,8 +82,11 @@ class CatalogController extends Controller
             default => $query->orderByDesc('featured')->orderBy('id'),
         };
 
+        $pieces = Product::with('images')->where('category_id', $category->id)->where('active', true)->get();
+
         return response()->json([
             'category' => $category,
+            'hero_images' => $this->heroImages($category->hero_image, $pieces),
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
     }
@@ -128,11 +131,12 @@ class CatalogController extends Controller
     public function collection(string $slug): JsonResponse
     {
         $collection = Collection::where('slug', $slug)->firstOrFail();
+        $products = $collection->products()->with('images')->where('active', true)->get();
 
         return response()->json([
             'collection' => $collection,
-            'products' => $collection->products()->with('images')->where('active', true)->get()
-                ->map(fn ($p) => $this->card($p)),
+            'hero_images' => $this->heroImages($collection->hero_image, $products),
+            'products' => $products->map(fn ($p) => $this->card($p)),
         ]);
     }
 
@@ -203,6 +207,27 @@ class CatalogController extends Controller
             })
             ->filter(fn (Category $c) => $c->hero_image)
             ->values();
+    }
+
+    /**
+     * Photos for a section page's rotating header: the section's own photo
+     * plus its pieces' photos, largest first (the header is full-width, so
+     * pixel width decides how sharp it looks), at most six. A section with no
+     * photos gets none and keeps its plain dark header.
+     */
+    private function heroImages(?string $hero, $products): array
+    {
+        return collect([$hero])
+            ->merge($products->flatMap(fn (Product $p) => $p->images->sortBy('sort_order')->pluck('path')))
+            ->filter()
+            ->unique()
+            ->map(fn (string $path) => ['path' => $path, 'width' => @getimagesize(public_path($path))[0] ?? 0])
+            ->filter(fn (array $i) => $i['width'] > 0) // a missing file would show as a blank slide
+            ->sortByDesc('width')
+            ->take(6)
+            ->pluck('path')
+            ->values()
+            ->all();
     }
 
     private function card(Product $p): array
