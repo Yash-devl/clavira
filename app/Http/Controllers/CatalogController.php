@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Services\GoldRateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class CatalogController extends Controller
 {
@@ -254,10 +255,11 @@ class CatalogController extends Controller
     }
 
     /**
-     * Photos for the category's rotating 360° showcase: one per piece (its
-     * main photo) so the ring shows different pieces, at most ten, never a
-     * missing file. Fewer than three is too few to turn, so it returns none
-     * and the page keeps the photo header.
+     * Photos for the category's turning 360° showcase: one per piece (its main
+     * photo), at most ten, never a missing file, chosen so their backgrounds
+     * look alike (the ring reads as one set rather than a patchwork of white,
+     * navy, skin and black). Fewer than three is too few to turn, so it
+     * returns none and the page keeps the photo header.
      */
     private function showcaseImages($products): array
     {
@@ -265,11 +267,77 @@ class CatalogController extends Controller
             ->map(fn (Product $p) => $p->primaryImage())
             ->filter(fn (?string $path) => $path && is_file(public_path($path)))
             ->unique()
-            ->take(10)
-            ->values()
-            ->all();
+            ->values();
 
-        return count($paths) >= 3 ? $paths : [];
+        if ($paths->count() < 3) {
+            return [];
+        }
+
+        $colours = $paths->mapWithKeys(fn (string $path) => [$path => $this->backgroundColour($path)])->filter();
+        if ($colours->count() < 3) {
+            return $paths->take(10)->all(); // photos we cannot read: keep the plain order
+        }
+
+        // The photo whose background has the most look-alikes anchors the set;
+        // then the closest backgrounds to it, nearest first.
+        $anchor = $colours->keys()->sortByDesc(fn (string $a) => $colours->filter(
+            fn (array $c) => $this->colourDistance($colours[$a], $c) <= self::SHOWCASE_MATCH
+        )->count())->first();
+
+        $near = $colours
+            ->map(fn (array $c) => $this->colourDistance($colours[$anchor], $c))
+            ->sort();
+        $alike = $near->filter(fn (float $d) => $d <= self::SHOWCASE_MATCH)->keys();
+        // Too few look-alikes to make a ring: take the three closest anyway.
+        $pick = $alike->count() >= 3 ? $alike : $near->keys()->take(3);
+
+        return $pick->take(10)->values()->all();
+    }
+
+    /** How far apart (0-441 in RGB) two backgrounds may be and still look alike. */
+    private const SHOWCASE_MATCH = 45;
+
+    /**
+     * A photo's background colour: the average of a thin frame around its
+     * edge, where the piece itself rarely reaches. Cached per file version.
+     */
+    private function backgroundColour(string $path): ?array
+    {
+        $file = public_path($path);
+
+        return Cache::rememberForever('showcase-bg:'.md5($path.'|'.@filemtime($file)), function () use ($file) {
+            if (! function_exists('imagecreatefromstring')) {
+                return null;
+            }
+            $img = @imagecreatefromstring((string) @file_get_contents($file));
+            if (! $img) {
+                return null;
+            }
+            $small = imagescale($img, 32, 32);
+            imagedestroy($img);
+            $sum = [0, 0, 0];
+            $n = 0;
+            for ($x = 0; $x < 32; $x++) {
+                for ($y = 0; $y < 32; $y++) {
+                    if ($x > 2 && $x < 29 && $y > 2 && $y < 29) {
+                        continue; // inside the frame
+                    }
+                    $rgb = imagecolorat($small, $x, $y);
+                    $sum[0] += ($rgb >> 16) & 0xFF;
+                    $sum[1] += ($rgb >> 8) & 0xFF;
+                    $sum[2] += $rgb & 0xFF;
+                    $n++;
+                }
+            }
+            imagedestroy($small);
+
+            return array_map(fn ($v) => (int) round($v / $n), $sum);
+        });
+    }
+
+    private function colourDistance(array $a, array $b): float
+    {
+        return sqrt(($a[0] - $b[0]) ** 2 + ($a[1] - $b[1]) ** 2 + ($a[2] - $b[2]) ** 2);
     }
 
     private function card(Product $p): array

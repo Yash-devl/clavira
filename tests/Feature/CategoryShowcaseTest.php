@@ -55,6 +55,34 @@ class CategoryShowcaseTest extends TestCase
             ->assertJsonPath('showcase.images', [self::DIR.'/a.jpg', self::DIR.'/b.jpg', self::DIR.'/c.jpg']);
     }
 
+    /** A real JPEG with a solid background of the given colour. */
+    private function solid(string $name, array $rgb): string
+    {
+        File::ensureDirectoryExists(public_path(self::DIR));
+        $img = imagecreatetruecolor(60, 60);
+        imagefill($img, 0, 0, imagecolorallocate($img, ...$rgb));
+        imagejpeg($img, public_path(self::DIR."/{$name}.jpg"));
+        imagedestroy($img);
+
+        return self::DIR."/{$name}.jpg";
+    }
+
+    public function test_the_ring_keeps_to_photos_whose_backgrounds_look_alike(): void
+    {
+        $category = $this->makeCategory(['slug' => 'showcase-alike']);
+        $photos = [
+            'white1' => [250, 250, 250], 'navy' => [20, 30, 90], 'white2' => [240, 238, 235],
+            'red' => [200, 20, 20], 'white3' => [245, 245, 240],
+        ];
+        foreach ($photos as $name => $rgb) {
+            $this->makeProduct([], $category)->images()->create(['path' => $this->solid($name, $rgb), 'is_primary' => true]);
+        }
+
+        $ring = $this->getJson('/api/categories/showcase-alike')->assertOk()->json('showcase.images');
+        sort($ring);
+        $this->assertSame([self::DIR.'/white1.jpg', self::DIR.'/white2.jpg', self::DIR.'/white3.jpg'], $ring);
+    }
+
     public function test_fewer_than_three_pieces_give_no_ring_and_ten_is_the_most(): void
     {
         $small = $this->makeCategory(['slug' => 'showcase-small']);
