@@ -30,6 +30,15 @@ class StorefrontSurfacesTest extends TestCase
         $this->assertStringContainsString('Disallow: /admin', $robots->getContent());
     }
 
+    public function test_size_and_jewellery_guide_is_listed_and_has_its_own_title(): void
+    {
+        $this->assertStringContainsString('/guides</loc>', $this->get('/sitemap.xml')->assertOk()->getContent());
+
+        $page = $this->get('/guides')->assertOk()->getContent();
+        $this->assertStringContainsString('Size &amp; Jewellery Guide', $page);
+        $this->assertStringNotContainsString('noindex', $page);
+    }
+
     public function test_product_pages_carry_jsonld_and_private_pages_are_noindex(): void
     {
         $product = $this->makeProduct(['name' => 'Aurora Ring']);

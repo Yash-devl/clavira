@@ -1,12 +1,17 @@
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import GUIDE_DATA from '../data/guides';
+
+// The ring sizes the configurator offers, with their measurements from the guide data.
+const QUICK_RING_SIZES = GUIDE_DATA.ringSizes.filter((r) => [6, 8, 10, 12, 14, 16, 18].includes(r.in));
 
 // Educational "Guide" popovers linked beside each configurator option
 // (Angara's Stone Guide / Metal Guide / Size Guide pattern).
 export const GUIDES = {
     size: {
         title: 'Ring Size Guide',
-        intro: 'Indian ring sizes run from 4 to 30. Use one of these methods to find yours.',
+        intro: 'Indian ring sizes run from 1 to 30. Use one of these methods to find yours.',
         rows: [
             ['Measure an existing ring', 'Place a ring you already wear over a ruler and measure the inner diameter in mm.'],
             ['Wrap method', 'Wrap a strip of paper around the base of your finger, mark where it meets, and measure the length in mm.'],
@@ -14,6 +19,7 @@ export const GUIDES = {
             ['Between sizes?', 'Choose the larger size, especially for wider bands.'],
         ],
         footer: 'Free resizing on your first order within 30 days.',
+        more: ['/guides#ring-size', 'Full ring size chart (1–30)'],
     },
     metal: {
         title: 'Metal & Karat Guide',
@@ -25,6 +31,7 @@ export const GUIDES = {
             ['Yellow / White / Rose', 'The same gold alloyed differently — white with palladium, rose with copper.'],
         ],
         footer: 'Every piece is BIS-hallmarked, certifying its stated purity.',
+        more: ['/guides#gold', 'Full gold purity & metals guide'],
     },
     diamond: {
         title: 'Diamond Guide — The 4Cs',
@@ -37,6 +44,7 @@ export const GUIDES = {
             ['Lab-grown vs natural', 'Identical chemically and optically; lab-grown offers exceptional value and is fully IGI-certified.'],
         ],
         footer: 'Every diamond ships with its IGI certificate.',
+        more: ['/guides#diamonds', 'Full diamond guide'],
     },
 };
 
@@ -52,10 +60,13 @@ export default function GuideModal({ guide, onClose }) {
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                         onClick={onClose}
                     />
+                    {/* Centred by flex, not translate: Tailwind's translate classes and Framer's
+                        transform both applied, which pushed the dialog off-screen and squeezed it
+                        to half the viewport on phones. */}
+                    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none">
                     <motion.div
-                        className="fixed z-[90] inset-x-4 top-1/2 -translate-y-1/2 mx-auto max-w-lg bg-ivory p-8 max-h-[85vh] overflow-y-auto shadow-2xl"
-                        initial={{ opacity: 0, y: 20, x: '-50%' }} animate={{ opacity: 1, y: '-50%', x: '-50%' }} exit={{ opacity: 0, y: 20, x: '-50%' }}
-                        style={{ left: '50%' }}
+                        className="pointer-events-auto w-full max-w-lg bg-ivory p-6 sm:p-8 max-h-[85vh] overflow-y-auto shadow-2xl"
+                        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
                         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                         role="dialog" aria-modal="true" aria-label={g.title}
                     >
@@ -74,8 +85,36 @@ export default function GuideModal({ guide, onClose }) {
                                 </div>
                             ))}
                         </dl>
+                        {guide === 'size' && (
+                            <table className="mt-6 w-full text-sm border border-gold/20">
+                                <caption className="sr-only">Ring sizes with inner diameter and approximate US size</caption>
+                                <thead className="bg-ivory-dark">
+                                    <tr>
+                                        {['Indian', 'Dia. mm', 'Circ. mm', 'US'].map((h) => (
+                                            <th key={h} scope="col" className="text-left font-medium text-[11px] uppercase tracking-[0.08em] px-3 py-2">{h}</th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {QUICK_RING_SIZES.map((r) => (
+                                        <tr key={r.in} className="border-t border-gold/10">
+                                            <td className="px-3 py-1.5 font-medium">{r.in}</td>
+                                            <td className="px-3 py-1.5 text-charcoal/70">{r.dia.toFixed(1)}</td>
+                                            <td className="px-3 py-1.5 text-charcoal/70">{r.circ}</td>
+                                            <td className="px-3 py-1.5 text-charcoal/70">{r.us}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                        {g.more && (
+                            <Link to={g.more[0]} onClick={onClose} className="inline-block mt-5 text-sm text-gold-ink underline underline-offset-2">
+                                {g.more[1]} →
+                            </Link>
+                        )}
                         <p className="mt-6 text-[11px] uppercase tracking-[0.14em] text-gold-ink border-t border-gold/20 pt-4">{g.footer}</p>
                     </motion.div>
+                    </div>
                 </>
             )}
         </AnimatePresence>,
