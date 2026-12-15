@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
+import HeroSlideshow from '../components/HeroSlideshow';
 
 const SORTS = [
     ['featured', 'Featured'],
@@ -67,9 +68,7 @@ export default function CategoryPage() {
         <main>
             {/* Category hero */}
             <section className="relative h-64 md:h-80 bg-charcoal flex items-center justify-center overflow-hidden">
-                {data?.category?.hero_image && (
-                    <img src={`/${data.category.hero_image}`} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />
-                )}
+                <HeroSlideshow images={data?.hero_images ?? []} />
                 <div className="relative text-center text-white px-4">
                     <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
                     <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
