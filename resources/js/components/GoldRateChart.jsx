@@ -4,7 +4,7 @@ import { formatPrice } from '../format';
 // Hand-rolled SVG trend line. Deliberately dependency-free: the production
 // bundle is committed to git (the host has no Node), so a charting library
 // would inflate every visitor's download for one page. Colour comes from
-// currentColor on a text-gold parent so the ?palette= skins carry through.
+// currentColor on a text-gold parent, so it follows the theme's gold.
 
 const W = 900;
 const H = 260;
