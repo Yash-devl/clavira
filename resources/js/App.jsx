@@ -15,6 +15,7 @@ import ProductPage from './pages/ProductPage';
 import CollectionsPage from './pages/CollectionsPage';
 import CollectionPage from './pages/CollectionPage';
 import CraftsmanshipPage from './pages/CraftsmanshipPage';
+import GuidesPage from './pages/GuidesPage';
 import NriPage from './pages/NriPage';
 import VerifyPage from './pages/VerifyPage';
 import GoldRatePage from './pages/GoldRatePage';
@@ -94,6 +95,7 @@ export default function App() {
                     <Route path="/collections" element={<CollectionsPage />} />
                     <Route path="/collections/:slug" element={<CollectionPage />} />
                     <Route path="/craftsmanship" element={<CraftsmanshipPage />} />
+                    <Route path="/guides" element={<GuidesPage />} />
                     <Route path="/nri" element={<NriPage />} />
                     <Route path="/verify" element={<VerifyPage />} />
                     <Route path="/gold-rate" element={<GoldRatePage />} />

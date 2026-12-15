@@ -34,6 +34,7 @@ class Seo
 
     private const STATIC_PAGES = [
         'craftsmanship' => ['The Clavira Atelier', 'Hand-finished in India: lost-wax casting, stone setting and the Jadau Kundan tradition, piece by piece.'],
+        'guides' => ['Size & Jewellery Guide', 'Indian ring and bangle size charts, chain lengths, gold purity and BIS hallmarks, diamond grading, gemstones, settings and finishes.'],
         'nri' => ['For Indians Abroad', 'Insured worldwide delivery to 50+ countries, BIS-hallmarked gold and IGI-certified diamonds, bought from anywhere.'],
         'verify' => ['Verify Your Certificate', 'Confirm the authenticity of any Clavira certificate — BIS hallmark and IGI diamond grading.'],
         'gold-rate' => ["Today's Gold Rate", 'Live 24kt, 22kt, 18kt and 14kt gold rates, and what your exchange is worth at 98% of gold value.'],
