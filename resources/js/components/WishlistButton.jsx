@@ -41,8 +41,8 @@ export default function WishlistButton({ productId, productName, className = '',
             aria-busy={busy || undefined}
             className={`${shell} transition-colors ${className}`}
         >
-            {/* currentColor, not a literal — the palette switcher rebinds gold at
-                runtime and a hardcoded hex would survive the reskin. */}
+            {/* currentColor, not a literal — gold comes from the theme variables in
+                app.css, and a hardcoded hex would drift from them. */}
             {/* Filled vs outline carries the state, so the glyph can take the
                 shell's colour and stay legible against a gold hover fill. */}
             <svg

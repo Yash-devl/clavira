@@ -8,7 +8,6 @@ import Footer from './components/Footer';
 import TrustBar from './components/TrustBar';
 import CartDrawer from './components/CartDrawer';
 import WhatsAppButton from './components/WhatsAppButton';
-import PaletteSwitcher from './components/PaletteSwitcher';
 import HomePage from './pages/HomePage';
 import CategoryPage from './pages/CategoryPage';
 import ProductPage from './pages/ProductPage';
@@ -74,7 +73,6 @@ function ShopLayout() {
                     <TrustBar />
                     <Footer />
                     <WhatsAppButton />
-                    <PaletteSwitcher />
                 </ConsentProvider>
                 </CurrencyProvider>
             </CartProvider>

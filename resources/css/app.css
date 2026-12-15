@@ -5,7 +5,7 @@
 @source '../**/*.js';
 
 @theme {
-    /* Clavira luxury palette — Palette A "Champagne Ivory" (default) */
+    /* Clavira luxury palette — "Champagne Ivory" */
     --color-ivory: #faf7f2;
     --color-ivory-dark: #f1ebe1;
     --color-charcoal: #1a1714;
@@ -21,35 +21,6 @@
 
     --font-display: 'Cormorant Garamond', Georgia, serif;
     --font-body: 'Jost', 'Segoe UI', sans-serif;
-}
-
-/* ---- Palette experiments (preview switcher) --------------------------------
-   Tailwind v4 utilities resolve colors through these variables at runtime, so
-   overriding them on <html data-palette="..."> re-skins the whole storefront.
-   Palette B "Emerald Regale" — deep emerald replaces charcoal; cooler golds. */
-html[data-palette='emerald'] {
-    --color-ivory: #f7f5ef;
-    --color-ivory-dark: #edeadf;
-    --color-charcoal: #0f231c;
-    --color-charcoal-soft: #1b382e;
-    --color-gold: #ab8d52;
-    --color-gold-light: #d3bc8a;
-    --color-gold-pale: #eae4d1;
-    --color-maroon: #145243;
-    --color-gold-ink: #6f5c32;
-}
-
-/* Palette C "Bordeaux Maison" — oxblood depths with rose-champagne golds. */
-html[data-palette='bordeaux'] {
-    --color-ivory: #fbf6f1;
-    --color-ivory-dark: #f3e9e1;
-    --color-charcoal: #2c1216;
-    --color-charcoal-soft: #46212a;
-    --color-gold: #b98a5e;
-    --color-gold-light: #dcb891;
-    --color-gold-pale: #f0e2d3;
-    --color-maroon: #77222e;
-    --color-gold-ink: #82603c;
 }
 
 html {
