@@ -1,6 +1,5 @@
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
 import GUIDE_DATA from '../data/guides';
 
 // The ring sizes the configurator offers, with their measurements from the guide data.
@@ -19,7 +18,6 @@ export const GUIDES = {
             ['Between sizes?', 'Choose the larger size, especially for wider bands.'],
         ],
         footer: 'Free resizing on your first order within 30 days.',
-        more: ['/guides#ring-size', 'Full ring size chart (1–30)'],
     },
     metal: {
         title: 'Metal & Karat Guide',
@@ -31,7 +29,6 @@ export const GUIDES = {
             ['Yellow / White / Rose', 'The same gold alloyed differently — white with palladium, rose with copper.'],
         ],
         footer: 'Every piece is BIS-hallmarked, certifying its stated purity.',
-        more: ['/guides#gold', 'Full gold purity & metals guide'],
     },
     diamond: {
         title: 'Diamond Guide — The 4Cs',
@@ -44,7 +41,6 @@ export const GUIDES = {
             ['Lab-grown vs natural', 'Identical chemically and optically; lab-grown offers exceptional value and is fully IGI-certified.'],
         ],
         footer: 'Every diamond ships with its IGI certificate.',
-        more: ['/guides#diamonds', 'Full diamond guide'],
     },
 };
 
@@ -106,11 +102,6 @@ export default function GuideModal({ guide, onClose }) {
                                     ))}
                                 </tbody>
                             </table>
-                        )}
-                        {g.more && (
-                            <Link to={g.more[0]} onClick={onClose} className="inline-block mt-5 text-sm text-gold-ink underline underline-offset-2">
-                                {g.more[1]} →
-                            </Link>
                         )}
                         <p className="mt-6 text-[11px] uppercase tracking-[0.14em] text-gold-ink border-t border-gold/20 pt-4">{g.footer}</p>
                     </motion.div>
