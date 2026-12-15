@@ -33,6 +33,7 @@ function CurrencySelect() {
     );
 }
 import Logo from './Logo';
+import { POWERMARK } from '../data/powermark';
 
 const NAV = [
     { to: '/category/rings', label: 'Rings', cat: 'rings' },
@@ -45,6 +46,8 @@ const NAV = [
     { to: '/category/maang-tikka', label: 'Maang Tikka', cat: 'maang-tikka' },
     { to: '/category/nose-pins', label: 'Nose Pins', cat: 'nose-pins' },
     { to: '/category/mangalsutra', label: 'Mangalsutra', cat: 'mangalsutra' },
+    // A range rather than a category: drops down its own categories (POWERMARK).
+    { to: '/powermark', label: 'Powermark', group: 'powermark' },
     { to: '/collections', label: 'The Edits', accent: true },
 ];
 
@@ -110,7 +113,7 @@ export default function Header() {
     const closeTimer = useRef();
     const openMega = (key) => { clearTimeout(closeTimer.current); setMega(key); };
     const scheduleClose = () => { closeTimer.current = setTimeout(() => setMega(null), 140); };
-    const megaCat = NAV.find((n) => n.cat === mega);
+    const megaCat = NAV.find((n) => (n.cat ?? n.group) === mega);
 
     useEffect(() => {
         api.get('/gold-rate').then(({ data }) => setRate(data.gold_rate)).catch(() => {});
@@ -249,16 +252,16 @@ export default function Header() {
                 </div>
 
                 {/* Desktop nav */}
-                <nav className="hidden lg:flex justify-center gap-4 xl:gap-6 2xl:gap-8 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
+                <nav className="hidden lg:flex justify-center gap-3 xl:gap-5 2xl:gap-8 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
                     {NAV.map((item) => (
                         <NavLink
                             key={item.to}
                             to={item.to}
-                            onMouseEnter={() => openMega(item.cat ?? null)}
+                            onMouseEnter={() => openMega(item.cat ?? item.group ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
                                 `text-[11px] xl:text-[12px] uppercase tracking-[0.14em] xl:tracking-[0.18em] 2xl:tracking-[0.22em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
-                                    isActive || mega === item.cat
+                                    isActive || (mega && mega === (item.cat ?? item.group))
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`
                                 }`
@@ -282,6 +285,36 @@ export default function Header() {
                         onMouseEnter={() => clearTimeout(closeTimer.current)}
                         onMouseLeave={scheduleClose}
                     >
+                        {megaCat.group === 'powermark' ? (
+                            <div className="max-w-7xl mx-auto px-8 py-9 grid grid-cols-5 gap-8">
+                                {POWERMARK.map((c) => (
+                                    <Link
+                                        key={c.slug}
+                                        to={`/category/${c.slug}`}
+                                        onClick={() => setMega(null)}
+                                        className="group border border-gold/25 p-6 hover:border-gold transition-colors"
+                                    >
+                                        <p className="font-display text-xl text-charcoal group-hover:text-gold-ink transition-colors">{c.label}</p>
+                                        <p className="text-[12px] text-charcoal/60 mt-2 leading-relaxed">{c.blurb}</p>
+                                        <span className="inline-block text-[11px] uppercase tracking-[0.18em] text-gold-ink mt-4">Shop →</span>
+                                    </Link>
+                                ))}
+                                <Link
+                                    to="/powermark"
+                                    onClick={() => setMega(null)}
+                                    className="relative bg-charcoal text-white p-6 flex flex-col justify-end overflow-hidden group min-h-[160px]"
+                                >
+                                    <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_100%_0%,rgba(176,141,87,0.5),transparent_60%)]" />
+                                    <div className="relative">
+                                        <p className="eyebrow text-gold-light mb-2 !text-[10px]">The Range</p>
+                                        <p className="font-display text-2xl leading-tight">Powermark</p>
+                                        <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-gold-light mt-4 group-hover:gap-2 transition-all">
+                                            Explore <span>→</span>
+                                        </span>
+                                    </div>
+                                </Link>
+                            </div>
+                        ) : (
                         <div className="max-w-7xl mx-auto px-8 py-9 grid grid-cols-5 gap-8">
                             {megaColumns(megaCat.cat, megaCat.label).map((col) => (
                                 <div key={col.title}>
@@ -319,6 +352,7 @@ export default function Header() {
                                 </div>
                             </Link>
                         </div>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -380,14 +414,30 @@ export default function Header() {
                             </div>
                             <nav className="flex flex-col gap-5" aria-label="Mobile">
                                 {NAV.map((item) => (
-                                    <NavLink
-                                        key={item.to}
-                                        to={item.to}
-                                        onClick={() => setMenuOpen(false)}
-                                        className="font-display text-2xl text-charcoal hover:text-gold transition-colors"
-                                    >
-                                        {item.label}
-                                    </NavLink>
+                                    <div key={item.to}>
+                                        <NavLink
+                                            to={item.to}
+                                            onClick={() => setMenuOpen(false)}
+                                            className="font-display text-2xl text-charcoal hover:text-gold transition-colors"
+                                        >
+                                            {item.label}
+                                        </NavLink>
+                                        {item.group === 'powermark' && (
+                                            <ul className="mt-3 ml-1 pl-4 border-l border-gold/30 space-y-2.5">
+                                                {POWERMARK.map((c) => (
+                                                    <li key={c.slug}>
+                                                        <Link
+                                                            to={`/category/${c.slug}`}
+                                                            onClick={() => setMenuOpen(false)}
+                                                            className="text-[15px] text-charcoal/75 hover:text-gold-ink transition-colors"
+                                                        >
+                                                            {c.label}
+                                                        </Link>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
                                 ))}
                                 <div className="border-t border-gold/30 pt-5 mt-2 flex flex-col gap-4">
                                     <Link to="/craftsmanship" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Craftsmanship</Link>
