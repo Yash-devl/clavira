@@ -346,7 +346,14 @@ body {
 
    `clip` rather than `hidden` on purpose: `overflow-x: hidden` turns the root
    into a scroll container and breaks `position: sticky` on the header, which
-   is how this normally gets "fixed" and then quietly regressed. */
-html {
+   is how this normally gets "fixed" and then quietly regressed.
+
+   The root rule alone is not enough on phones: mobile browsers still widen the
+   layout viewport to fit the overflowing content (innerWidth 399 on a 375px
+   screen), so the page zooms out and pans sideways. Clipping the page outlet
+   stops the overflow before it reaches the viewport. `clip` again, so sticky
+   elements inside pages (the checkout summary) keep working. */
+html,
+#main-content {
     overflow-x: clip;
 }
