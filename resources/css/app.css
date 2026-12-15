@@ -350,3 +350,14 @@ body {
 html {
     overflow-x: clip;
 }
+
+/* Category showcase: the turning 360° ring of a category's pieces (CategoryShowcase.jsx). */
+@keyframes showcase-spin {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(-360deg); }
+}
+.showcase-card {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    -webkit-box-reflect: below 6px linear-gradient(transparent 72%, rgba(255, 255, 255, 0.16));
+}
