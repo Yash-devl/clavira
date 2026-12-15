@@ -76,7 +76,6 @@ const LINKS = {
     ],
     House: [
         ['Craftsmanship', '/craftsmanship'],
-        ['Size & Jewellery Guide', '/guides'],
         ["Today's Gold Rate", '/gold-rate'],
         ['Book a Consultation', '/consultation'],
         ['Repair & Restoration', '/services/repair'],
