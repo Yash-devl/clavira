@@ -42,6 +42,9 @@ const NAV = [
     { to: '/category/necklaces', label: 'Necklaces', cat: 'necklaces' },
     { to: '/category/pendants', label: 'Pendants', cat: 'pendants' },
     { to: '/category/pendant-sets', label: 'Pendant Sets', cat: 'pendant-sets' },
+    { to: '/category/maang-tikka', label: 'Maang Tikka', cat: 'maang-tikka' },
+    { to: '/category/nose-pins', label: 'Nose Pins', cat: 'nose-pins' },
+    { to: '/category/mangalsutra', label: 'Mangalsutra', cat: 'mangalsutra' },
     { to: '/collections', label: 'The Edits', accent: true },
 ];
 
@@ -246,7 +249,7 @@ export default function Header() {
                 </div>
 
                 {/* Desktop nav */}
-                <nav className="hidden lg:flex justify-center gap-8 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
+                <nav className="hidden lg:flex justify-center gap-4 xl:gap-6 2xl:gap-8 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
                     {NAV.map((item) => (
                         <NavLink
                             key={item.to}
@@ -254,7 +257,7 @@ export default function Header() {
                             onMouseEnter={() => openMega(item.cat ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
-                                `text-[12px] uppercase tracking-[0.22em] pb-1 border-b transition-colors duration-300 ${
+                                `text-[11px] xl:text-[12px] uppercase tracking-[0.14em] xl:tracking-[0.18em] 2xl:tracking-[0.22em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
                                     isActive || mega === item.cat
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`

@@ -46,12 +46,17 @@ class CatalogSeeder extends Seeder
             ['Necklaces', 'necklaces', 'Layered, statement & signature sets', 'p41_03.jpg'],
             ['Pendants', 'pendants', 'Solitaires, drops & Kundan grace', 'p33_09.jpg'],
             ['Pendant Sets', 'pendant-sets', 'Perfectly paired ensembles', 'p36_07.jpg'],
+            // Also created by the 2026_12_15 migration (which is how live got
+            // them), so these are matched by slug rather than created twice.
+            ['Maang Tikka', 'maang-tikka', 'Heirloom adornments for the brow', null],
+            ['Nose Pins', 'nose-pins', 'Delicate studs & bridal naths', null],
+            ['Mangalsutra', 'mangalsutra', 'The sacred bond, reimagined', null],
         ];
         $out = [];
         foreach ($rows as $i => [$name, $slug, $tag, $img]) {
-            $out[$slug] = Category::create([
-                'name' => $name, 'slug' => $slug, 'tagline' => $tag,
-                'hero_image' => self::IMG.$img, 'sort_order' => $i,
+            $out[$slug] = Category::updateOrCreate(['slug' => $slug], [
+                'name' => $name, 'tagline' => $tag,
+                'hero_image' => $img ? self::IMG.$img : null, 'sort_order' => $i,
             ]);
         }
 
@@ -163,8 +168,8 @@ class CatalogSeeder extends Seeder
             ['necklaces', 'Layered Y-Drop Necklace', 210000, '18kt rose gold · Layered chains · Floral Y-drop', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p43_05.jpg'], ['nri-fusion-edit']],
             ['necklaces', 'Three-Row Station Necklace', 385000, '18kt white gold · Three graduated rows · Cluster stations', 'lab_grown', 'VVS · E–F', 'white', 18, false, true, false, ['p43_04.jpg'], ['necklace-grand-edit']],
             ['necklaces', 'Paisley Fan Necklace', 455000, '18kt rose gold · Paisley fan links · Heritage silhouette, modern setting', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p44_03.jpg'], ['necklace-grand-edit']],
-            ['necklaces', 'Diamond Solitaire Mangalsutra', 96000, '18kt gold · IGI solitaire · Black bead chain · The sacred bond, reimagined', 'lab_grown', 'VVS · E–F', 'yellow', 18, false, true, false, ['p33_06.jpg'], ['mangalsutra-edit']],
-            ['necklaces', 'Rose Gold Heart Mangalsutra', 78000, '18kt rose gold · Heart pavé pendant · Lab-grown · Slim black bead chain', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p33_02.jpg'], ['mangalsutra-edit', 'nri-fusion-edit']],
+            ['mangalsutra', 'Diamond Solitaire Mangalsutra', 96000, '18kt gold · IGI solitaire · Black bead chain · The sacred bond, reimagined', 'lab_grown', 'VVS · E–F', 'yellow', 18, false, true, false, ['p33_06.jpg'], ['mangalsutra-edit']],
+            ['mangalsutra', 'Rose Gold Heart Mangalsutra', 78000, '18kt rose gold · Heart pavé pendant · Lab-grown · Slim black bead chain', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p33_02.jpg'], ['mangalsutra-edit', 'nri-fusion-edit']],
             ['necklaces', 'Floral Bloom Necklace', 265000, '18kt rose gold · Blooming floral pendant · Pavé petals', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p43_01.jpg'], ['gold-diamond-mixed-edit']],
             ['necklaces', 'Mesh Collar Necklace', 495000, '18kt rose gold · Diamond mesh collar · Whispers of royalty', 'lab_grown', 'VVS · E–F', 'rose', 18, false, true, false, ['p46_00.jpg'], ['necklace-grand-edit']],
 

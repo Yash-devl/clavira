@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
@@ -60,6 +60,8 @@ export default function CategoryPage() {
     };
 
     const products = data?.products;
+    // An empty result with no filters means the category itself has no pieces yet.
+    const filtered = Boolean(diamond || jadau || metal || purity || minPrice || maxPrice);
 
     return (
         <main>
@@ -138,9 +140,19 @@ export default function CategoryPage() {
                             ))}
                         </div>
                         {products?.data?.length === 0 && (
-                            <p className="text-center py-20 font-display text-xl text-charcoal/60">
-                                No pieces match these filters yet.
-                            </p>
+                            filtered ? (
+                                <p className="text-center py-20 font-display text-xl text-charcoal/60">
+                                    No pieces match these filters yet.
+                                </p>
+                            ) : (
+                                <div className="text-center py-20">
+                                    <p className="font-display text-2xl text-charcoal/70">New pieces arriving soon.</p>
+                                    <p className="text-sm text-charcoal/60 mt-3">
+                                        Looking for something now? Our advisors can help.
+                                    </p>
+                                    <Link to="/consultation" className="btn-outline inline-block mt-6">Book a Consultation</Link>
+                                </div>
+                            )
                         )}
                         {/* Pagination */}
                         {products && products.last_page > 1 && (
