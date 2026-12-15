@@ -15,7 +15,9 @@ export default function ConsultationPage() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => window.scrollTo(0, 0), []);
+    // Braces matter: in current Chrome scrollTo returns a Promise, and an effect must
+    // return nothing or a cleanup function, or React crashes leaving the page.
+    useEffect(() => { window.scrollTo(0, 0); }, []);
     const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
     const submit = async (e) => {
