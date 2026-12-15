@@ -254,16 +254,20 @@ class CatalogController extends Controller
     }
 
     /**
-     * Photos for the category's rotating 360° showcase: one per piece (its
-     * main photo) so the ring shows different pieces, at most ten, never a
-     * missing file. Fewer than three is too few to turn, so it returns none
-     * and the page keeps the photo header.
+     * Photos for the category's turning 360° showcase: one per piece, at most
+     * ten. Each is the piece cut out onto the same charcoal card, made by
+     * scripts/showcase-cards.py as public/images/showcase/<photo name>.jpg, so
+     * every photo on the ring has the same background. A piece whose card has
+     * not been made is left off. Fewer than three is too few to turn, so it
+     * returns none and the page keeps the photo header.
      */
     private function showcaseImages($products): array
     {
         $paths = $products
             ->map(fn (Product $p) => $p->primaryImage())
-            ->filter(fn (?string $path) => $path && is_file(public_path($path)))
+            ->filter()
+            ->map(fn (string $path) => 'images/showcase/'.pathinfo($path, PATHINFO_FILENAME).'.jpg')
+            ->filter(fn (string $card) => is_file(public_path($card)))
             ->unique()
             ->take(10)
             ->values()
