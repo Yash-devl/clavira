@@ -46,7 +46,9 @@ export default function CollectionPage() {
                 </div>
                 {data && data.products.length === 0 && (
                     <p className="text-center py-20 font-display text-xl text-charcoal/60">
-                        This edit is being curated — new pieces arriving soon.
+                        {data.collection.badge === 'Occasion'
+                            ? 'Pieces for this occasion are being chosen — arriving soon.'
+                            : 'This edit is being curated — new pieces arriving soon.'}
                     </p>
                 )}
             </section>

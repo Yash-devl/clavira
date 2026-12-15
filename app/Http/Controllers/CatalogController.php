@@ -22,8 +22,8 @@ class CatalogController extends Controller
         $this->goldRates->ensureFresh();
 
         return response()->json([
-            'categories' => Category::where('active', true)->orderBy('sort_order')->get(),
-            'collections' => Collection::where('active', true)->orderBy('sort_order')->get(),
+            'categories' => $this->homeCategories(),
+            'collections' => Collection::edits()->where('active', true)->orderBy('sort_order')->get(),
             'featured' => Product::with('images')->where('featured', true)->where('active', true)->get()
                 ->map(fn ($p) => $this->card($p)),
             'testimonials' => \App\Models\Review::with('product:id,name,slug')
@@ -121,7 +121,7 @@ class CatalogController extends Controller
     public function collections(): JsonResponse
     {
         return response()->json([
-            'collections' => Collection::where('active', true)->orderBy('sort_order')->get(),
+            'collections' => Collection::edits()->where('active', true)->orderBy('sort_order')->get(),
         ]);
     }
 
@@ -187,6 +187,22 @@ class CatalogController extends Controller
             'change' => $change,
             'series' => GoldRate::series(30),
         ]);
+    }
+
+    /**
+     * Homepage category tiles. A category without its own photo borrows its
+     * first product's, and one with neither is left off rather than shown
+     * as a blank tile (new categories arrive before their photography).
+     */
+    private function homeCategories()
+    {
+        return Category::where('active', true)->orderBy('sort_order')->get()
+            ->each(function (Category $c) {
+                $c->hero_image ??= Product::with('images')->where('category_id', $c->id)->where('active', true)
+                    ->orderByDesc('featured')->orderBy('id')->first()?->primaryImage();
+            })
+            ->filter(fn (Category $c) => $c->hero_image)
+            ->values();
     }
 
     private function card(Product $p): array

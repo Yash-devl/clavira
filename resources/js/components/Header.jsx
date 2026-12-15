@@ -34,6 +34,13 @@ function CurrencySelect() {
 }
 import Logo from './Logo';
 import { POWERMARK } from '../data/powermark';
+import { OCCASIONS } from '../data/occasions';
+
+// Menu groups that drop down their own pages instead of the category filters.
+const GROUPS = {
+    powermark: { items: POWERMARK, href: (slug) => `/category/${slug}`, to: '/powermark', eyebrow: 'The Range', title: 'Powermark' },
+    occasions: { items: OCCASIONS, href: (slug) => `/collections/${slug}`, to: '/occasions', eyebrow: 'Gifting', title: 'Shop by Occasion' },
+};
 
 const NAV = [
     { to: '/category/rings', label: 'Rings', cat: 'rings' },
@@ -46,8 +53,9 @@ const NAV = [
     { to: '/category/maang-tikka', label: 'Maang Tikka', cat: 'maang-tikka' },
     { to: '/category/nose-pins', label: 'Nose Pins', cat: 'nose-pins' },
     { to: '/category/mangalsutra', label: 'Mangalsutra', cat: 'mangalsutra' },
-    // A range rather than a category: drops down its own categories (POWERMARK).
+    // Groups rather than categories: each drops down its own pages (GROUPS).
     { to: '/powermark', label: 'Powermark', group: 'powermark' },
+    { to: '/occasions', label: 'Occasions', group: 'occasions' },
     { to: '/collections', label: 'The Edits', accent: true },
 ];
 
@@ -252,7 +260,7 @@ export default function Header() {
                 </div>
 
                 {/* Desktop nav */}
-                <nav className="hidden lg:flex justify-center gap-3 xl:gap-5 2xl:gap-8 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
+                <nav className="hidden lg:flex justify-center gap-2.5 xl:gap-4 2xl:gap-7 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
                     {NAV.map((item) => (
                         <NavLink
                             key={item.to}
@@ -260,7 +268,7 @@ export default function Header() {
                             onMouseEnter={() => openMega(item.cat ?? item.group ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
-                                `text-[11px] xl:text-[12px] uppercase tracking-[0.14em] xl:tracking-[0.18em] 2xl:tracking-[0.22em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
+                                `text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
                                     isActive || (mega && mega === (item.cat ?? item.group))
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`
@@ -285,14 +293,14 @@ export default function Header() {
                         onMouseEnter={() => clearTimeout(closeTimer.current)}
                         onMouseLeave={scheduleClose}
                     >
-                        {megaCat.group === 'powermark' ? (
-                            <div className="max-w-7xl mx-auto px-8 py-9 grid grid-cols-5 gap-8">
-                                {POWERMARK.map((c) => (
+                        {megaCat.group ? (
+                            <div className={`max-w-7xl mx-auto px-8 py-9 grid gap-6 ${GROUPS[megaCat.group].items.length > 4 ? 'grid-cols-7' : 'grid-cols-5'}`}>
+                                {GROUPS[megaCat.group].items.map((c) => (
                                     <Link
                                         key={c.slug}
-                                        to={`/category/${c.slug}`}
+                                        to={GROUPS[megaCat.group].href(c.slug)}
                                         onClick={() => setMega(null)}
-                                        className="group border border-gold/25 p-6 hover:border-gold transition-colors"
+                                        className="group border border-gold/25 p-5 hover:border-gold transition-colors"
                                     >
                                         <p className="font-display text-xl text-charcoal group-hover:text-gold-ink transition-colors">{c.label}</p>
                                         <p className="text-[12px] text-charcoal/60 mt-2 leading-relaxed">{c.blurb}</p>
@@ -300,14 +308,14 @@ export default function Header() {
                                     </Link>
                                 ))}
                                 <Link
-                                    to="/powermark"
+                                    to={GROUPS[megaCat.group].to}
                                     onClick={() => setMega(null)}
-                                    className="relative bg-charcoal text-white p-6 flex flex-col justify-end overflow-hidden group min-h-[160px]"
+                                    className="relative bg-charcoal text-white p-5 flex flex-col justify-end overflow-hidden group min-h-[160px]"
                                 >
                                     <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_100%_0%,rgba(176,141,87,0.5),transparent_60%)]" />
                                     <div className="relative">
-                                        <p className="eyebrow text-gold-light mb-2 !text-[10px]">The Range</p>
-                                        <p className="font-display text-2xl leading-tight">Powermark</p>
+                                        <p className="eyebrow text-gold-light mb-2 !text-[10px]">{GROUPS[megaCat.group].eyebrow}</p>
+                                        <p className="font-display text-2xl leading-tight">{GROUPS[megaCat.group].title}</p>
                                         <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-gold-light mt-4 group-hover:gap-2 transition-all">
                                             Explore <span>→</span>
                                         </span>
@@ -422,12 +430,12 @@ export default function Header() {
                                         >
                                             {item.label}
                                         </NavLink>
-                                        {item.group === 'powermark' && (
+                                        {item.group && (
                                             <ul className="mt-3 ml-1 pl-4 border-l border-gold/30 space-y-2.5">
-                                                {POWERMARK.map((c) => (
+                                                {GROUPS[item.group].items.map((c) => (
                                                     <li key={c.slug}>
                                                         <Link
-                                                            to={`/category/${c.slug}`}
+                                                            to={GROUPS[item.group].href(c.slug)}
                                                             onClick={() => setMenuOpen(false)}
                                                             className="text-[15px] text-charcoal/75 hover:text-gold-ink transition-colors"
                                                         >
