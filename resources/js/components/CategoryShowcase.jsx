@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion';
  * - If the category has a real video (public/images/videos/categories/{slug}.mp4),
  *   it plays muted on a loop behind the title.
  * - Otherwise its pieces' photos stand on a slowly turning 360° ring, like a
- *   jewellery turntable.
+ *   jewellery turntable, and each piece also turns on its own axis.
  *
  * Both are decorative (the pieces are listed in the grid below), so they are
  * hidden from screen readers. WCAG 2.2.2: anything that moves on its own for
@@ -17,6 +17,7 @@ import { motion, useReducedMotion } from 'framer-motion';
  */
 
 const SPIN_SECONDS = 40;
+const PIECE_SECONDS = 8;
 
 function useCardWidth() {
     const pick = () => {
@@ -109,7 +110,7 @@ export function ShowcaseRing({ images }) {
                     style={{ transformStyle: 'preserve-3d', transform: 'rotateX(-6deg)' }}
                 >
                     <div
-                        className="relative"
+                        className={`relative ${paused ? 'showcase-paused' : ''}`}
                         style={{
                             width: cardW,
                             height: cardH,
@@ -121,10 +122,19 @@ export function ShowcaseRing({ images }) {
                         {images.map((src, i) => (
                             <div
                                 key={src}
-                                className="showcase-card absolute inset-0 border border-gold/40 bg-charcoal shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+                                className="showcase-card absolute inset-0 border border-gold/40 showcase-card-bg shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
                                 style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)` }}
                             >
-                                <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
+                                {/* Each piece also turns on its own axis while the ring goes round,
+                                    started at a different point so they never turn in step. */}
+                                <img
+                                    src={`/${src}`}
+                                    alt=""
+                                    loading="eager"
+                                    decoding="async"
+                                    className={`w-full h-full object-cover ${spinning ? 'showcase-piece' : ''}`}
+                                    style={spinning ? { animationDelay: `-${((PIECE_SECONDS / n) * i).toFixed(2)}s` } : undefined}
+                                />
                             </div>
                         ))}
                     </div>
