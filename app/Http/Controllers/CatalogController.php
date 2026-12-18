@@ -89,7 +89,7 @@ class CatalogController extends Controller
             'hero_images' => $this->heroImages($category->hero_image, $pieces),
             'showcase' => [
                 'video' => $this->showcaseVideo($category->slug),
-                'images' => $this->showcaseImages($pieces),
+                'images' => $this->curatedShowcase($category->slug) ?: $this->showcaseImages($pieces),
             ],
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
@@ -251,6 +251,22 @@ class CatalogController extends Controller
             'src' => "{$base}.mp4",
             'poster' => is_file(public_path("{$base}.jpg")) ? "{$base}.jpg" : null,
         ];
+    }
+
+    /**
+     * The hand-picked photos for a category's ring, when there are any:
+     * public/images/showcase/categories/{slug}/*.jpg, in file-name order, at
+     * most ten. These are the sharpest studio shots of the category, picked
+     * by eye, so they win over the per-piece cards below. Fewer than three:
+     * none, and the per-piece cards are used.
+     */
+    private function curatedShowcase(string $slug): array
+    {
+        $files = glob(public_path("images/showcase/categories/{$slug}/*.jpg")) ?: [];
+        sort($files);
+        $paths = array_map(fn (string $f) => "images/showcase/categories/{$slug}/".basename($f), array_slice($files, 0, 10));
+
+        return count($paths) >= 3 ? $paths : [];
     }
 
     /**

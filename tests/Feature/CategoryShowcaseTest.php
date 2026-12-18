@@ -72,6 +72,34 @@ class CategoryShowcaseTest extends TestCase
             ->assertJsonPath('showcase.images', [$this->card('a'), $this->card('b'), $this->card('c')]);
     }
 
+    public function test_hand_picked_photos_win_over_the_pieces_cards(): void
+    {
+        $category = $this->makeCategory(['slug' => 'showcase-curated']);
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->makeProduct([], $category)->images()->create(['path' => $this->photo($name), 'is_primary' => true]);
+        }
+        $dir = public_path(self::CARDS.'/categories/showcase-curated');
+        File::ensureDirectoryExists($dir);
+        try {
+            foreach (['02-y', '01-x'] as $name) {
+                File::put("{$dir}/{$name}.jpg", 'x');
+            }
+            // Two hand-picked photos are too few: the pieces' cards are used.
+            $this->getJson('/api/categories/showcase-curated')->assertOk()
+                ->assertJsonPath('showcase.images', [$this->card('a'), $this->card('b'), $this->card('c')]);
+
+            File::put("{$dir}/03-z.jpg", 'x');
+            $this->getJson('/api/categories/showcase-curated')->assertOk()
+                ->assertJsonPath('showcase.images', [
+                    self::CARDS.'/categories/showcase-curated/01-x.jpg',
+                    self::CARDS.'/categories/showcase-curated/02-y.jpg',
+                    self::CARDS.'/categories/showcase-curated/03-z.jpg',
+                ]);
+        } finally {
+            File::deleteDirectory($dir);
+        }
+    }
+
     public function test_fewer_than_three_pieces_give_no_ring_and_ten_is_the_most(): void
     {
         $small = $this->makeCategory(['slug' => 'showcase-small']);
