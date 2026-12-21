@@ -11,7 +11,7 @@ use Tests\TestCase;
  * The moving header a shopper sees on opening a category: a real video when
  * one has been uploaded for it, else its pieces on a turning ring: one
  * matching-background card per piece (images/showcase/<photo name>.jpg), at
- * most ten, a piece without a card left off, none if fewer than three.
+ * most ten, a piece without a card left off, none if fewer than two.
  */
 class CategoryShowcaseTest extends TestCase
 {
@@ -100,13 +100,14 @@ class CategoryShowcaseTest extends TestCase
         }
     }
 
-    public function test_fewer_than_three_pieces_give_no_ring_and_ten_is_the_most(): void
+    public function test_a_single_piece_gives_no_ring_two_do_and_ten_is_the_most(): void
     {
         $small = $this->makeCategory(['slug' => 'showcase-small']);
-        foreach (['a', 'b'] as $name) {
-            $this->makeProduct([], $small)->images()->create(['path' => $this->photo($name), 'is_primary' => true]);
-        }
+        $this->makeProduct([], $small)->images()->create(['path' => $this->photo('a'), 'is_primary' => true]);
         $this->getJson('/api/categories/showcase-small')->assertOk()->assertJsonPath('showcase.images', []);
+
+        $this->makeProduct([], $small)->images()->create(['path' => $this->photo('b'), 'is_primary' => true]);
+        $this->assertCount(2, $this->getJson('/api/categories/showcase-small')->json('showcase.images'));
 
         $big = $this->makeCategory(['slug' => 'showcase-big']);
         foreach (range(1, 12) as $i) {

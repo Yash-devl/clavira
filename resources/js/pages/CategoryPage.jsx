@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
-import HeroSlideshow from '../components/HeroSlideshow';
 import { ShowcaseRing, ShowcaseVideo } from '../components/CategoryShowcase';
 
 const SORTS = [
@@ -63,39 +62,37 @@ export default function CategoryPage() {
 
     const products = data?.products;
     const showcase = data?.showcase ?? {};
+    const heading = (
+        <div className="relative text-center text-white px-4">
+            <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
+            <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
+            {data?.category?.tagline && (
+                <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
+            )}
+        </div>
+    );
     // An empty result with no filters means the category itself has no pieces yet.
     const filtered = Boolean(diamond || jadau || metal || purity || minPrice || maxPrice);
 
     return (
         <main>
-            {/* Category hero: the category's video if it has one, else its pieces
-                turning on a 360° ring, else its rotating photos. */}
-            {showcase.images?.length && !showcase.video ? (
-                <section className="relative bg-gradient-to-b from-[#3a5687] via-[#14213d] to-[#0c1529] overflow-hidden pt-10 md:pt-14 pb-6 md:pb-8">
-                    <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
-                    <div className="relative text-center text-white px-4">
-                        <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
-                        <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
-                        {data?.category?.tagline && (
-                            <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
-                        )}
-                    </div>
-                    <div className="relative mt-6 md:mt-8">
-                        <ShowcaseRing images={showcase.images} />
-                    </div>
+            {/* Category hero, the same light-to-dark navy on every category: the
+                category's video if it has one, else its pieces turning on a 360°
+                ring, else just its name (a category with one piece or none). */}
+            {showcase.video ? (
+                <section className="relative h-64 md:h-80 bg-[#14213d] flex items-center justify-center overflow-hidden">
+                    <ShowcaseVideo video={showcase.video} />
+                    {heading}
                 </section>
             ) : (
-                <section className="relative h-64 md:h-80 bg-charcoal flex items-center justify-center overflow-hidden">
-                    {showcase.video
-                        ? <ShowcaseVideo video={showcase.video} />
-                        : <HeroSlideshow images={data?.hero_images ?? []} />}
-                    <div className="relative text-center text-white px-4">
-                        <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
-                        <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
-                        {data?.category?.tagline && (
-                            <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
-                        )}
-                    </div>
+                <section className={`relative bg-gradient-to-b from-[#3a5687] via-[#14213d] to-[#0c1529] overflow-hidden ${showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
+                    <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
+                    {heading}
+                    {showcase.images?.length > 0 && (
+                        <div className="relative mt-6 md:mt-8">
+                            <ShowcaseRing images={showcase.images} />
+                        </div>
+                    )}
                 </section>
             )}
 
