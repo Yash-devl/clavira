@@ -71,7 +71,7 @@ export default function CategoryPage() {
             {/* Category hero: the category's video if it has one, else its pieces
                 turning on a 360° ring, else its rotating photos. */}
             {showcase.images?.length && !showcase.video ? (
-                <section className="relative bg-[#14213d] overflow-hidden pt-10 md:pt-14 pb-6 md:pb-8">
+                <section className="relative bg-gradient-to-b from-[#3a5687] via-[#14213d] to-[#0c1529] overflow-hidden pt-10 md:pt-14 pb-6 md:pb-8">
                     <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
                     <div className="relative text-center text-white px-4">
                         <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
