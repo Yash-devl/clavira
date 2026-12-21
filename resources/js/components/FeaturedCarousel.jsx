@@ -93,8 +93,8 @@ function BigCard({ product }) {
     return (
         <div className="relative group">
             <WishlistButton productId={product.id} productName={product.name} floating />
-            <Link to={`/product/${product.slug}`} className="block img-zoom aspect-[4/5] bg-navy relative shadow-2xl">
-                {product.image && <img src={`/${product.image}`} alt={product.name} className={`w-full h-full ${product.image_on_navy === false ? 'object-cover' : 'object-contain'}`} />}
+            <Link to={`/product/${product.slug}`} className="block img-zoom aspect-[4/5] stage-bg relative shadow-2xl">
+                {product.image && <img src={`/${product.image}`} alt={product.name} className="w-full h-full object-cover" />}
                 {product.is_jadau && (
                     <span className="absolute top-3 left-3 bg-maroon text-white text-[10px] uppercase tracking-[0.2em] px-3 py-1">Jadau</span>
                 )}
