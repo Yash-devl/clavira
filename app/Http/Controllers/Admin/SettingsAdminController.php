@@ -25,7 +25,12 @@ class SettingsAdminController extends Controller
             'rate_22k' => 'required|numeric|min:1',
             'rate_18k' => 'required|numeric|min:1',
             'rate_14k' => 'required|numeric|min:1',
+            // The day the rate is for (e.g. IBJA's publication date), shown to
+            // customers beside it. Defaults to today.
+            'rate_date' => 'nullable|date|before_or_equal:today',
         ]);
+
+        $data['rate_date'] = $data['rate_date'] ?? now()->toDateString();
 
         $rate = GoldRate::create($data + ['source' => 'manual', 'effective_at' => now()]);
 

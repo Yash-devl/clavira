@@ -270,8 +270,6 @@ export default function ProductPage() {
                             stone_value: product.stone_value,
                             gross_weight_g: product.gross_weight_g,
                         }}
-                        goldRate={data.gold_rate}
-                        purity={purity}
                     />
 
                     <CertificateViewer certificate={data.certificate} product={product} />
@@ -375,7 +373,8 @@ export default function ProductPage() {
                                             </ul>
                                         ) : key === 'shipping' ? (
                                             <ul className="space-y-2">
-                                                <li>✦ Zero deductions on gold exchange · 98% gold value return</li>
+                                                <li>✦ No making-charge deduction when you exchange Clavira gold for a new piece</li>
+                                                <li>✦ Up to 98% of gold value when you sell Clavira gold back</li>
                                                 <li>✦ 70% diamond value return — lifetime exchange promise</li>
                                                 <li>✦ Fully insured shipping across India and to 50+ countries</li>
                                             </ul>

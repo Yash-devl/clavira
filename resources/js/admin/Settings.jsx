@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import api from '../api';
+import { rateDateLabel } from '../format';
 import { Card, Field, Money, StatusBadge, inputCls } from './ui';
 
 export default function Settings() {
     const [rates, setRates] = useState(null);
     const [r24, setR24] = useState('');
     const [form, setForm] = useState({ rate_22k: '', rate_18k: '', rate_14k: '' });
+    const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
+    const [rateDate, setRateDate] = useState(today);
     const [msg, setMsg] = useState('');
     const [certs, setCerts] = useState(null);
     const [certForm, setCertForm] = useState({ certificate_no: '', type: 'IGI', item_name: '' });
@@ -15,7 +18,8 @@ export default function Settings() {
 
     useEffect(() => { loadRates(); loadCerts(); }, []);
 
-    // auto-derive purity rates from 24k using standard fineness
+    // Pre-fill purity rates from 24k using standard fineness. IBJA publishes its
+    // own 22/18/14kt figures, which differ slightly, so overwrite these with IBJA's.
     const on24 = (v) => {
         setR24(v);
         const n = parseFloat(v);
@@ -27,8 +31,8 @@ export default function Settings() {
     const saveRate = async (e) => {
         e.preventDefault();
         setMsg('');
-        await api.post('/admin/gold-rates', { rate_24k: r24, ...form });
-        setMsg('Gold rate published — ticker updates immediately.');
+        await api.post('/admin/gold-rates', { rate_24k: r24, ...form, rate_date: rateDate });
+        setMsg('Gold rate published — the site shows it with its date straight away.');
         setR24('');
         loadRates();
     };
@@ -54,10 +58,15 @@ export default function Settings() {
                 {rates?.current && (
                     <p className="text-sm text-charcoal/60 mb-4">
                         Current: 24kt <strong className="text-gold"><Money value={rates.current.rate_24k} /></strong> · 22kt <Money value={rates.current.rate_22k} /> · 18kt <Money value={rates.current.rate_18k} /> · 14kt <Money value={rates.current.rate_14k} />
-                        <span className="text-charcoal/60"> — effective {new Date(rates.current.effective_at).toLocaleString('en-IN')}</span>
+                        <span className="text-charcoal/60"> — rate for {rateDateLabel(rates.current, true)} ({rates.current.source})</span>
                     </p>
                 )}
-                <form onSubmit={saveRate} className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+                <p className="text-xs text-charcoal/60 mb-4 leading-relaxed">
+                    Automatic fetching is off until the IBJA subscription is active. Enter the day&rsquo;s IBJA rate per gram
+                    here; customers see it with the date below. On weekends and holidays the last rate stays, with its date.
+                </p>
+                <form onSubmit={saveRate} className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                    <Field label="Rate date"><input required type="date" max={today} value={rateDate} onChange={(e) => setRateDate(e.target.value)} className={inputCls} /></Field>
                     <Field label="24kt (entry)"><input required type="number" step="0.01" value={r24} onChange={(e) => on24(e.target.value)} className={inputCls} /></Field>
                     <Field label="22kt"><input required type="number" step="0.01" value={form.rate_22k} onChange={(e) => setForm((f) => ({ ...f, rate_22k: e.target.value }))} className={inputCls} /></Field>
                     <Field label="18kt"><input required type="number" step="0.01" value={form.rate_18k} onChange={(e) => setForm((f) => ({ ...f, rate_18k: e.target.value }))} className={inputCls} /></Field>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatPrice } from '../format';
+import { formatPrice, rateDateLabel } from '../format';
 
 // Old-gold exchange estimator. Values are computed against the published rate of
 // the day and are explicitly indicative — real value is struck after purity and
@@ -80,7 +80,7 @@ export default function ExchangeCalculator({ rate, className = '' }) {
 
                 {perGram > 0 && (
                     <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-4">
-                        Today&rsquo;s {PURITIES.find(([k]) => k === purity)?.[1]} rate ·{' '}
+                        {PURITIES.find(([k]) => k === purity)?.[1]} rate{rateDateLabel(rate) ? ` for ${rateDateLabel(rate)}` : ''} ·{' '}
                         <span className="text-gold">{formatPrice(perGram)}/g</span>
                     </p>
                 )}

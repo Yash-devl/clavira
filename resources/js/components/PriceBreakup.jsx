@@ -1,71 +1,45 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { formatPrice } from '../format';
 
 const GST_RATE = window.__CLAVIRA?.gst_rate ?? 0.03; // from config(clavira.gst_rate), single source of truth
 
-const RATE_KEY = { 24: 'rate_24k', 22: 'rate_22k', 18: 'rate_18k', 14: 'rate_14k' };
-
 /**
  * Collapsible price transparency panel (Angara-style "Price Breakup").
  *
- * `price` is the SELECTED item value excluding GST — i.e. base_price plus the
- * chosen variant's delta. That distinction is the whole difficulty here: the
- * composition columns are stored per PRODUCT, so naively printing them beside a
- * variant-adjusted price shows components that visibly fail to add up.
+ * `price` is the SELECTED item value excluding GST — base_price plus the chosen
+ * variant's delta.
  *
- * So the itemisation is built to reconcile by construction, or it is not shown
- * at all. Two ways it can reconcile:
- *   1. Live — gold is valued at today's published rate for the selected purity
- *      (grams x rate), making charge is the stored figure, and the stone is the
- *      remainder. Sums to `price` exactly, and moves with the daily rate.
- *   2. Stored — the metal/making/stone trio, shown only when it actually agrees
- *      with the configured price (i.e. no variant delta is in play).
- * Otherwise the panel falls back to a clean item + GST + total.
+ * Rule: show only figures that were actually entered for the product. This
+ * panel used to value gold at today's rate and print whatever was left over as
+ * "Diamond / stone value". That remainder was never entered by anyone: when gold
+ * rose, the "diamond" figure fell and the total stayed the same, which is a
+ * claim about the piece that isn't true. So nothing here is derived any more.
+ *
+ * The stored gold / stone / making figures are per PRODUCT, so they are shown
+ * as an itemisation only when they add up to the selected price (no variant
+ * delta in play). Otherwise the panel shows item value + GST + total, plus the
+ * entered gross weight as a plain detail.
  */
-export default function PriceBreakup({ price, components = {}, goldRate = null, purity = null }) {
+export default function PriceBreakup({ price, components = {} }) {
     const [open, setOpen] = useState(false);
     const gst = Math.round(price * GST_RATE);
     const total = price + gst;
 
     const { metal_value, making_charge, stone_value, gross_weight_g } = components;
 
-    const perGram = goldRate && purity ? goldRate[RATE_KEY[purity]] : null;
-    const grams = gross_weight_g > 0 ? gross_weight_g : null;
+    const entered = [
+        ['Gold value', metal_value],
+        ['Diamond / stone value', stone_value],
+        ['Making charges', making_charge],
+    ].filter(([, v]) => typeof v === 'number' && v > 0);
 
-    let rows = null;
-    let live = false;
+    const sum = entered.reduce((a, [, v]) => a + v, 0);
+    const rows = entered.length > 0 && Math.abs(sum - price) <= 1
+        ? entered.map(([label, v]) => [label, Math.round(v)])
+        : null;
 
-    // 1. Live valuation against today's published rate.
-    if (grams && perGram > 0) {
-        const gold = Math.round(grams * perGram);
-        const making = making_charge > 0 ? Math.round(making_charge) : 0;
-        const stone = Math.round(price) - gold - making;
-        if (gold > 0 && gold <= price && stone >= 0) {
-            rows = [
-                ['Gold value', gold, `${grams}g at ${formatPrice(perGram)}/g today`],
-                ...(stone > 0 ? [['Diamond / stone value', stone, null]] : []),
-                ...(making > 0 ? [['Making charges', making, null]] : []),
-            ];
-            live = true;
-        }
-    }
-
-    // 2. Stored composition — only when it genuinely matches this configuration.
-    if (!rows) {
-        const trio = [metal_value, making_charge, stone_value];
-        if (trio.every((v) => v != null)) {
-            const sum = trio.reduce((a, b) => a + b, 0);
-            if (Math.abs(sum - price) <= 1) {
-                rows = [
-                    ...(metal_value > 0 ? [['Gold value', metal_value, null]] : []),
-                    ...(stone_value > 0 ? [['Diamond / stone value', stone_value, null]] : []),
-                    ...(making_charge > 0 ? [['Making charges', making_charge, null]] : []),
-                ];
-            }
-        }
-    }
+    const weight = gross_weight_g > 0 ? gross_weight_g : null;
 
     return (
         <div className="mt-4 border border-gold/25">
@@ -93,10 +67,16 @@ export default function PriceBreakup({ price, components = {}, goldRate = null, 
                         className="overflow-hidden"
                     >
                         <div className="px-4 pb-4 text-sm">
-                            {rows && (
+                            {(rows || weight) && (
                                 <div className="space-y-1.5 pb-3 border-b border-gold/15 mb-3">
-                                    {rows.map(([label, value, note]) => (
-                                        <Row key={label} label={label} value={value} note={note} muted />
+                                    {weight && (
+                                        <div className="flex justify-between items-baseline gap-4 py-0.5 text-charcoal/60">
+                                            <span>Gross weight</span>
+                                            <span className="shrink-0">{weight} g</span>
+                                        </div>
+                                    )}
+                                    {rows && rows.map(([label, value]) => (
+                                        <Row key={label} label={label} value={value} muted />
                                     ))}
                                 </div>
                             )}
@@ -107,17 +87,9 @@ export default function PriceBreakup({ price, components = {}, goldRate = null, 
                                 <span className="font-display text-xl text-gold">{formatPrice(total)}</span>
                             </div>
                             <p className="text-[11px] text-charcoal/60 mt-3 leading-relaxed">
-                                {live ? (
-                                    <>
-                                        Gold is valued at the{' '}
-                                        <Link to="/gold-rate" className="text-gold/70 underline underline-offset-2">
-                                            rate published today
-                                        </Link>{' '}
-                                        and moves with it. Final amount is confirmed at order.
-                                    </>
-                                ) : (
-                                    'Making charges are included in the item value. Final invoice confirmed at order.'
-                                )}
+                                {rows
+                                    ? 'Final invoice confirmed at order.'
+                                    : 'Making charges are included in the item value. Final invoice confirmed at order.'}
                             </p>
                         </div>
                     </motion.div>

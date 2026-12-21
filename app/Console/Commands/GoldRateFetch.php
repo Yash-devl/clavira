@@ -23,11 +23,21 @@ class GoldRateFetch extends Command
 
     public function handle(GoldRateService $service): int
     {
-        $rate24k = $this->option('rate') !== null
-            ? (float) $this->option('rate')
-            : $service->fetchCurrent();
+        if ($this->option('rate') === null && ! $service->autoFetchEnabled()) {
+            // Not an error: until the IBJA subscription is active the rate is
+            // entered by staff in Admin → Settings (config clavira.gold_rate.auto_fetch).
+            $this->info('Automatic gold-rate fetch is off (GOLD_RATE_AUTO_FETCH / GOLD_RATE_SOURCE_URL). Staff-entered rate stays in use.');
 
-        if ($rate24k === null || $rate24k <= 0) {
+            return self::SUCCESS;
+        }
+
+        $rates = $this->option('rate') !== null
+            ? GoldRate::fromPure((float) $this->option('rate'))
+            : $service->fetchRates();
+
+        $rate24k = (float) ($rates['rate_24k'] ?? 0);
+
+        if ($rate24k <= 0) {
             $this->error('No usable 24kt rate obtained — nothing published. (Is GOLD_RATE_SOURCE_URL set?)');
 
             return self::FAILURE;
@@ -40,7 +50,7 @@ class GoldRateFetch extends Command
             $this->line(sprintf('Move vs last published (%s): %.2f%%', $last->rate_24k, $move * 100));
         }
 
-        foreach (GoldRate::fromPure($rate24k) as $key => $value) {
+        foreach ($rates as $key => $value) {
             $this->line("  {$key}: {$value}");
         }
 
@@ -50,7 +60,7 @@ class GoldRateFetch extends Command
             return self::SUCCESS;
         }
 
-        $published = $service->publish($rate24k, force: (bool) $this->option('force'));
+        $published = $service->publishRates($rates, force: (bool) $this->option('force'));
 
         if (! $published) {
             $this->error(sprintf(

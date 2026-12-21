@@ -27,7 +27,7 @@ export const POLICIES = {
         intro: 'Jewellery that holds its worth — backed in writing.',
         sections: [
             ['Zero deduction on gold', 'Exchange your Clavira gold for another Clavira creation with no making-charge deduction on the gold value.'],
-            ['98% gold value return', 'On buy-back, receive up to 98% of the prevailing gold value — among the most generous in the industry.'],
+            ['Up to 98% on sell-back', 'On buy-back, receive up to 98% of the prevailing gold value — among the most generous in the industry.'],
             ['70% diamond value return', 'Our lifetime exchange promise returns up to 70% of your diamond’s value toward a future Clavira purchase.'],
             ['Certified & transparent', 'Every valuation references your BIS hallmark and IGI certificate, and the published gold rate of the day. No hidden deductions.'],
         ],

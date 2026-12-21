@@ -32,6 +32,12 @@ class GoldRateService
      */
     public function ensureFresh(): void
     {
+        // Staff-entered rates only until the IBJA feed is switched on. The last
+        // entered rate keeps showing, with its date, which is the honest state.
+        if (! $this->autoFetchEnabled()) {
+            return;
+        }
+
         $latest = GoldRate::latest_rate();
 
         if ($latest && $this->rateDay($latest)->isToday()) {
@@ -45,25 +51,68 @@ class GoldRateService
         }
 
         try {
-            $rate = $this->fetchCurrent(timeout: 5);
+            $rates = $this->fetchRates(timeout: 5);
 
-            if ($rate !== null) {
-                $this->publish($rate);
+            if ($rates !== null) {
+                $this->publishRates($rates);
             }
         } catch (\Throwable $e) {
             Log::warning('Lazy gold-rate refresh failed', ['error' => $e->getMessage()]);
         }
     }
 
+    /** Whether the scheduled job and the storefront may fetch a rate at all. */
+    public function autoFetchEnabled(): bool
+    {
+        return (bool) config('clavira.gold_rate.auto_fetch', false)
+            && trim((string) config('clavira.gold_rate.source_url', '')) !== '';
+    }
+
+    /**
+     * The day's per-gram rates for every karat, keyed rate_24k … rate_14k.
+     *
+     * IBJA publishes its own figure for each purity, and those are not exactly
+     * 24kt × fineness (on 18 Dec 2026: 999 at 12,497 but 916 at 11,448, where
+     * the fineness ratio gives 11,459). So when the feed lists purities, each
+     * one is taken as published; only a feed with a single 24kt figure falls
+     * back to deriving the rest.
+     */
+    public function fetchRates(int $timeout = 15): ?array
+    {
+        $response = $this->request($timeout);
+
+        if ($response === null) {
+            return null;
+        }
+
+        $json = $response->json();
+
+        if (is_array($json) && ($byPurity = $this->extractPurities($json)) !== null) {
+            return $byPurity;
+        }
+
+        $rate24k = $this->parseSingle($response);
+
+        return $rate24k === null ? null : GoldRate::fromPure($rate24k);
+    }
+
     /**
      * Today's 24kt per-gram INR quote from the configured feed, or null.
      *
-     * Understands three shapes:
-     *  - goldprice.org (the keyless default): {items:[{curr:"INR", xauPrice: <per OUNCE>}]}
+     * Understands these shapes:
+     *  - an IBJA-style feed listing purities (the 999 figure is used)
+     *  - goldprice.org: {items:[{curr:"INR", xauPrice: <per OUNCE>}]}
      *  - a JSON feed with a recognisable 24kt key (per gram or per 10g)
      *  - an HTML page with a "24 Carat ... 73,500"-style figure
      */
     public function fetchCurrent(int $timeout = 15): ?float
+    {
+        $rates = $this->fetchRates($timeout);
+
+        return $rates['rate_24k'] ?? null;
+    }
+
+    private function request(int $timeout): ?\Illuminate\Http\Client\Response
     {
         $url = trim((string) config('clavira.gold_rate.source_url', ''));
 
@@ -87,6 +136,11 @@ class GoldRateService
             return null;
         }
 
+        return $response;
+    }
+
+    private function parseSingle(\Illuminate\Http\Client\Response $response): ?float
+    {
         $json = $response->json();
 
         // goldprice.org: INR per troy ounce, so the per_10g flag does not apply.
@@ -98,7 +152,7 @@ class GoldRateService
         $rate = $this->extractRate($response->body(), $json);
 
         if ($rate === null) {
-            Log::error('Gold rate fetch unparseable', ['url' => $url]);
+            Log::error('Gold rate fetch unparseable', ['url' => config('clavira.gold_rate.source_url')]);
 
             return null;
         }
@@ -115,6 +169,17 @@ class GoldRateService
      */
     public function publish(float $rate24k, bool $force = false): ?GoldRate
     {
+        return $rate24k > 0 ? $this->publishRates(GoldRate::fromPure($rate24k), $force) : null;
+    }
+
+    /**
+     * Publish a full set of per-gram rates (rate_24k … rate_14k) as today's row.
+     * The sanity guard is measured on the 24kt figure.
+     */
+    public function publishRates(array $rates, bool $force = false): ?GoldRate
+    {
+        $rate24k = (float) ($rates['rate_24k'] ?? 0);
+
         if ($rate24k <= 0) {
             return null;
         }
@@ -155,7 +220,10 @@ class GoldRateService
         $today = Carbon::today();
         $existing = GoldRate::whereDate('rate_date', $today)->orderByDesc('id')->first();
 
-        $payload = GoldRate::fromPure($rate24k) + [
+        $payload = array_merge(GoldRate::fromPure($rate24k), array_filter(
+            array_intersect_key($rates, array_flip(['rate_22k', 'rate_18k', 'rate_14k'])),
+            fn ($v) => is_numeric($v) && $v > 0,
+        )) + [
             'source' => config('clavira.gold_rate.source', 'goldprice'),
             'rate_date' => $today->toDateString(),
             // Always set explicitly. effective_at is the table's first TIMESTAMP
@@ -167,6 +235,59 @@ class GoldRateService
         $existing ? $existing->update($payload) : $existing = GoldRate::create($payload);
 
         return $existing->fresh();
+    }
+
+    /**
+     * Read an IBJA-style list of purities from a JSON feed: any keys naming
+     * 999 (or 995), 916, 750 and 585, flat or nested, e.g. {"Gold999": 124970,
+     * "Gold916": 114480, ...} or {"rates":[{"purity":"999","rate":12497}, ...]}.
+     * Silver keys are ignored. Returns null unless at least 999 and 916 are found.
+     */
+    private function extractPurities(array $json): ?array
+    {
+        $found = [];
+        $flat = \Illuminate\Support\Arr::dot($json);
+
+        // Shape 1: purity in the key name.
+        foreach ($flat as $key => $value) {
+            if (! is_numeric($value) || stripos($key, 'silver') !== false) {
+                continue;
+            }
+            if (preg_match('/(?<![0-9])(999|995|916|750|585)(?![0-9])/', (string) $key, $m)) {
+                $found[$m[1]] ??= (float) $value;
+            }
+        }
+
+        // Shape 2: a list of {purity: "999", rate: 12497} entries.
+        foreach ($flat as $key => $value) {
+            if (! preg_match('/^(.*\.)?(purity|karat|carat)$/i', $key, $m) || ! is_scalar($value)) {
+                continue;
+            }
+            $prefix = $m[1] ?? '';
+            if (stripos((string) ($flat[$prefix.'metal'] ?? ''), 'silver') !== false) {
+                continue;
+            }
+            $rate = $flat[$prefix.'rate'] ?? $flat[$prefix.'price'] ?? null;
+            if (is_numeric($rate) && preg_match('/(999|995|916|750|585)/', (string) $value, $p)) {
+                $found[$p[1]] ??= (float) $rate;
+            }
+        }
+
+        $fine = $found['999'] ?? $found['995'] ?? null;
+        if ($fine === null || ! isset($found['916'])) {
+            return null;
+        }
+
+        $divisor = config('clavira.gold_rate.per_10g', true) ? 10 : 1;
+        $rates = ['rate_24k' => $fine / $divisor, 'rate_22k' => $found['916'] / $divisor];
+        if (isset($found['750'])) {
+            $rates['rate_18k'] = $found['750'] / $divisor;
+        }
+        if (isset($found['585'])) {
+            $rates['rate_14k'] = $found['585'] / $divisor;
+        }
+
+        return array_map(fn ($v) => round($v, 2), $rates);
     }
 
     private function extractRate(string $body, ?array $json): ?float

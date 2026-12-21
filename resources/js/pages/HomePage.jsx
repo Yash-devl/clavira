@@ -11,8 +11,8 @@ import ExchangeCalculator from '../components/ExchangeCalculator';
 const GOLD_PROMISES = [
     ['BIS Hallmarked', 'Every piece certified by the Bureau of Indian Standards'],
     ['14kt, 18kt & 22kt', 'Select your purity — certified and guaranteed'],
-    ['Zero Deduction', 'Exchange your gold with no making-charge deduction'],
-    ['98% Return', 'Industry-leading gold buyback value'],
+    ['No Making Deduction', 'Exchange Clavira gold for a new piece with no making-charge deduction'],
+    ['Up to 98% Sell-back', 'Sell Clavira gold back for up to 98% of its gold value'],
 ];
 
 const DIAMOND_PROMISES = [
@@ -23,9 +23,9 @@ const DIAMOND_PROMISES = [
 ];
 
 const STATS = [
-    { value: 98, suffix: '%', label: 'Gold buyback value' },
+    { value: 98, suffix: '%', label: 'Max. gold value on sell-back' },
     { value: 70, suffix: '%', label: 'Diamond value return' },
-    { value: 0, suffix: '', label: 'Making-charge deductions' },
+    { value: 0, suffix: '', label: 'Making deduction on exchange' },
     { value: 50, suffix: '+', label: 'Countries shipped, insured' },
 ];
 
