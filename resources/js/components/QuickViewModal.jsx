@@ -237,10 +237,10 @@ export default function QuickViewModal({ slug, onClose }) {
                                 </div>
                             ) : (
                                 <div className="px-5 sm:px-8 pb-8 grid sm:grid-cols-2 gap-6 sm:gap-8">
-                                    <div className={`aspect-square bg-navy relative ${product.images?.[0] && !product.images[0].navy_path ? 'piece-card-mount' : ''}`}>
+                                    <div className={`aspect-square marble-bg relative ${product.images?.[0] && !product.images[0].marble_path ? 'piece-card-mount' : ''}`}>
                                         {product.images?.[0] && (
                                             <img
-                                                src={`/${product.images[0].navy_path || product.images[0].path}`}
+                                                src={`/${product.images[0].marble_path || product.images[0].path}`}
                                                 alt=""
                                                 className="w-full h-full object-cover"
                                             />

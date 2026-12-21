@@ -125,38 +125,45 @@ body {
 /* Product image hover zoom.
    Gated on a real pointer: WebKit synthesises :hover on tap and keeps it until
    you tap elsewhere, which left tapped cards stuck zoomed-and-lifted on iOS. */
-/* Piece stage: a plain midnight-navy mount for one piece, framed in the
-   same gold hairline the homepage uses. The photo sits inset on the navy
-   like a mounted print, so pieces shot on any background read as one set. */
+/* Rose marble mount for a piece: the page's own marble photo (see body::before),
+   used behind product photos that have no marble cut-out yet, while images load,
+   and on the category ring's cards. */
+.marble-bg {
+    background: #e8d3cb url('/images/textures/rose-marble-wide.jpg') center / cover no-repeat;
+}
+/* Piece stage: the rose marble mount for one piece, framed in the same gold
+   hairline the homepage uses. A photo without a cut-out sits inset on the
+   marble like a mounted print, so pieces shot on any background read as one set. */
 .piece-stage {
     position: relative;
-    background: var(--color-navy);
-    box-shadow: inset 0 0 0 1px rgba(212, 185, 140, 0.45);
+    background: #e8d3cb url('/images/textures/rose-marble-wide.jpg') center / cover no-repeat;
+    /* lifted off the page's own marble like a slab laid on it */
+    box-shadow: inset 0 0 0 1px rgba(184, 146, 90, 0.7), 0 18px 44px rgba(92, 58, 52, 0.28);
 }
 .piece-stage::after {
     content: '';
     position: absolute;
     inset: 8px;
-    border: 1px solid rgba(212, 185, 140, 0.22);
+    border: 1px solid rgba(184, 146, 90, 0.45);
     pointer-events: none;
 }
 .piece-stage__photo {
     position: absolute;
     inset: 9%;
     overflow: hidden;
-    box-shadow: 0 18px 40px rgba(5, 10, 22, 0.55), 0 0 0 1px rgba(212, 185, 140, 0.35);
+    box-shadow: 0 18px 40px rgba(92, 58, 52, 0.35), 0 0 0 1px rgba(212, 185, 140, 0.45);
 }
 .piece-stage__full {
     position: absolute;
     inset: 0;
     overflow: hidden;
 }
-/* Product card whose photo has no clean navy cut-out: mount the original
-   photo inset on the navy, as the product page does. */
+/* Product card whose photo has no clean cut-out: mount the original photo
+   inset on the marble, as the product page does. */
 .piece-card-mount { padding: 9%; }
 .piece-card-mount > img { box-shadow: 0 0 0 1px rgba(212, 185, 140, 0.35); }
 .piece-thumb {
-    background: var(--color-navy);
+    background: #e8d3cb url('/images/textures/rose-marble-wide.jpg') center / cover no-repeat;
     padding: 6px;
 }
 
