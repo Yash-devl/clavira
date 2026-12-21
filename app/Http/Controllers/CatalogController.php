@@ -111,6 +111,23 @@ class CatalogController extends Controller
 
         $approved = \App\Models\Review::where('product_id', $product->id)->where('status', 'approved');
 
+        // A range name that is not cleared for use (trademark pending) never
+        // reaches the storefront.
+        if ($product->range && ! (config("clavira.ranges.{$product->range}.public") ?? false)) {
+            $product->setAttribute('range', null);
+        }
+
+        // The engine's price for every configuration, so the page shows the
+        // same figure the cart will charge. Only sent when the engine is on.
+        $pricing = app(\App\Services\PricingService::class);
+        $rate = GoldRate::latest_rate();
+        $quotes = $pricing->enabled()
+            ? [
+                'default' => $pricing->quote($product, null, 'IN', $rate),
+                'variants' => $product->variants->mapWithKeys(fn ($v) => [$v->id => $pricing->quote($product, $v, 'IN', $rate)]),
+            ]
+            : null;
+
         return response()->json([
             'product' => $product,
             'related' => $related,
@@ -118,6 +135,7 @@ class CatalogController extends Controller
             // rate instead of a figure frozen at seed time.
             'gold_rate' => GoldRate::latest_rate(),
             'certificate' => $certificate?->only(['certificate_no', 'type']),
+            'pricing' => $quotes,
             'rating' => [
                 'count' => (clone $approved)->count(),
                 'average' => round((clone $approved)->avg('rating') ?? 0, 1),

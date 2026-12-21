@@ -27,6 +27,7 @@ class ProductAdminController extends Controller
         return response()->json([
             'products' => $query->orderByDesc('id')->paginate(20),
             'categories' => Category::orderBy('sort_order')->get(['id', 'name', 'slug']),
+            'ranges' => config('clavira.ranges'),
         ]);
     }
 
@@ -38,6 +39,7 @@ class ProductAdminController extends Controller
         return response()->json([
             'product' => $product,
             'categories' => Category::orderBy('sort_order')->get(['id', 'name']),
+            'ranges' => config('clavira.ranges'),
             'collections' => Collection::orderBy('sort_order')->get(['id', 'name']),
         ]);
     }
@@ -135,6 +137,29 @@ class ProductAdminController extends Controller
             'making_charge' => 'nullable|numeric|min:0',
             'stone_value' => 'nullable|numeric|min:0',
             'gross_weight_g' => 'nullable|numeric|min:0',
+            // Pricing engine fields (website plan, step 2).
+            'range' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(config('clavira.ranges', [])))],
+            'product_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Z0-9]+(-[A-Z0-9]+)*$/',
+                'unique:products,product_code'.($ignoreId ? ','.$ignoreId : '')],
+            'gender' => 'nullable|in:women,men,unisex,kids',
+            'occasion' => 'nullable|string|max:60',
+            'metal_type' => 'nullable|in:gold,silver',
+            'net_weight_g' => 'nullable|numeric|min:0|max:5000',
+            'diamond_shape' => 'nullable|string|max:30',
+            'diamond_colour' => 'nullable|string|max:20',
+            'diamond_clarity' => 'nullable|string|max:20',
+            'diamond_count' => 'nullable|integer|min:0|max:5000',
+            'diamond_carats' => 'nullable|numeric|min:0|max:500',
+            'diamond_fancy_colour' => 'nullable|string|max:30',
+            'diamond_rate_per_ct' => 'nullable|numeric|min:0',
+            'other_stone_type' => 'nullable|string|max:60',
+            'other_stone_weight' => 'nullable|numeric|min:0',
+            'other_stone_value' => 'nullable|numeric|min:0',
+            'making_pct' => 'nullable|numeric|min:0|max:100',
+            'rhodium_charge' => 'nullable|numeric|min:0',
+            'certificate_charge' => 'nullable|numeric|min:0',
+            'other_charge' => 'nullable|numeric|min:0',
+            'other_charge_note' => 'nullable|string|max:120',
             'diamond_type' => 'required|in:lab_grown,natural,polki,none',
             'diamond_quality' => 'nullable|string|max:60',
             'default_metal' => 'required|in:yellow,white,rose',

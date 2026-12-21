@@ -52,4 +52,49 @@ return [
     // PriceBreakup.jsx) and only applies to domestic (Indian) orders; exports
     // are zero-rated with duties collected at the destination.
     'gst_rate' => (float) env('CLAVIRA_GST_RATE', 0.03),
+
+    // The pricing engine (App\Services\PricingService). Website plan, step 2.
+    'pricing' => [
+        // OFF until the owners have compared old and new prices for every
+        // product (php artisan clavira:price-compare) and approved the switch.
+        // While off, the cart charges base_price + variant delta as before and
+        // product pages keep their fixed prices.
+        'engine' => (bool) env('PRICING_ENGINE', false),
+
+        // Making charge as a percentage of metal value, when neither the
+        // product nor its range sets one. "12% for every range until you set
+        // a different figure."
+        'default_making_pct' => (float) env('PRICING_MAKING_PCT', 12),
+
+        // BIS hallmarking fee per article (₹75 gold since Sept 2026, ₹35 silver).
+        'hallmark_fee' => [
+            'gold' => (float) env('PRICING_HALLMARK_GOLD', 75),
+            'silver' => (float) env('PRICING_HALLMARK_SILVER', 35),
+        ],
+
+        // Price hold once payment starts, in minutes.
+        'lock_minutes' => (int) env('PRICING_LOCK_MINUTES', 15),
+
+        // Diamond rate chart, ₹ per carat, by origin then a "colour clarity"
+        // key, e.g. 'natural' => ['EF VVS' => 95000]. EMPTY until the owners
+        // supply it: a diamond piece without a rate shows "Price on request".
+        // A product's own diamond_rate_per_ct wins over the chart.
+        'diamond_chart' => [
+            'natural' => [],
+            'lab_grown' => [],
+        ],
+    ],
+
+    // Ranges. Each product belongs to one; the range sets its making charge
+    // (null = pricing.default_making_pct). `public` false keeps the name off
+    // the storefront until the trademark is cleared.
+    'ranges' => [
+        'clavira' => ['name' => 'Clavira', 'making_pct' => null, 'public' => true, 'holds' => 'Natural diamonds, silver and everything outside a range'],
+        'noorvira' => ['name' => 'Noorvira', 'making_pct' => null, 'public' => true, 'holds' => 'Lab-grown solitaires'],
+        'hemvira' => ['name' => 'Hemvira', 'making_pct' => null, 'public' => true, 'holds' => '22kt plain gold'],
+        'taravira' => ['name' => 'Taravira', 'making_pct' => null, 'public' => true, 'holds' => 'NRI fusion travel pieces'],
+        'rajvira' => ['name' => 'Rajvira', 'making_pct' => null, 'public' => false, 'holds' => 'Jadau Kundan'],
+        'navira' => ['name' => 'Navira', 'making_pct' => null, 'public' => false, 'holds' => 'Bridal'],
+        'powermark' => ['name' => 'Powermark', 'making_pct' => null, 'public' => true, 'holds' => 'Professional brooches'],
+    ],
 ];

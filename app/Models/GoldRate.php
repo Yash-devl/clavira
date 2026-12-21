@@ -15,6 +15,7 @@ class GoldRate extends Model
         'rate_22k' => 'float',
         'rate_18k' => 'float',
         'rate_14k' => 'float',
+        'rate_silver' => 'float',
         'rate_date' => 'date',
         'effective_at' => 'datetime',
     ];

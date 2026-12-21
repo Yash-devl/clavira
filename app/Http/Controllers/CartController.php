@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\PricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class CartController extends Controller
 {
+    public function __construct(private readonly PricingService $pricing) {}
+
     public function show(Request $request): JsonResponse
     {
         return $this->payload($this->resolve($request));
@@ -28,10 +31,14 @@ class CartController extends Controller
         $cart = $this->resolve($request);
         $product = Product::findOrFail($data['product_id']);
 
-        $price = $product->base_price;
-        if (! empty($data['variant_id'])) {
-            $variant = ProductVariant::where('product_id', $product->id)->findOrFail($data['variant_id']);
-            $price += $variant->price_delta;
+        $variant = ! empty($data['variant_id'])
+            ? ProductVariant::where('product_id', $product->id)->findOrFail($data['variant_id'])
+            : null;
+
+        // One pricing path for the product page, cart and checkout.
+        $price = $this->pricing->unitPrice($product, $variant);
+        if ($price === null) {
+            return response()->json(['message' => 'This piece is priced on request. Please enquire and we will send a quote.'], 422);
         }
 
         $existing = $cart->items()
@@ -88,9 +95,16 @@ class CartController extends Controller
 
     private function payload(Cart $cart): JsonResponse
     {
-        $cart->load('items.product.images');
+        $cart->load('items.product.images', 'items.variant');
+
+        // With the engine on, prices follow the day's rate, so every cart view
+        // recalculates. A changed price is saved and flagged, so the customer
+        // sees the new price before checkout rather than at it.
+        $changes = $this->pricing->enabled() ? $this->pricing->repriceCart($cart) : [];
 
         $items = $cart->items->map(fn ($i) => [
+            'price_changed' => $changes[$i->id] ?? null,
+            'on_request' => isset($changes[$i->id]) && $changes[$i->id]['new'] === null,
             'id' => $i->id,
             'product_id' => $i->product_id,
             'name' => $i->product->name,
@@ -114,6 +128,7 @@ class CartController extends Controller
             'shipping' => 0,
             'total' => round($subtotal + $tax, 2),
             'currency' => $cart->currency,
+            'prices_changed' => count($changes) > 0,
         ]);
     }
 }
