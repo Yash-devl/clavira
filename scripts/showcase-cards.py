@@ -5,7 +5,7 @@
 #   python3 scripts/showcase-cards.py p48_00.jpg ...  # just these (e.g. a new product's photo)
 #
 # For each catalog photo it cuts the piece out of its own background (hands, ears,
-# tables and coloured cloths all go), centres it on the same warm charcoal card with
+# tables and coloured cloths all go), centres it on the same midnight-navy card with
 # a soft shadow, and saves public/images/showcase/<same name>.jpg. The category page
 # only puts a piece on the ring when its card exists, so run this for new photos,
 # look at the result, then commit public/images/showcase.
@@ -21,15 +21,26 @@ SRC, OUT = os.path.join(ROOT, 'catalog'), os.path.join(ROOT, 'showcase')
 W, H = 480, 624  # 3:4-ish card, well over twice the largest size the ring shows
 
 
+# Light-to-dark navy, top to bottom, matching the category header behind the ring.
+NAVY_TOP, NAVY_MID, NAVY_BOTTOM = (58, 86, 135), (20, 33, 61), (12, 21, 41)
+
+
 def background():
-    """Site charcoal (#1a1714) at the edges, a warm glow in the middle."""
+    """A vertical navy gradient (light at the top, midnight #14213d in the
+    middle, deep navy at the foot) with a soft lift behind the piece."""
+    col = Image.new('RGB', (1, H))
+    for y in range(H):
+        t = y / (H - 1)
+        a, b, u = (NAVY_TOP, NAVY_MID, t / 0.55) if t < 0.55 else (NAVY_MID, NAVY_BOTTOM, (t - 0.55) / 0.45)
+        col.putpixel((0, y), tuple(round(a[i] + (b[i] - a[i]) * u) for i in range(3)))
+    base = col.resize((W, H))
     g = Image.new('L', (W, H), 0)
     d = ImageDraw.Draw(g)
     for i in range(60):
         r = 1 - i / 60
-        d.ellipse([W / 2 - W * 0.8 * r, H * 0.48 - H * 0.6 * r, W / 2 + W * 0.8 * r, H * 0.48 + H * 0.6 * r], fill=int(255 * i / 60))
+        d.ellipse([W / 2 - W * 0.7 * r, H * 0.48 - H * 0.5 * r, W / 2 + W * 0.7 * r, H * 0.48 + H * 0.5 * r], fill=int(110 * i / 60))
     g = g.filter(ImageFilter.GaussianBlur(30))
-    return Image.composite(Image.new('RGB', (W, H), (66, 56, 46)), Image.new('RGB', (W, H), (26, 23, 20)), g)
+    return Image.composite(Image.new('RGB', (W, H), (64, 92, 142)), base, g)
 
 
 def enhance(piece):
