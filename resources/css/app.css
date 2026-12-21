@@ -390,9 +390,10 @@ html {
 }
 
 /* Category showcase: the turning 360° ring of a category's pieces (CategoryShowcase.jsx). */
+/* Positive turn: the front of the ring moves left to right. */
 @keyframes showcase-spin {
     from { transform: rotateY(0deg); }
-    to { transform: rotateY(-360deg); }
+    to { transform: rotateY(360deg); }
 }
 .showcase-card {
     backface-visibility: hidden;

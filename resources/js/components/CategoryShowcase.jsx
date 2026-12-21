@@ -16,12 +16,12 @@ import { motion, useReducedMotion } from 'framer-motion';
  * does not start on its own.
  */
 
-const SPIN_SECONDS = 40;
+const SPIN_SECONDS = 70; // one full turn; the ring is header-wide, so slow
 
 function useCardWidth() {
     const pick = () => {
         const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-        return w >= 1024 ? 190 : w >= 768 ? 160 : 104;
+        return w >= 1024 ? 200 : w >= 768 ? 160 : 112;
     };
     const [w, setW] = useState(pick);
     useEffect(() => {
@@ -87,26 +87,45 @@ export function ShowcaseRing({ images }) {
     const [paused, setPaused] = useState(false);
     const cardW = useCardWidth();
     const cardH = Math.round(cardW * 1.3);
-    const n = images.length;
-    // Distance from the centre that lets n cards stand edge to edge with a small gap.
-    const radius = Math.round((cardW / 2 + 10) / Math.tan(Math.PI / n));
+    const gap = Math.round(cardW * 0.12);
     const spinning = !reduceMotion;
+
+    // The ring is as wide as the header: its front half reaches from the left
+    // edge to the right edge. Measure the stage, size the ring to it, then put
+    // enough cards round it to close the circle (repeating the photos).
+    const stage = useRef(null);
+    const [stageW, setStageW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+    useEffect(() => {
+        const el = stage.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(([e]) => setStageW(Math.round(e.contentRect.width)));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    const radius = Math.max(Math.round(stageW * 0.56), cardW * 2);
+    // A whole number of rounds of the photos, so the same photo never sits
+    // next to itself where the circle closes.
+    const rounds = Math.max(1, Math.ceil((2 * Math.PI * radius) / (cardW + gap) / images.length));
+    const n = rounds * images.length;
+    const cards = Array.from({ length: n }, (_, i) => images[i % images.length]);
+    const perspective = radius * 3.2;
 
     return (
         <>
             <div
+                ref={stage}
                 aria-hidden="true"
-                className="relative mx-auto flex items-center justify-center"
-                style={{ height: cardH + 70, perspective: cardW * 7 }}
+                className="relative w-full flex items-center justify-center overflow-hidden"
+                style={{ height: cardH + 90, perspective }}
             >
                 {/* Soft gold light under the turntable. */}
-                <div className="absolute left-1/2 bottom-2 -translate-x-1/2 w-[70%] max-w-xl h-10 rounded-[50%] bg-gold/25 blur-2xl" />
+                <div className="absolute left-1/2 bottom-2 -translate-x-1/2 w-[90%] h-10 rounded-[50%] bg-gold/20 blur-2xl" />
                 <motion.div
                     key={images.join('|')}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ transformStyle: 'preserve-3d', transform: 'rotateX(-6deg)' }}
+                    style={{ transformStyle: 'preserve-3d' }}
                 >
                     <div
                         className="relative"
@@ -118,10 +137,10 @@ export function ShowcaseRing({ images }) {
                             animationPlayState: paused ? 'paused' : 'running',
                         }}
                     >
-                        {images.map((src, i) => (
+                        {cards.map((src, i) => (
                             <div
-                                key={src}
-                                className="showcase-card absolute inset-0 border border-gold/40 bg-charcoal shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+                                key={i}
+                                className="showcase-card absolute inset-0 border border-gold/40 bg-[#14213d] shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
                                 style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)` }}
                             >
                                 <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />

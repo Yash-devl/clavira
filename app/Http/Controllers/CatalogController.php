@@ -274,8 +274,8 @@ class CatalogController extends Controller
      * ten. Each is the piece cut out onto the same charcoal card, made by
      * scripts/showcase-cards.py as public/images/showcase/<photo name>.jpg, so
      * every photo on the ring has the same background. A piece whose card has
-     * not been made is left off. Fewer than three is too few to turn, so it
-     * returns none and the page keeps the photo header.
+     * not been made is left off. A single piece is too few to turn, so it
+     * returns none and the page keeps the plain navy header.
      */
     private function showcaseImages($products): array
     {
@@ -289,7 +289,7 @@ class CatalogController extends Controller
             ->values()
             ->all();
 
-        return count($paths) >= 3 ? $paths : [];
+        return count($paths) >= 2 ? $paths : [];
     }
 
     private function card(Product $p): array
