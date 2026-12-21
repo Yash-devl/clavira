@@ -237,7 +237,7 @@ export default function QuickViewModal({ slug, onClose }) {
                                 </div>
                             ) : (
                                 <div className="px-5 sm:px-8 pb-8 grid sm:grid-cols-2 gap-6 sm:gap-8">
-                                    <div className={`aspect-square stage-bg relative ${product.images?.[0] && !product.images[0].stage_path ? 'piece-card-mount' : ''}`}>
+                                    <div className={`aspect-square stage-bg live-light relative ${product.images?.[0] && !product.images[0].stage_path ? 'piece-card-mount' : ''}`}>
                                         {product.images?.[0] && (
                                             <img
                                                 src={`/${product.images[0].stage_path || product.images[0].path}`}

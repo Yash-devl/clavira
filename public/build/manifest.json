@@ -1,4 +1,8 @@
 {
+  "_RoomEnvironment-OGfPCD5d.js": {
+    "file": "assets/RoomEnvironment-OGfPCD5d.js",
+    "name": "RoomEnvironment"
+  },
   "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs": {
     "file": "assets/vision_bundle-DU5csDql.js",
     "name": "vision_bundle",
@@ -6,7 +10,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-aYzQp5yO.css",
+    "file": "assets/app-WnZqAgV6.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -15,19 +19,44 @@
     ]
   },
   "resources/js/components/tryon/JewelleryStage3D.js": {
-    "file": "assets/JewelleryStage3D-kdplRcn3.js",
+    "file": "assets/JewelleryStage3D-B1PRnRsK.js",
     "name": "JewelleryStage3D",
     "src": "resources/js/components/tryon/JewelleryStage3D.js",
-    "isDynamicEntry": true
+    "isDynamicEntry": true,
+    "imports": [
+      "_RoomEnvironment-OGfPCD5d.js"
+    ]
+  },
+  "resources/js/components/viewer/PieceTurntable.js": {
+    "file": "assets/PieceTurntable-kT7SrOaF.js",
+    "name": "PieceTurntable",
+    "src": "resources/js/components/viewer/PieceTurntable.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_RoomEnvironment-OGfPCD5d.js"
+    ]
+  },
+  "resources/js/components/viewer/PieceViewer3D.jsx": {
+    "file": "assets/PieceViewer3D-Cbn9aOKx.js",
+    "name": "PieceViewer3D",
+    "src": "resources/js/components/viewer/PieceViewer3D.jsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/main.jsx"
+    ],
+    "dynamicImports": [
+      "resources/js/components/viewer/PieceTurntable.js"
+    ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-CKorKC-z.js",
+    "file": "assets/main-C8M-VcKR.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
     "dynamicImports": [
       "resources/js/components/tryon/JewelleryStage3D.js",
-      "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs"
+      "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs",
+      "resources/js/components/viewer/PieceViewer3D.jsx"
     ]
   }
 }

@@ -22,6 +22,8 @@
                 'wasm_path' => config('tryon.wasm_path'),
                 'pieces' => config('tryon.pieces'),
             ] : null,
+            // "View in 3D": only products with a matched model (config/viewer3d.php).
+            'viewer3d' => config('viewer3d.pieces', []),
             // Tag IDs only — no vendor script loads until consent is given.
             'ga4' => config('analytics.ga4'),
             'meta_pixel' => config('analytics.meta_pixel'),

@@ -140,8 +140,8 @@ export function ShowcaseRing({ images }) {
                         {cards.map((src, i) => (
                             <div
                                 key={i}
-                                className="showcase-card absolute inset-0 border border-gold/40 stage-bg shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
-                                style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)` }}
+                                className="showcase-card live-light absolute inset-0 border border-gold/40 stage-bg shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+                                style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)`, '--glint-delay': `${(i * 0.45).toFixed(2)}s` }}
                             >
                                 <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
                             </div>
