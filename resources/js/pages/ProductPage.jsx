@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api';
 import { diamondLabel, formatPrice, metalLabel } from '../format';
@@ -15,6 +15,8 @@ import Reveal from '../components/Reveal';
 import PriceBreakup from '../components/PriceBreakup';
 import CertificateViewer from '../components/CertificateViewer';
 import GuideModal from '../components/GuideModal';
+
+const PieceViewer3D = lazy(() => import('../components/viewer/PieceViewer3D'));
 
 const DIAMOND_TINT = { lab_grown: '#eaf2f5', natural: '#f3eef7', polki: '#f5ede1', none: '#f3ecdd' };
 
@@ -34,6 +36,7 @@ export default function ProductPage() {
     const [guide, setGuide] = useState(null);
     const [compare, setCompare] = useState(false);
     const [tryOn, setTryOn] = useState(false);
+    const [view3d, setView3d] = useState(false);
     const cartApi = useCart();
 
     useEffect(() => {
@@ -43,6 +46,7 @@ export default function ProductPage() {
             setData(data);
             track.viewItem(data.product);
             // Open on the first photo with a stage cut-out, so the piece shows on the stage.
+            setView3d(false);
             setActiveImg(Math.max(0, (data.product?.images || []).findIndex((img) => img.stage_path)));
             setMetal(data.product.default_metal);
             setPurity(data.product.default_purity);
@@ -62,6 +66,17 @@ export default function ProductPage() {
 
     // Try-on needs a prepared transparent cutout; pieces without one show no button.
     const tryOnPiece = product ? window.__CLAVIRA?.tryon?.pieces?.[product.slug] ?? null : null;
+    // A real model of THIS piece, if one is matched (config/viewer3d.php, or a
+    // 3D try-on model). Without one the product keeps its photos only.
+    const model3d = useMemo(() => {
+        if (!product) return null;
+        const own = window.__CLAVIRA?.viewer3d?.[product.slug];
+        if (own?.model) return own;
+        if (tryOnPiece?.render === '3d' && tryOnPiece.model) {
+            return { model: tryOnPiece.model, rotation: tryOnPiece.model_rotation, metal: tryOnPiece.metal };
+        }
+        return null;
+    }, [product, tryOnPiece]);
 
     const metals = useMemo(() => [...new Set(variants.map((v) => v.metal))], [variants]);
     const purities = useMemo(() => [...new Set(variants.map((v) => v.purity))].sort((a, b) => a - b), [variants]);
@@ -136,8 +151,12 @@ export default function ProductPage() {
                         />
                     ) : (
                         <div className="piece-stage aspect-square" data-testid="piece-stage">
-                            {product.images[activeImg] && (product.images[activeImg].stage_path ? (
-                                <div className="piece-stage__full img-zoom">
+                            {view3d && model3d ? (
+                                <Suspense fallback={<div className="absolute inset-0 stage-bg" />}>
+                                    <PieceViewer3D piece={model3d} name={product.name} />
+                                </Suspense>
+                            ) : product.images[activeImg] && (product.images[activeImg].stage_path ? (
+                                <div className="piece-stage__full img-zoom live-light">
                                     <img
                                         src={`/${product.images[activeImg].stage_path}`}
                                         alt={product.name}
@@ -145,7 +164,7 @@ export default function ProductPage() {
                                     />
                                 </div>
                             ) : (
-                                <div className="piece-stage__photo img-zoom">
+                                <div className="piece-stage__photo img-zoom live-light">
                                     <img
                                         src={`/${product.images[activeImg].path}`}
                                         alt={product.name}
@@ -156,23 +175,40 @@ export default function ProductPage() {
                         </div>
                     )}
 
-                    {product.images.length > 1 && (
+                    {(product.images.length > 1 || model3d) && (
                         <div className="flex items-center gap-3 mt-4 flex-wrap">
                             {product.images.map((img, i) => (
                                 <button
                                     key={img.id}
-                                    onClick={() => setActiveImg(i)}
-                                    className={`w-20 h-20 border-2 ${img.stage_path ? 'stage-bg' : 'piece-thumb'} ${i === activeImg ? 'border-gold' : 'border-gold/25'}`}
+                                    onClick={() => { setActiveImg(i); setView3d(false); }}
+                                    className={`w-20 h-20 border-2 ${img.stage_path ? 'stage-bg' : 'piece-thumb'} ${i === activeImg && !view3d ? 'border-gold' : 'border-gold/25'}`}
                                     aria-label={`View image ${i + 1}`}
                                 >
                                     <img src={`/${img.stage_path || img.path}`} alt="" className="w-full h-full object-cover" />
                                 </button>
                             ))}
 
+                            {model3d && (
+                                <button
+                                    type="button"
+                                    onClick={() => { setView3d(true); setCompare(false); }}
+                                    aria-pressed={view3d}
+                                    aria-label="View in 3D"
+                                    data-testid="view-3d"
+                                    className={`w-20 h-20 border-2 stage-bg flex flex-col items-center justify-center gap-1 text-gold ${view3d ? 'border-gold' : 'border-gold/25'}`}
+                                >
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                                        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                                        <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+                                    </svg>
+                                    <span className="text-[10px] uppercase tracking-[0.18em]">3D</span>
+                                </button>
+                            )}
+
                             {/* Side-by-side wipe against the next image in the set. */}
-                            <button
+                            {product.images.length > 1 && <button
                                 type="button"
-                                onClick={() => setCompare((v) => !v)}
+                                onClick={() => { setCompare((v) => !v); setView3d(false); }}
                                 aria-pressed={compare}
                                 className="ml-auto inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-gold-ink border border-gold/30 hover:border-gold px-3 py-2"
                             >
@@ -180,7 +216,7 @@ export default function ProductPage() {
                                     <path d="M12 4v16M4 7h5v10H4zM15 7h5v10h-5z" />
                                 </svg>
                                 {compare ? 'Exit compare' : 'Compare'}
-                            </button>
+                            </button>}
                         </div>
                     )}
 

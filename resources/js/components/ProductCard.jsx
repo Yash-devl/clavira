@@ -13,7 +13,7 @@ export default function ProductCard({ product }) {
                 is a SIBLING of it — a <button> inside an <a> is invalid, and the
                 anchor would swallow the button's accessible name. */}
             <Link to={`/product/${product.slug}`} className="flex flex-col flex-1">
-                <div className={`img-zoom relative aspect-square stage-bg ${product.image && product.image_on_stage === false ? 'piece-card-mount' : ''}`}>
+                <div className={`img-zoom live-light relative aspect-square stage-bg ${product.image && product.image_on_stage === false ? 'piece-card-mount' : ''}`}>
                     {product.image && (
                         <img
                             src={`/${product.image}`}

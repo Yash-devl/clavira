@@ -169,6 +169,43 @@ body {
     padding: 6px;
 }
 
+/* Live light (resources/js/live-light.js): the "Ring in the light" look on
+   photos. A soft spotlight and a glint follow the pointer and the piece tips
+   a few degrees towards it; with nothing hovering, a slow glint passes over
+   the stage now and then, like a showroom light catching the metal. */
+/* Every user is already positioned (relative or absolute); this only clips. */
+.live-light { overflow: hidden; isolation: isolate; }
+.live-light::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 38%, rgba(255, 228, 186, 0.26) 49%, rgba(255, 246, 228, 0.38) 50%, rgba(255, 228, 186, 0.26) 51%, transparent 62%);
+    background-size: 300% 100%;
+    background-position: 130% 0;
+    animation: live-glint 9s ease-in-out infinite;
+    animation-delay: var(--glint-delay, 1.5s);
+}
+@keyframes live-glint {
+    0%, 62% { background-position: 130% 0; }
+    90%, 100% { background-position: -30% 0; }
+}
+.live-light.is-lit::before {
+    animation: none;
+    background:
+        radial-gradient(circle at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.4) * 100%), rgba(255, 232, 196, 0.34) 0%, rgba(255, 210, 160, 0.12) 22%, transparent 48%),
+        linear-gradient(115deg, transparent calc(var(--lx, 0.5) * 100% - 14%), rgba(255, 240, 214, 0.22) calc(var(--lx, 0.5) * 100%), transparent calc(var(--lx, 0.5) * 100% + 14%));
+}
+.live-light.is-lit img {
+    transform: perspective(900px) rotateX(calc((0.5 - var(--ly, 0.5)) * 7deg)) rotateY(calc((var(--lx, 0.5) - 0.5) * 9deg)) scale(1.06);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .live-light::before { animation: none; background: none; }
+}
+
 .img-zoom { overflow: hidden; }
 .img-zoom img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (hover: hover) and (pointer: fine) {

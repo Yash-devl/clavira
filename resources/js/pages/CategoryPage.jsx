@@ -76,16 +76,17 @@ export default function CategoryPage() {
 
     return (
         <main>
-            {/* Category hero, the same light-to-dark navy on every category: the
+            {/* Category hero, the same maroon stage on every category (it matches the
+                pieces' backdrop, --stage-backdrop in app.css): the
                 category's video if it has one, else its pieces turning on a 360°
                 ring, else just its name (a category with one piece or none). */}
             {showcase.video ? (
-                <section className="relative h-64 md:h-80 bg-[#14213d] flex items-center justify-center overflow-hidden">
+                <section className="relative h-64 md:h-80 bg-[#22090e] flex items-center justify-center overflow-hidden">
                     <ShowcaseVideo video={showcase.video} />
                     {heading}
                 </section>
             ) : (
-                <section className={`relative bg-gradient-to-b from-[#3a5687] via-[#14213d] to-[#0c1529] overflow-hidden ${showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
+                <section className={`relative bg-gradient-to-b from-[#6b2a34] via-[#2e1016] to-[#16070a] overflow-hidden ${showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
                     <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
                     {heading}
                     {showcase.images?.length > 0 && (
