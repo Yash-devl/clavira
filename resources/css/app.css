@@ -14,6 +14,9 @@
     --color-gold-light: #d4b98c;
     --color-gold-pale: #efe6d5;
     --color-maroon: #5d1f24;
+    /* Midnight navy: the plain stage individual pieces are shown on. */
+    --color-navy: #14213d;
+    --color-navy-deep: #0c1529;
     /* Readable gold for body-size text. Brand gold on ivory is only 2.9:1 —
        below the 4.5:1 WCAG needs — so prices and small print use this darker
        cousin while borders, rules and hover fills keep the brand gold. */
@@ -122,6 +125,32 @@ body {
 /* Product image hover zoom.
    Gated on a real pointer: WebKit synthesises :hover on tap and keeps it until
    you tap elsewhere, which left tapped cards stuck zoomed-and-lifted on iOS. */
+/* Piece stage: a plain midnight-navy mount for one piece, framed in the
+   same gold hairline the homepage uses. The photo sits inset on the navy
+   like a mounted print, so pieces shot on any background read as one set. */
+.piece-stage {
+    position: relative;
+    background: var(--color-navy);
+    box-shadow: inset 0 0 0 1px rgba(212, 185, 140, 0.45);
+}
+.piece-stage::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(212, 185, 140, 0.22);
+    pointer-events: none;
+}
+.piece-stage__photo {
+    position: absolute;
+    inset: 9%;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(5, 10, 22, 0.55), 0 0 0 1px rgba(212, 185, 140, 0.35);
+}
+.piece-thumb {
+    background: var(--color-navy);
+    padding: 6px;
+}
+
 .img-zoom { overflow: hidden; }
 .img-zoom img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (hover: hover) and (pointer: fine) {

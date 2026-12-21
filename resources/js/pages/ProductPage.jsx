@@ -93,7 +93,7 @@ export default function ProductPage() {
         return (
             <main className="max-w-7xl mx-auto px-4 py-24">
                 <div className="grid lg:grid-cols-2 gap-12">
-                    <div className="aspect-square bg-ivory-dark animate-pulse" />
+                    <div className="aspect-square bg-navy animate-pulse" />
                     <div className="space-y-4 pt-8">
                         <div className="h-8 bg-ivory-dark animate-pulse w-2/3" />
                         <div className="h-5 bg-ivory-dark animate-pulse w-1/3" />
@@ -134,13 +134,15 @@ export default function ProductPage() {
                             afterLabel="Alternate"
                         />
                     ) : (
-                        <div className="img-zoom aspect-square bg-ivory-dark">
+                        <div className="piece-stage aspect-square" data-testid="piece-stage">
                             {product.images[activeImg] && (
-                                <img
-                                    src={`/${product.images[activeImg].path}`}
-                                    alt={product.name}
-                                    className="w-full h-full object-cover"
-                                />
+                                <div className="piece-stage__photo img-zoom">
+                                    <img
+                                        src={`/${product.images[activeImg].path}`}
+                                        alt={product.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
                             )}
                         </div>
                     )}
@@ -151,7 +153,7 @@ export default function ProductPage() {
                                 <button
                                     key={img.id}
                                     onClick={() => setActiveImg(i)}
-                                    className={`w-20 h-20 border-2 ${i === activeImg ? 'border-gold' : 'border-transparent'}`}
+                                    className={`piece-thumb w-20 h-20 border-2 ${i === activeImg ? 'border-gold' : 'border-navy'}`}
                                     aria-label={`View image ${i + 1}`}
                                 >
                                     <img src={`/${img.path}`} alt="" className="w-full h-full object-cover" />
