@@ -135,7 +135,15 @@ export default function ProductPage() {
                         />
                     ) : (
                         <div className="piece-stage aspect-square" data-testid="piece-stage">
-                            {product.images[activeImg] && (
+                            {product.images[activeImg] && (product.images[activeImg].navy_path ? (
+                                <div className="piece-stage__full img-zoom">
+                                    <img
+                                        src={`/${product.images[activeImg].navy_path}`}
+                                        alt={product.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                            ) : (
                                 <div className="piece-stage__photo img-zoom">
                                     <img
                                         src={`/${product.images[activeImg].path}`}
@@ -143,7 +151,7 @@ export default function ProductPage() {
                                         className="w-full h-full object-cover"
                                     />
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
 
@@ -153,10 +161,10 @@ export default function ProductPage() {
                                 <button
                                     key={img.id}
                                     onClick={() => setActiveImg(i)}
-                                    className={`piece-thumb w-20 h-20 border-2 ${i === activeImg ? 'border-gold' : 'border-navy'}`}
+                                    className={`w-20 h-20 border-2 ${img.navy_path ? 'bg-navy' : 'piece-thumb'} ${i === activeImg ? 'border-gold' : 'border-navy'}`}
                                     aria-label={`View image ${i + 1}`}
                                 >
-                                    <img src={`/${img.path}`} alt="" className="w-full h-full object-cover" />
+                                    <img src={`/${img.navy_path || img.path}`} alt="" className="w-full h-full object-cover" />
                                 </button>
                             ))}
 
