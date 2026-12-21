@@ -271,8 +271,8 @@ class CatalogController extends Controller
 
     /**
      * Photos for the category's turning 360° showcase: one per piece, at most
-     * ten. Each is the piece cut out onto the rose marble card, made by
-     * scripts/marble-pieces.py as public/images/showcase/<photo name>.jpg, so
+     * ten. Each is the piece cut out onto the dark stage card, made by
+     * scripts/piece-stage.py as public/images/showcase/<photo name>.jpg, so
      * every photo on the ring has the same background. A piece whose card has
      * not been made is left off. A single piece is too few to turn, so it
      * returns none and the page keeps the plain navy header.
@@ -303,8 +303,8 @@ class CatalogController extends Controller
             'price' => $p->base_price,
             'currency' => $p->currency,
             'image' => $p->displayImage(),
-            // false: no clean cut-out, so the card mounts the original photo on marble
-            'image_on_marble' => $p->displayImageIsOnMarble(),
+            // false: no clean cut-out, so the card mounts the original photo on the stage
+            'image_on_stage' => $p->displayImageIsOnStage(),
             // A different shot for the card's hover crossfade (null when only one image)
             'image_alt' => $p->images->firstWhere('path', '!=', $primary)?->path,
             'diamond_type' => $p->diamond_type,

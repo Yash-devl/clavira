@@ -58,7 +58,7 @@ class Product extends Model
     }
 
     /**
-     * The photo shoppers see on cards: the primary photo cut out onto marble,
+     * The photo shoppers see on cards: the primary photo cut out onto its dark stage,
      * else of the product's next photo that has one, else the plain primary.
      */
     public function displayImage(): ?string
@@ -66,16 +66,16 @@ class Product extends Model
         $primary = $this->primaryImage();
         $ordered = collect([$primary])->merge($this->images->sortBy('sort_order')->pluck('path'));
         foreach ($ordered as $path) {
-            if ($marble = ProductImage::marblePathFor($path)) {
-                return $marble;
+            if ($stage = ProductImage::stagePathFor($path)) {
+                return $stage;
             }
         }
 
         return $primary;
     }
 
-    public function displayImageIsOnMarble(): bool
+    public function displayImageIsOnStage(): bool
     {
-        return str_starts_with((string) $this->displayImage(), 'images/marble/');
+        return str_starts_with((string) $this->displayImage(), 'images/stage/');
     }
 }

@@ -79,7 +79,7 @@ class WishlistController extends Controller
             'slug' => $p->slug,
             'price' => $p->base_price,
             'image' => $p->displayImage(),
-            'image_on_marble' => $p->displayImageIsOnMarble(),
+            'image_on_stage' => $p->displayImageIsOnStage(),
             'diamond_type' => $p->diamond_type,
             'is_jadau' => $p->is_jadau,
             'igi_certified' => $p->igi_certified,
