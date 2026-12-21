@@ -302,7 +302,9 @@ class CatalogController extends Controller
             'slug' => $p->slug,
             'price' => $p->base_price,
             'currency' => $p->currency,
-            'image' => $primary,
+            'image' => $p->displayImage(),
+            // false: no clean navy cut-out, so the card mounts the original photo on navy
+            'image_on_navy' => $p->displayImageIsNavy(),
             // A different shot for the card's hover crossfade (null when only one image)
             'image_alt' => $p->images->firstWhere('path', '!=', $primary)?->path,
             'diamond_type' => $p->diamond_type,

@@ -42,7 +42,8 @@ export default function ProductPage() {
         api.get(`/products/${slug}`).then(({ data }) => {
             setData(data);
             track.viewItem(data.product);
-            setActiveImg(0);
+            // Open on the first photo with a navy cut-out, so the piece shows on navy.
+            setActiveImg(Math.max(0, (data.product?.images || []).findIndex((img) => img.navy_path)));
             setMetal(data.product.default_metal);
             setPurity(data.product.default_purity);
             setDiamond(data.product.diamond_type);

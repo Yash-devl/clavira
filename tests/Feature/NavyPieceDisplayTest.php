@@ -32,4 +32,20 @@ class NavyPieceDisplayTest extends TestCase
             $this->assertFileExists(public_path('images/catalog/'.basename($file)));
         }
     }
+
+    public function test_product_cards_use_the_navy_cut_out_and_say_when_there_is_none(): void
+    {
+        $withCutOut = basename(glob(public_path('images/navy/*.jpg'))[0]);
+        $onNavy = $this->makeProduct(['name' => 'Navy Piece']);
+        ProductImage::create(['product_id' => $onNavy->id, 'path' => "images/catalog/{$withCutOut}", 'is_primary' => true, 'sort_order' => 0]);
+        $framed = $this->makeProduct(['name' => 'Framed Piece']);
+        ProductImage::create(['product_id' => $framed->id, 'path' => 'images/catalog/no-cut-out-here.jpg', 'is_primary' => true, 'sort_order' => 0]);
+
+        $cards = collect($this->getJson('/api/search?q=Piece')->assertOk()->json('products'))->keyBy('slug');
+
+        $this->assertSame("images/navy/{$withCutOut}", $cards[$onNavy->slug]['image']);
+        $this->assertTrue($cards[$onNavy->slug]['image_on_navy']);
+        $this->assertSame('images/catalog/no-cut-out-here.jpg', $cards[$framed->slug]['image']);
+        $this->assertFalse($cards[$framed->slug]['image_on_navy']);
+    }
 }

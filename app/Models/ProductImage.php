@@ -20,10 +20,15 @@ class ProductImage extends Model
      */
     public function getNavyPathAttribute(): ?string
     {
-        if (! $this->path) {
+        return static::navyPathFor($this->path);
+    }
+
+    public static function navyPathFor(?string $path): ?string
+    {
+        if (! $path) {
             return null;
         }
-        $navy = 'images/navy/'.basename($this->path);
+        $navy = 'images/navy/'.basename($path);
 
         return is_file(public_path($navy)) ? $navy : null;
     }
