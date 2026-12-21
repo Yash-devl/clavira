@@ -44,7 +44,7 @@ export default function CartDrawer() {
                                 <div key={item.id} className="flex gap-4">
                                     <Link to={`/product/${item.slug}`} onClick={() => setDrawerOpen(false)} className="shrink-0">
                                         {item.image && (
-                                            <img src={`/${item.image}`} alt={item.name} className="w-20 h-20 object-cover bg-ivory-dark" />
+                                            <img src={`/${item.image}`} alt={item.name} className="w-20 h-20 object-cover bg-navy" />
                                         )}
                                     </Link>
                                     <div className="flex-1 min-w-0">

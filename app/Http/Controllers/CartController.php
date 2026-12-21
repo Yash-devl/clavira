@@ -95,7 +95,7 @@ class CartController extends Controller
             'product_id' => $i->product_id,
             'name' => $i->product->name,
             'slug' => $i->product->slug,
-            'image' => $i->product->primaryImage(),
+            'image' => $i->product->displayImage(),
             'qty' => $i->qty,
             'unit_price' => $i->unit_price,
             'options' => $i->options,

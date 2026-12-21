@@ -56,4 +56,26 @@ class Product extends Model
 
         return $img?->path;
     }
+
+    /**
+     * The photo shoppers see on cards: the navy cut-out of the primary photo,
+     * else of the product's next photo that has one, else the plain primary.
+     */
+    public function displayImage(): ?string
+    {
+        $primary = $this->primaryImage();
+        $ordered = collect([$primary])->merge($this->images->sortBy('sort_order')->pluck('path'));
+        foreach ($ordered as $path) {
+            if ($navy = ProductImage::navyPathFor($path)) {
+                return $navy;
+            }
+        }
+
+        return $primary;
+    }
+
+    public function displayImageIsNavy(): bool
+    {
+        return str_starts_with((string) $this->displayImage(), 'images/navy/');
+    }
 }

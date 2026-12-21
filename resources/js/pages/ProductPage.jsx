@@ -42,7 +42,8 @@ export default function ProductPage() {
         api.get(`/products/${slug}`).then(({ data }) => {
             setData(data);
             track.viewItem(data.product);
-            setActiveImg(0);
+            // Open on the first photo with a navy cut-out, so the piece shows on navy.
+            setActiveImg(Math.max(0, (data.product?.images || []).findIndex((img) => img.navy_path)));
             setMetal(data.product.default_metal);
             setPurity(data.product.default_purity);
             setDiamond(data.product.diamond_type);
@@ -93,7 +94,7 @@ export default function ProductPage() {
         return (
             <main className="max-w-7xl mx-auto px-4 py-24">
                 <div className="grid lg:grid-cols-2 gap-12">
-                    <div className="aspect-square bg-ivory-dark animate-pulse" />
+                    <div className="aspect-square bg-navy animate-pulse" />
                     <div className="space-y-4 pt-8">
                         <div className="h-8 bg-ivory-dark animate-pulse w-2/3" />
                         <div className="h-5 bg-ivory-dark animate-pulse w-1/3" />
@@ -134,14 +135,24 @@ export default function ProductPage() {
                             afterLabel="Alternate"
                         />
                     ) : (
-                        <div className="img-zoom aspect-square bg-ivory-dark">
-                            {product.images[activeImg] && (
-                                <img
-                                    src={`/${product.images[activeImg].path}`}
-                                    alt={product.name}
-                                    className="w-full h-full object-cover"
-                                />
-                            )}
+                        <div className="piece-stage aspect-square" data-testid="piece-stage">
+                            {product.images[activeImg] && (product.images[activeImg].navy_path ? (
+                                <div className="piece-stage__full img-zoom">
+                                    <img
+                                        src={`/${product.images[activeImg].navy_path}`}
+                                        alt={product.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                            ) : (
+                                <div className="piece-stage__photo img-zoom">
+                                    <img
+                                        src={`/${product.images[activeImg].path}`}
+                                        alt={product.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                            ))}
                         </div>
                     )}
 
@@ -151,10 +162,10 @@ export default function ProductPage() {
                                 <button
                                     key={img.id}
                                     onClick={() => setActiveImg(i)}
-                                    className={`w-20 h-20 border-2 ${i === activeImg ? 'border-gold' : 'border-transparent'}`}
+                                    className={`w-20 h-20 border-2 ${img.navy_path ? 'bg-navy' : 'piece-thumb'} ${i === activeImg ? 'border-gold' : 'border-navy'}`}
                                     aria-label={`View image ${i + 1}`}
                                 >
-                                    <img src={`/${img.path}`} alt="" className="w-full h-full object-cover" />
+                                    <img src={`/${img.navy_path || img.path}`} alt="" className="w-full h-full object-cover" />
                                 </button>
                             ))}
 
