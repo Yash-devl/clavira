@@ -5,7 +5,7 @@
 #   python3 scripts/showcase-cards.py p48_00.jpg ...  # just these (e.g. a new product's photo)
 #
 # For each catalog photo it cuts the piece out of its own background (hands, ears,
-# tables and coloured cloths all go), centres it on the same warm charcoal card with
+# tables and coloured cloths all go), centres it on the same midnight-navy card with
 # a soft shadow, and saves public/images/showcase/<same name>.jpg. The category page
 # only puts a piece on the ring when its card exists, so run this for new photos,
 # look at the result, then commit public/images/showcase.
@@ -22,14 +22,14 @@ W, H = 480, 624  # 3:4-ish card, well over twice the largest size the ring shows
 
 
 def background():
-    """Site charcoal (#1a1714) at the edges, a warm glow in the middle."""
+    """Midnight navy (#14213d, the product pages' navy) at the edges, a softer navy glow in the middle."""
     g = Image.new('L', (W, H), 0)
     d = ImageDraw.Draw(g)
     for i in range(60):
         r = 1 - i / 60
         d.ellipse([W / 2 - W * 0.8 * r, H * 0.48 - H * 0.6 * r, W / 2 + W * 0.8 * r, H * 0.48 + H * 0.6 * r], fill=int(255 * i / 60))
     g = g.filter(ImageFilter.GaussianBlur(30))
-    return Image.composite(Image.new('RGB', (W, H), (66, 56, 46)), Image.new('RGB', (W, H), (26, 23, 20)), g)
+    return Image.composite(Image.new('RGB', (W, H), (42, 62, 104)), Image.new('RGB', (W, H), (20, 33, 61)), g)
 
 
 def enhance(piece):
