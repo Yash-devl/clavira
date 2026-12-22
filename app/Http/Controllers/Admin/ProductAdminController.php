@@ -164,7 +164,8 @@ class ProductAdminController extends Controller
     {
         $purities = $product->is_jadau ? [18, 22] : [14, 18, 22];
         $purityDelta = [14 => -0.12, 18 => 0.0, 22 => 0.15];
-        $diamondTypes = $product->diamond_type === 'lab_grown' ? ['lab_grown', 'natural'] : [$product->diamond_type];
+        // Lab-grown and natural are separate products (website plan task 12).
+        $diamondTypes = [$product->diamond_type];
 
         foreach (['yellow', 'white', 'rose'] as $metal) {
             if ($product->is_jadau && $metal !== 'yellow') {

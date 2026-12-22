@@ -65,32 +65,53 @@ function Newsletter() {
     );
 }
 
+// Grouped the way Indian jewellers' footers are (website plan "Website details"
+// references): shop, customer care, about, policies.
 const LINKS = {
-    Collections: [
+    Shop: [
+        ['All Jewellery', '/shop'],
+        ['New Arrivals', '/new-arrivals'],
         ['Rings', '/category/rings'],
         ['Necklaces', '/category/necklaces'],
         ['Bangles', '/category/bangles'],
+        ['Bridal', '/bridal'],
         ['The Edits', '/collections'],
-        ['Bridal', '/collections/bridal-edit'],
         ['NRI Collection', '/nri'],
     ],
-    House: [
-        ['Craftsmanship', '/craftsmanship'],
+    'Customer Care': [
         ["Today's Gold Rate", '/gold-rate'],
-        ['Book a Consultation', '/consultation'],
         ['Repair & Restoration', '/services/repair'],
         ['Verify Certificate', '/verify'],
-        ['My Account', '/account'],
+        ['Track Your Order', '/account/orders'],
+    ],
+    About: [
+        ['About Clavira', '/about'],
+        ['Craftsmanship', '/craftsmanship'],
+        ['Help & FAQs', '/faq'],
+        ['Book a Consultation', '/consultation'],
         ['Contact Us', '/contact'],
     ],
     Policies: [
         ['Shipping', '/policies/shipping'],
         ['Returns & Exchange', '/policies/returns'],
-        ['Exchange Promise', '/policies/exchange'],
+        ['Exchange & Buy-back', '/policies/exchange'],
         ['Privacy', '/policies/privacy'],
         ['Terms', '/policies/terms'],
+        ['Cookie Policy', '/policies/cookies'],
     ],
 };
+
+// Contact row. A number still at its placeholder (+91 90000 00000) is not shown:
+// a customer must never be given a number that doesn't ring.
+const CONTACT = (() => {
+    const c = window.__CLAVIRA ?? {};
+    const real = (v) => v && !/0{9}$/.test(String(v).replace(/\D/g, ''));
+    return [
+        real(c.phone) && ['Call', c.phone, `tel:${String(c.phone).replace(/\s/g, '')}`],
+        real(c.whatsapp) && ['WhatsApp', `+${c.whatsapp}`, `https://wa.me/${c.whatsapp}`],
+        c.email && ['Email', c.email, `mailto:${c.email}`],
+    ].filter(Boolean);
+})();
 
 export default function Footer() {
     return (
@@ -98,7 +119,7 @@ export default function Footer() {
         <div aria-hidden="true" className="foil-border mt-24" />
         <footer className="bg-charcoal text-white/80">
             <div className="max-w-7xl mx-auto px-4 lg:px-8 py-16">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-12">
                     <div className="col-span-2">
                         <Logo light />
                         <p className="mt-6 max-w-md text-sm leading-relaxed text-white/60">
@@ -130,6 +151,17 @@ export default function Footer() {
                         </nav>
                     ))}
                 </div>
+
+                {CONTACT.length > 0 && (
+                    <div className="border-t border-white/10 mt-14 pt-8 flex flex-wrap gap-x-10 gap-y-4">
+                        {CONTACT.map(([label, value, href]) => (
+                            <a key={label} href={href} className="group" {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                                <span className="block text-[10px] uppercase tracking-[0.2em] text-gold-light">{label}</span>
+                                <span className="text-sm text-white/75 group-hover:text-gold-light">{value}</span>
+                            </a>
+                        ))}
+                    </div>
+                )}
 
                 <div className="border-t border-white/10 mt-14 pt-8 grid gap-4 md:flex md:items-center md:justify-between">
                     <p className="text-xs text-white/55">
