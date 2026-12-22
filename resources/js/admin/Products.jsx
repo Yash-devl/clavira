@@ -26,7 +26,10 @@ export default function Products() {
         <div className="space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <h1 className="font-display text-2xl">Products</h1>
-                <Link to="/admin/products/new" className="btn-gold !py-2.5 !px-5">+ New Product</Link>
+                <div className="flex gap-3">
+                    <Link to="/admin/products/import" className="btn-outline !py-2.5 !px-5">Bulk upload</Link>
+                    <Link to="/admin/products/new" className="btn-gold !py-2.5 !px-5">+ New Product</Link>
+                </div>
             </div>
 
             <Card>

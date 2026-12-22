@@ -75,6 +75,13 @@ Route::prefix('api')->group(function () {
     Route::post('/products/{slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/consultations', [ConsultationController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/repairs', [RepairController::class, 'store'])->middleware('throttle:6,1');
+    // Website plan P2: design / makeover requests, gold-rate alerts, offers, journal.
+    Route::post('/design-requests', [\App\Http\Controllers\DesignRequestController::class, 'store'])->middleware('throttle:6,1');
+    Route::post('/rate-alerts', [\App\Http\Controllers\RateAlertController::class, 'store'])->middleware('throttle:6,1');
+    Route::post('/rate-alerts/{token}/stop', [\App\Http\Controllers\RateAlertController::class, 'stop'])->middleware('throttle:20,1');
+    Route::get('/offers', [\App\Http\Controllers\ContentController::class, 'offers']);
+    Route::get('/posts', [\App\Http\Controllers\ContentController::class, 'posts']);
+    Route::get('/posts/{slug}', [\App\Http\Controllers\ContentController::class, 'post']);
     Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:10,1');
 
     // ---- Wishlist (works for guests via session, merges on login) ----
@@ -112,6 +119,11 @@ Route::prefix('api')->group(function () {
             Route::get('/me', [AuthController::class, 'me']);
             Route::get('/stats', [DashboardController::class, 'stats']);
 
+            // Bulk upload from the owners' sheet (CSV). Before {product} so the
+            // paths aren't read as a product id.
+            Route::get('/products/import/template', [\App\Http\Controllers\Admin\ProductImportController::class, 'template']);
+            Route::post('/products/import/preview', [\App\Http\Controllers\Admin\ProductImportController::class, 'preview']);
+            Route::post('/products/import/commit', [\App\Http\Controllers\Admin\ProductImportController::class, 'commit']);
             Route::get('/products', [ProductAdminController::class, 'index']);
             Route::post('/products', [ProductAdminController::class, 'store']);
             Route::get('/products/{product}', [ProductAdminController::class, 'show']);
@@ -119,6 +131,8 @@ Route::prefix('api')->group(function () {
             Route::delete('/products/{product}', [ProductAdminController::class, 'destroy']);
             Route::post('/products/{product}/images', [ProductAdminController::class, 'uploadImage']);
             Route::delete('/products/{product}/images/{image}', [ProductAdminController::class, 'deleteImage']);
+            Route::post('/products/{product}/media', [ProductAdminController::class, 'uploadMedia']);
+            Route::delete('/products/{product}/media', [ProductAdminController::class, 'clearMedia']);
             Route::patch('/products/{product}/images/{image}/primary', [ProductAdminController::class, 'setPrimaryImage']);
 
             Route::get('/orders', [OrderAdminController::class, 'index']);
@@ -150,6 +164,17 @@ Route::prefix('api')->group(function () {
             Route::get('/consultations', [ConsultationAdminController::class, 'index']);
             Route::patch('/consultations/{consultation}/status', [ConsultationAdminController::class, 'updateStatus']);
             Route::get('/repairs', [RepairAdminController::class, 'index']);
+            Route::get('/design-requests', [\App\Http\Controllers\Admin\PlanAdminController::class, 'designRequests']);
+            Route::patch('/design-requests/{designRequest}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'updateDesignRequest']);
+            Route::get('/rate-alerts', [\App\Http\Controllers\Admin\PlanAdminController::class, 'rateAlerts']);
+            Route::get('/offers', [\App\Http\Controllers\Admin\PlanAdminController::class, 'offers']);
+            Route::post('/offers', [\App\Http\Controllers\Admin\PlanAdminController::class, 'saveOffer']);
+            Route::put('/offers/{offer}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'saveOffer']);
+            Route::delete('/offers/{offer}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'deleteOffer']);
+            Route::get('/posts', [\App\Http\Controllers\Admin\PlanAdminController::class, 'posts']);
+            Route::post('/posts', [\App\Http\Controllers\Admin\PlanAdminController::class, 'savePost']);
+            Route::post('/posts/{post}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'savePost']);
+            Route::delete('/posts/{post}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'deletePost']);
             Route::patch('/repairs/{repair}/status', [RepairAdminController::class, 'updateStatus']);
         });
     });

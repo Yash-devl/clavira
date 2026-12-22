@@ -18,6 +18,7 @@ class Order extends Model
         'shipping_address' => 'array',
         'billing_address' => 'array',
         'confirmation_email_sent_at' => 'datetime',
+        'price_locked_until' => 'datetime',
     ];
 
     public function items(): HasMany

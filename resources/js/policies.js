@@ -86,7 +86,7 @@ export const POLICIES = {
             ['Can I exchange or sell back my jewellery?', 'Exchange Clavira gold for a new Clavira piece with no making-charge deduction, or sell it back for up to 98% of its gold value. Gold bought elsewhere is accepted after a purity test.'],
             ['How long does delivery take?', 'Ready pieces ship in 3–5 business days; made-to-order pieces usually take 3–5 weeks. Delivery is insured, in India and to 50+ countries.'],
             ['Can I return a piece?', 'Ready-to-ship pieces can be returned within 15 days, unworn and with certificates and packaging. Custom and made-to-order pieces cannot be returned, but the exchange promise still applies.'],
-            ['Can you make a design I have in mind?', 'Yes. Book a consultation and share a photo or your idea, and we will send a quote.'],
+            ['Can you make a design I have in mind?', 'Yes. Use “Make a new design” to send us a photo and details, and we will send a quote.'],
             ['Do prices include GST?', 'Product prices are shown before GST. GST at 3% is added at checkout for delivery in India; exports are zero-rated.'],
         ],
     },

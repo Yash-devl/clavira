@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    private ?GoldRate $rate = null;
+
     public function __construct(private readonly GoldRateService $goldRates) {}
 
     public function home(): JsonResponse
@@ -131,6 +133,33 @@ class CatalogController extends Controller
                 ->filter(fn ($v) => $v->diamond_type === $product->diamond_type)->values());
         }
 
+        // In-hand or neck view (website plan task 20) joins the gallery last.
+        if ($product->in_hand_image) {
+            $product->setRelation('images', $product->images->push(new \App\Models\ProductImage([
+                'path' => $product->in_hand_image,
+                'alt' => $product->name.' worn',
+                'is_primary' => false,
+                'sort_order' => 999,
+            ])));
+        }
+
+        // A range name that is not cleared for use (trademark pending) never
+        // reaches the storefront.
+        if ($product->range && ! (config("clavira.ranges.{$product->range}.public") ?? false)) {
+            $product->setAttribute('range', null);
+        }
+
+        // The engine's price for every configuration, so the page shows the
+        // same figure the cart will charge. Only sent when the engine is on.
+        $pricing = app(\App\Services\PricingService::class);
+        $rate = GoldRate::latest_rate();
+        $quotes = $pricing->enabled()
+            ? [
+                'default' => $pricing->quote($product, null, 'IN', $rate),
+                'variants' => $product->variants->mapWithKeys(fn ($v) => [$v->id => $pricing->quote($product, $v, 'IN', $rate)]),
+            ]
+            : null;
+
         return response()->json([
             'product' => $product,
             'related' => $related,
@@ -138,6 +167,7 @@ class CatalogController extends Controller
             // rate instead of a figure frozen at seed time.
             'gold_rate' => GoldRate::latest_rate(),
             'certificate' => $certificate?->only(['certificate_no', 'type']),
+            'pricing' => $quotes,
             'rating' => [
                 'count' => (clone $approved)->count(),
                 'average' => round((clone $approved)->avg('rating') ?? 0, 1),
@@ -182,8 +212,8 @@ class CatalogController extends Controller
 
     /**
      * Every listing page that isn't a category: All Jewellery, New Arrivals,
-     * a range, bridal, a filtered search. Filters are documented on
-     * ProductFinder.
+     * Men's, a range, coloured diamonds, a filtered search. Filters are
+     * documented on ProductFinder.
      */
     public function shop(Request $request): JsonResponse
     {
@@ -342,11 +372,20 @@ class CatalogController extends Controller
     {
         $primary = $p->primaryImage();
 
+        // With the pricing engine on, cards show the same price the product
+        // page and cart will (or "Price on request").
+        $pricing = app(\App\Services\PricingService::class);
+        $quote = $pricing->enabled() ? $pricing->quote($p, null, 'IN', $this->rate ??= GoldRate::latest_rate()) : null;
+
         return [
             'id' => $p->id,
             'name' => $p->name,
             'slug' => $p->slug,
-            'price' => $p->base_price,
+            'price' => $quote ? $quote['subtotal'] : $p->base_price,
+            'on_request' => $quote ? $quote['on_request'] : false,
+            // Hover video and in-hand view (website plan task 20).
+            'hover_video' => $p->hover_video,
+            'in_hand_image' => $p->in_hand_image,
             'currency' => $p->currency,
             'image' => $p->displayImage(),
             // false: no clean cut-out, so the card mounts the original photo on the stage

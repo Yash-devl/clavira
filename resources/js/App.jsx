@@ -23,6 +23,10 @@ import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import ShopPage from './pages/ShopPage';
 import GuidePage from './pages/GuidePage';
+import DesignRequestPage from './pages/DesignRequestPage';
+import RateAlertPage from './pages/RateAlertPage';
+import OffersPage from './pages/OffersPage';
+import { JournalPage, JournalPost } from './pages/JournalPage';
 import ContactPage from './pages/ContactPage';
 import ConsultationPage from './pages/ConsultationPage';
 import RepairPage from './pages/RepairPage';
@@ -40,6 +44,8 @@ import SetPassword from './admin/SetPassword';
 import Dashboard from './admin/Dashboard';
 import Products from './admin/Products';
 import ProductEdit from './admin/ProductEdit';
+import ProductImport from './admin/ProductImport';
+import { DesignRequests, RateAlerts, Offers as OffersAdmin, Posts } from './admin/PlanAdmin';
 import Orders from './admin/Orders';
 import OrderDetail from './admin/OrderDetail';
 import Enquiries from './admin/Enquiries';
@@ -105,13 +111,21 @@ export default function App() {
                     <Route path="/search" element={<ShopPage preset="search" />} />
                     <Route path="/shop" element={<ShopPage preset="all" />} />
                     <Route path="/new-arrivals" element={<ShopPage preset="new" />} />
+                    <Route path="/men" element={<ShopPage preset="men" />} />
                     <Route path="/bridal" element={<ShopPage preset="bridal" />} />
+                    <Route path="/coloured-diamonds" element={<ShopPage preset="coloured" />} />
                     <Route path="/ranges/:slug" element={<ShopPage preset="range" />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/consultation" element={<ConsultationPage />} />
                     <Route path="/services/repair" element={<RepairPage />} />
                     <Route path="/policies/:slug" element={<PolicyPage />} />
                     <Route path="/about" element={<PolicyPage page="about" />} />
+                    <Route path="/custom-design" element={<DesignRequestPage kind="custom" />} />
+                    <Route path="/services/makeover" element={<DesignRequestPage kind="makeover" />} />
+                    <Route path="/gold-rate-alert" element={<RateAlertPage />} />
+                    <Route path="/offers" element={<OffersPage />} />
+                    <Route path="/journal" element={<JournalPage />} />
+                    <Route path="/journal/:slug" element={<JournalPost />} />
                     <Route path="/faq" element={<PolicyPage page="faq" />} />
                     <Route path="/guides" element={<GuidePage />} />
                     <Route path="/account/login" element={<AccountAuth />} />
@@ -132,6 +146,7 @@ export default function App() {
                 <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />
                     <Route path="products" element={<Products />} />
+                    <Route path="products/import" element={<ProductImport />} />
                     <Route path="products/:id" element={<ProductEdit />} />
                     <Route path="orders" element={<Orders />} />
                     <Route path="orders/:id" element={<OrderDetail />} />
@@ -139,6 +154,10 @@ export default function App() {
                     <Route path="reviews" element={<Reviews />} />
                     <Route path="consultations" element={<Consultations />} />
                     <Route path="repairs" element={<Repairs />} />
+                    <Route path="design-requests" element={<DesignRequests />} />
+                    <Route path="rate-alerts" element={<RateAlerts />} />
+                    <Route path="offers" element={<OffersAdmin />} />
+                    <Route path="posts" element={<Posts />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="admins" element={<Admins />} />
                 </Route>

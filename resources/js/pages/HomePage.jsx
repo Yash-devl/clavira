@@ -40,9 +40,13 @@ const heroLine = {
 
 export default function HomePage() {
     const [data, setData] = useState(null);
+    const [offers, setOffers] = useState([]);
 
     useEffect(() => {
         api.get('/home').then(({ data }) => setData(data)).catch(() => {});
+        // Offer banner (PNG "Wedding Special" reference): only offers staff
+        // have published and that are within their dates.
+        api.get('/offers').then(({ data }) => setOffers(data.offers ?? [])).catch(() => {});
         window.scrollTo(0, 0);
     }, []);
 
@@ -108,6 +112,19 @@ export default function HomePage() {
 
             {/* Trust signals live in the site-wide <TrustBar /> (mounted in App.jsx
                 above the footer) — the homepage no longer repeats them here. */}
+
+            {/* ---------- CURRENT OFFER ---------- */}
+            {offers.length > 0 && (
+                <section className="bg-[radial-gradient(120%_140%_at_80%_0%,#56222a_0%,#2a0c11_60%,#16070a_100%)] text-white">
+                    <Link to="/offers" className="max-w-7xl mx-auto px-4 lg:px-8 py-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center group">
+                        <span className="eyebrow text-gold-light !text-[10px]">{offers[0].bank ? `${offers[0].bank} Offer` : 'Offer'}</span>
+                        <span className="font-display text-xl md:text-2xl">{offers[0].title}</span>
+                        <span className="text-[11px] uppercase tracking-[0.18em] text-gold-light group-hover:text-white transition-colors">
+                            {offers.length > 1 ? `See all ${offers.length} offers` : 'Details & terms'} →
+                        </span>
+                    </Link>
+                </section>
+            )}
 
             {/* ---------- CATEGORIES ---------- */}
             <section className="max-w-7xl mx-auto px-4 lg:px-8 py-24">
