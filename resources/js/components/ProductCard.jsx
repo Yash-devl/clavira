@@ -73,6 +73,13 @@ export default function ProductCard({ product }) {
                     <h3 className="font-display uppercase text-[12px] sm:text-[13px] xl:text-[14px] tracking-[0.08em] sm:tracking-[0.12em] xl:tracking-[0.16em] leading-[1.3] mt-2 line-clamp-2 min-h-[2.6em] text-charcoal group-hover:text-gold-ink transition-colors duration-500">
                         {product.name}
                     </h3>
+                    {/* Purity and diamond grade, the line Indian shoppers scan
+                        for first ("18KT · EF-VVS"). Only what the product has. */}
+                    {(product.purity || product.diamond_quality) && (
+                        <p className="text-[10px] uppercase tracking-[0.12em] text-charcoal/55 mt-1 truncate">
+                            {[product.purity && `${product.purity}KT`, product.diamond_quality].filter(Boolean).join(' · ')}
+                        </p>
+                    )}
                     <p className="font-display italic text-[15px] xl:text-[17px] text-gold-ink mt-1">
                         {product.on_request ? 'Price on request' : formatPrice(product.price)}
                     </p>

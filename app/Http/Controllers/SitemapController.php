@@ -40,6 +40,7 @@ class SitemapController extends Controller
         'shop' => 0.8,
         'new-arrivals' => 0.7,
         'bridal' => 0.7,
+        'guides' => 0.5,
     ];
 
     public function index(): Response

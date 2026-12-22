@@ -22,6 +22,7 @@ import GoldRatePage from './pages/GoldRatePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import ShopPage from './pages/ShopPage';
+import GuidePage from './pages/GuidePage';
 import ContactPage from './pages/ContactPage';
 import ConsultationPage from './pages/ConsultationPage';
 import RepairPage from './pages/RepairPage';
@@ -112,6 +113,7 @@ export default function App() {
                     <Route path="/policies/:slug" element={<PolicyPage />} />
                     <Route path="/about" element={<PolicyPage page="about" />} />
                     <Route path="/faq" element={<PolicyPage page="faq" />} />
+                    <Route path="/guides" element={<GuidePage />} />
                     <Route path="/account/login" element={<AccountAuth />} />
                     <Route path="/account/reset-password/:token" element={<AccountResetPassword />} />
                     <Route path="/account" element={<AccountLayout />}>
