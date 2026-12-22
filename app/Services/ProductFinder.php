@@ -7,6 +7,7 @@ use App\Models\Collection;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One filter for every listing: search, All Jewellery, New Arrivals, Men's,
@@ -26,6 +27,20 @@ use Illuminate\Http\Request;
 class ProductFinder
 {
     public const NEW_DAYS = 60;
+
+    /** @var array<string, bool> */
+    private static array $columns = [];
+
+    /**
+     * Whether products has a column yet. The range, code, gender and stone
+     * columns come with the pricing-engine migration, which waits for a live
+     * database backup; until it runs, filters on them are skipped instead of
+     * failing.
+     */
+    public static function has(string $column): bool
+    {
+        return self::$columns[$column] ??= Schema::hasColumn('products', $column);
+    }
 
     private const METAL_WORDS = ['yellow' => 'yellow', 'white' => 'white', 'rose' => 'rose', 'silver' => 'silver'];
 
@@ -68,12 +83,12 @@ class ProductFinder
             $this->applyStone($query, $stone);
         }
 
-        if ($gender = $request->query('gender')) {
+        if (($gender = $request->query('gender')) && self::has('gender')) {
             // A piece without a gender is not assumed to be anyone's.
             $query->whereIn('gender', $gender === 'men' ? ['men', 'unisex'] : [$gender]);
         }
 
-        if ($occasion = $request->query('occasion')) {
+        if (($occasion = $request->query('occasion')) && self::has('occasion')) {
             $query->where('occasion', 'like', '%'.$occasion.'%');
         }
 
@@ -107,6 +122,14 @@ class ProductFinder
     {
         $collection = config("clavira.ranges.{$range}.collection");
 
+        if (! self::has('range')) {
+            $collection
+                ? $query->whereHas('collections', fn ($c) => $c->where('slug', $collection))
+                : $query->whereRaw('1 = 0');
+
+            return;
+        }
+
         $query->where(fn ($w) => $w->where('range', $range)
             ->when($collection, fn ($o) => $o->orWhereHas('collections', fn ($c) => $c->where('slug', $collection))));
     }
@@ -114,12 +137,14 @@ class ProductFinder
     private function applyMetal(Builder $query, string $metal): void
     {
         if ($metal === 'silver') {
-            $query->where('metal_type', 'silver');
+            self::has('metal_type') ? $query->where('metal_type', 'silver') : $query->whereRaw('1 = 0');
 
             return;
         }
 
-        $query->where(fn ($w) => $w->whereNull('metal_type')->orWhere('metal_type', 'gold'));
+        if (self::has('metal_type')) {
+            $query->where(fn ($w) => $w->whereNull('metal_type')->orWhere('metal_type', 'gold'));
+        }
 
         if (in_array($metal, ['yellow', 'white', 'rose'], true)) {
             $query->where(fn ($w) => $w->where('default_metal', $metal)
@@ -130,6 +155,11 @@ class ProductFinder
     private function applyStone(Builder $query, string $stone): void
     {
         if ($stone === 'coloured') {
+            if (! self::has('diamond_fancy_colour')) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
             $query->whereNotNull('diamond_fancy_colour')->where('diamond_fancy_colour', '!=', '');
 
             return;
@@ -172,14 +202,14 @@ class ProductFinder
                 $query->whereHas('category', fn ($c) => $c->where('slug', $slug));
             } elseif (in_array($word, ['diamond', 'diamonds'], true)) {
                 $query->whereIn('diamond_type', ['lab_grown', 'natural']);
-            } elseif (in_array($word, ['men', 'mens', "men's"], true)) {
+            } elseif (in_array($word, ['men', 'mens', "men's"], true) && self::has('gender')) {
                 $query->whereIn('gender', ['men', 'unisex']);
             } else {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $word).'%';
                 $query->where(fn ($w) => $w->where('name', 'like', $like)
                     ->orWhere('description', 'like', $like)
                     ->orWhere('sku', 'like', $like)
-                    ->orWhere('product_code', 'like', $like)
+                    ->when(self::has('product_code'), fn ($o) => $o->orWhere('product_code', 'like', $like))
                     ->orWhere('diamond_quality', 'like', $like));
             }
         }
