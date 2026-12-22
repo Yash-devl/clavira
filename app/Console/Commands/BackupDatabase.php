@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Symfony\Component\Process\Process;
+use App\Services\DatabaseDumper;
 
 /**
  * Nightly database backup.
@@ -31,71 +31,43 @@ class BackupDatabase extends Command
             return $this->bail('Could not create '.$dir);
         }
 
-        $connection = config('database.default');
-        $db = config("database.connections.{$connection}");
+        // Plain PHP through the app's own connection (App\Services\DatabaseDumper):
+        // the live server disables proc_open, so mysqldump cannot run there.
+        $file = $dir.DIRECTORY_SEPARATOR.'clavira-'.date('Y-m-d-His').(function_exists('gzopen') ? '.sql.gz' : '.sql');
 
-        if (($db['driver'] ?? null) !== 'mysql') {
-            return $this->bail("Only the mysql connection can be dumped; '{$connection}' is {$db['driver']}.");
-        }
-
-        $file = $dir.DIRECTORY_SEPARATOR.'clavira-'.date('Y-m-d-His').'.sql';
-
-        // Credentials go via the environment, never on the command line —
-        // anything in argv is visible to every other user on a shared box.
-        $process = new Process([
-            $this->mysqldumpBinary(),
-            '--host='.($db['host'] ?? '127.0.0.1'),
-            '--port='.($db['port'] ?? 3306),
-            '--user='.($db['username'] ?? ''),
-            '--single-transaction',
-            '--quick',
-            '--default-character-set=utf8mb4',
-            '--no-tablespaces',
-            '--result-file='.$file,
-            $db['database'],
-        ], null, ['MYSQL_PWD' => (string) ($db['password'] ?? '')], null, 900);
-
-        $process->run();
-
-        if (! $process->isSuccessful() || ! is_file($file) || filesize($file) < 1024) {
+        try {
+            $result = app(DatabaseDumper::class)->dump($file);
+        } catch (\Throwable $e) {
             @unlink($file);
 
-            return $this->bail('mysqldump failed: '.trim($process->getErrorOutput() ?: 'empty dump'));
+            return $this->bail('Dump failed: '.$e->getMessage());
         }
 
-        $final = $this->compress($file);
-        $size = round(filesize($final) / 1048576, 2);
+        if ($result['tables'] === 0 || $result['bytes'] < 200) {
+            @unlink($file);
 
+            return $this->bail('Dump came out empty.');
+        }
+
+        // What /api/health reports: date, size and counts, never contents.
+        file_put_contents($dir.DIRECTORY_SEPARATOR.'latest.json', json_encode([
+            'file' => basename($file),
+            'completed_at' => now()->toIso8601String(),
+            'tables' => $result['tables'],
+            'rows' => $result['rows'],
+            'bytes' => $result['bytes'],
+        ], JSON_PRETTY_PRINT));
+
+        $size = round($result['bytes'] / 1048576, 2);
         $pruned = $this->prune($dir, (int) ($this->option('keep') ?: config('backup.keep_days', 14)));
 
         if (! $this->option('quiet-success')) {
-            $this->info('Backed up to '.basename($final)." ({$size} MB)".($pruned ? ", pruned {$pruned} old dump(s)" : ''));
+            $this->info('Backed up to '.basename($file)." ({$size} MB, {$result['tables']} tables, {$result['rows']} rows)".($pruned ? ", pruned {$pruned} old dump(s)" : ''));
         }
 
-        Log::info('Database backup complete', ['file' => basename($final), 'mb' => $size, 'pruned' => $pruned]);
+        Log::info('Database backup complete', ['file' => basename($file), 'mb' => $size, 'tables' => $result['tables'], 'rows' => $result['rows'], 'pruned' => $pruned]);
 
         return self::SUCCESS;
-    }
-
-    /** gzip when the extension is available; an uncompressed dump is still a backup. */
-    private function compress(string $file): string
-    {
-        if (! function_exists('gzopen')) {
-            return $file;
-        }
-
-        $gz = gzopen($file.'.gz', 'wb9');
-        $in = fopen($file, 'rb');
-
-        while (! feof($in)) {
-            gzwrite($gz, fread($in, 262144));
-        }
-
-        fclose($in);
-        gzclose($gz);
-        unlink($file);
-
-        return $file.'.gz';
     }
 
     private function prune(string $dir, int $keep): int
@@ -115,11 +87,6 @@ class BackupDatabase extends Command
         }
 
         return count($stale);
-    }
-
-    private function mysqldumpBinary(): string
-    {
-        return config('backup.mysqldump_path') ?: 'mysqldump';
     }
 
     /**
