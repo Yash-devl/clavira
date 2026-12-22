@@ -9,6 +9,7 @@ export default function Settings() {
     const [form, setForm] = useState({ rate_22k: '', rate_18k: '', rate_14k: '' });
     const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
     const [rateDate, setRateDate] = useState(today);
+    const [silver, setSilver] = useState('');
     const [msg, setMsg] = useState('');
     const [certs, setCerts] = useState(null);
     const [certForm, setCertForm] = useState({ certificate_no: '', type: 'IGI', item_name: '' });
@@ -31,7 +32,7 @@ export default function Settings() {
     const saveRate = async (e) => {
         e.preventDefault();
         setMsg('');
-        await api.post('/admin/gold-rates', { rate_24k: r24, ...form, rate_date: rateDate });
+        await api.post('/admin/gold-rates', { rate_24k: r24, ...form, rate_date: rateDate, rate_silver: silver || null });
         setMsg('Gold rate published — the site shows it with its date straight away.');
         setR24('');
         loadRates();
@@ -57,7 +58,7 @@ export default function Settings() {
             <Card title="Gold rate (INR per gram)">
                 {rates?.current && (
                     <p className="text-sm text-charcoal/60 mb-4">
-                        Current: 24kt <strong className="text-gold"><Money value={rates.current.rate_24k} /></strong> · 22kt <Money value={rates.current.rate_22k} /> · 18kt <Money value={rates.current.rate_18k} /> · 14kt <Money value={rates.current.rate_14k} />
+                        Current: 24kt <strong className="text-gold"><Money value={rates.current.rate_24k} /></strong> · 22kt <Money value={rates.current.rate_22k} /> · 18kt <Money value={rates.current.rate_18k} /> · 14kt <Money value={rates.current.rate_14k} />{rates.current.rate_silver ? <> · silver <Money value={rates.current.rate_silver} /></> : null}
                         <span className="text-charcoal/60"> — rate for {rateDateLabel(rates.current, true)} ({rates.current.source})</span>
                     </p>
                 )}
@@ -65,12 +66,13 @@ export default function Settings() {
                     Automatic fetching is off until the IBJA subscription is active. Enter the day&rsquo;s IBJA rate per gram
                     here; customers see it with the date below. On weekends and holidays the last rate stays, with its date.
                 </p>
-                <form onSubmit={saveRate} className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                <form onSubmit={saveRate} className="grid grid-cols-2 md:grid-cols-7 gap-3 items-end">
                     <Field label="Rate date"><input required type="date" max={today} value={rateDate} onChange={(e) => setRateDate(e.target.value)} className={inputCls} /></Field>
                     <Field label="24kt (entry)"><input required type="number" step="0.01" value={r24} onChange={(e) => on24(e.target.value)} className={inputCls} /></Field>
                     <Field label="22kt"><input required type="number" step="0.01" value={form.rate_22k} onChange={(e) => setForm((f) => ({ ...f, rate_22k: e.target.value }))} className={inputCls} /></Field>
                     <Field label="18kt"><input required type="number" step="0.01" value={form.rate_18k} onChange={(e) => setForm((f) => ({ ...f, rate_18k: e.target.value }))} className={inputCls} /></Field>
                     <Field label="14kt"><input required type="number" step="0.01" value={form.rate_14k} onChange={(e) => setForm((f) => ({ ...f, rate_14k: e.target.value }))} className={inputCls} /></Field>
+                    <Field label="Silver 999"><input type="number" step="0.01" value={silver} onChange={(e) => setSilver(e.target.value)} className={inputCls} /></Field>
                     <button type="submit" className="btn-gold !py-2.5">Publish</button>
                 </form>
                 {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}

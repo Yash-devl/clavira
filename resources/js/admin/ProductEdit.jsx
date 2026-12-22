@@ -10,14 +10,43 @@ const EMPTY = {
     diamond_type: 'lab_grown', diamond_quality: 'VVS · E–F',
     default_metal: 'yellow', default_purity: 18,
     is_jadau: false, igi_certified: true, bis_hallmarked: true, featured: false, active: true,
+    // Pricing engine fields (website plan, step 2).
+    range: '', product_code: '', gender: '', occasion: '', metal_type: 'gold', net_weight_g: '',
+    diamond_shape: '', diamond_colour: '', diamond_clarity: '', diamond_count: '', diamond_carats: '',
+    diamond_fancy_colour: '', diamond_rate_per_ct: '', other_stone_type: '', other_stone_weight: '',
+    other_stone_value: '', making_pct: '', rhodium_charge: '', certificate_charge: '', other_charge: '',
+    other_charge_note: '', hover_video: null, in_hand_image: null,
 };
+
+// [field, label, type] for the pricing card. Blank = not entered: the engine
+// shows "Price on request" rather than guess a missing weight or rate.
+const PRICING_FIELDS = [
+    ['product_code', 'Product code (e.g. RG-ENG-SOL-18Y-0001)', 'text'],
+    ['net_weight_g', 'Net metal weight (g)', 'number'],
+    ['making_pct', 'Making % (blank = range / 12%)', 'number'],
+    ['occasion', 'Occasion', 'text'],
+    ['diamond_shape', 'Diamond shape', 'text'],
+    ['diamond_colour', 'Diamond colour (e.g. EF)', 'text'],
+    ['diamond_clarity', 'Diamond clarity (e.g. VVS)', 'text'],
+    ['diamond_count', 'Number of diamonds', 'number'],
+    ['diamond_carats', 'Total diamond carats', 'number'],
+    ['diamond_rate_per_ct', 'Diamond rate per carat (INR)', 'number'],
+    ['diamond_fancy_colour', 'Fancy colour (coloured diamonds)', 'text'],
+    ['other_stone_type', 'Other stones: type', 'text'],
+    ['other_stone_weight', 'Other stones: weight (ct)', 'number'],
+    ['other_stone_value', 'Other stones: value (INR)', 'number'],
+    ['rhodium_charge', 'Rhodium (INR)', 'number'],
+    ['certificate_charge', 'Diamond certificate (INR)', 'number'],
+    ['other_charge', 'Others (INR)', 'number'],
+    ['other_charge_note', 'Others: short description', 'text'],
+];
 
 export default function ProductEdit() {
     const { id } = useParams();
     const isNew = id === 'new';
     const navigate = useNavigate();
     const [form, setForm] = useState(EMPTY);
-    const [meta, setMeta] = useState({ categories: [], collections: [] });
+    const [meta, setMeta] = useState({ categories: [], collections: [], ranges: {} });
     const [collectionIds, setCollectionIds] = useState([]);
     const [images, setImages] = useState([]);
     const [variants, setVariants] = useState([]);
@@ -28,7 +57,7 @@ export default function ProductEdit() {
     useEffect(() => {
         if (isNew) {
             api.get('/admin/products', { params: { page: 1 } }).then(({ data }) =>
-                setMeta((m) => ({ ...m, categories: data.categories })));
+                setMeta((m) => ({ ...m, categories: data.categories, ranges: data.ranges ?? {} })));
             return;
         }
         api.get(`/admin/products/${id}`).then(({ data }) => {
@@ -37,13 +66,33 @@ export default function ProductEdit() {
             setImages(p.images);
             setVariants(p.variants);
             setCollectionIds(p.collections.map((c) => c.id));
-            setMeta({ categories: data.categories, collections: data.collections });
+            setMeta({ categories: data.categories, collections: data.collections, ranges: data.ranges ?? {} });
         });
     }, [id, isNew]);
 
     const set = (k) => (e) => {
         const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
         setForm((f) => ({ ...f, [k]: v }));
+    };
+
+    const uploadMedia = async (kind, file) => {
+        if (!file) return;
+        const body = new FormData();
+        body.append('kind', kind);
+        body.append('file', file);
+        setMsg('Uploading…');
+        try {
+            const { data } = await api.post(`/admin/products/${id}/media`, body);
+            setForm((f) => ({ ...f, [kind]: data.product[kind] }));
+            setMsg('Uploaded.');
+        } catch (err) {
+            setMsg(err.response?.data?.message ?? 'Upload failed.');
+        }
+    };
+
+    const clearMedia = async (kind) => {
+        await api.delete(`/admin/products/${id}/media`, { data: { kind } });
+        setForm((f) => ({ ...f, [kind]: null }));
     };
 
     const save = async (e) => {
@@ -117,11 +166,10 @@ export default function ProductEdit() {
                     </Field>
                     <Field label="SKU (blank = auto)"><input value={form.sku ?? ''} onChange={set('sku')} className={inputCls} /></Field>
                     <Field label="Base price (INR)"><input required type="number" min="0" step="1" value={form.base_price} onChange={set('base_price')} className={inputCls} /></Field>
-                    {/* Price-breakup inputs. Gold weight drives the live gold
-                        value on the PDP; leave blank to fall back to the stored
-                        composition. Making charge is used as-is; the stone is
-                        the remainder, so the breakup always sums to the price. */}
-                    <Field label="Gold weight (grams)"><input type="number" min="0" step="0.001" value={form.gross_weight_g ?? ''} onChange={set('gross_weight_g')} className={inputCls} /></Field>
+                    {/* Fixed-price break-up inputs, used while the pricing engine is
+                        off. Shown on the product page only when gold + stone +
+                        making add up to the price; nothing is derived. */}
+                    <Field label="Gross weight (grams)"><input type="number" min="0" step="0.001" value={form.gross_weight_g ?? ''} onChange={set('gross_weight_g')} className={inputCls} /></Field>
                     <Field label="Making charge (INR)"><input type="number" min="0" step="1" value={form.making_charge ?? ''} onChange={set('making_charge')} className={inputCls} /></Field>
                     <Field label="Metal value (INR, optional)"><input type="number" min="0" step="1" value={form.metal_value ?? ''} onChange={set('metal_value')} className={inputCls} /></Field>
                     <Field label="Stone value (INR, optional)"><input type="number" min="0" step="1" value={form.stone_value ?? ''} onChange={set('stone_value')} className={inputCls} /></Field>
@@ -151,6 +199,46 @@ export default function ProductEdit() {
                             <input type="checkbox" checked={!!form[k]} onChange={set(k)} className="accent-[#b08d57] w-4 h-4" />
                             {l}
                         </label>
+                    ))}
+                </div>
+            </Card>
+
+            <Card title="Pricing engine">
+                <div className="grid md:grid-cols-3 gap-4">
+                    <Field label="Range">
+                        <select value={form.range ?? ''} onChange={set('range')} className={inputCls}>
+                            <option value="">None</option>
+                            {Object.entries(meta.ranges).map(([slug, r]) => (
+                                <option key={slug} value={slug}>{r.name}{r.public ? '' : ' (not public yet)'}</option>
+                            ))}
+                        </select>
+                    </Field>
+                    <Field label="Metal">
+                        <select value={form.metal_type ?? 'gold'} onChange={set('metal_type')} className={inputCls}>
+                            <option value="gold">Gold</option>
+                            <option value="silver">Silver</option>
+                        </select>
+                    </Field>
+                    <Field label="Gender">
+                        <select value={form.gender ?? ''} onChange={set('gender')} className={inputCls}>
+                            <option value="">—</option>
+                            {['women', 'men', 'unisex', 'kids'].map((g) => <option key={g} value={g}>{g}</option>)}
+                        </select>
+                    </Field>
+                    {!isNew && [['hover_video', 'Hover video (MP4, up to 15 MB)', 'video/mp4,video/webm'], ['in_hand_image', 'In-hand / neck photo', 'image/*']].map(([kind, label, accept]) => (
+                        <Field key={kind} label={label}>
+                            <div className="flex items-center gap-3 text-xs">
+                                {form[kind] ? <a href={`/${form[kind]}`} target="_blank" rel="noreferrer" className="text-gold-ink underline truncate max-w-[160px]">{form[kind].split('/').pop()}</a> : <span className="text-charcoal/50">None</span>}
+                                <label className="btn-outline !py-1 !px-3 cursor-pointer">Upload<input type="file" accept={accept} className="hidden" onChange={(e) => uploadMedia(kind, e.target.files[0])} /></label>
+                                {form[kind] && <button type="button" className="text-maroon" onClick={() => clearMedia(kind)}>Remove</button>}
+                            </div>
+                        </Field>
+                    ))}
+                    {PRICING_FIELDS.map(([k, label, type]) => (
+                        <Field key={k} label={label}>
+                            <input type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined}
+                                value={form[k] ?? ''} onChange={set(k)} className={inputCls} />
+                        </Field>
                     ))}
                 </div>
             </Card>

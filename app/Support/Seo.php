@@ -48,7 +48,14 @@ class Seo
         'faq' => ['Help & FAQs', 'How Clavira prices jewellery, exchange and sell-back, delivery, returns, certificates and custom designs.'],
         'shop' => ['All Jewellery', 'Every Clavira piece: search and filter by range, metal, stone, purity and budget.'],
         'new-arrivals' => ['New Arrivals', 'The latest Clavira jewellery, from every category.'],
+        'men' => ["Men's Jewellery", "Rings, chains, kadas and brooches for men, across every Clavira range."],
         'bridal' => ['Bridal Jewellery', 'Necklaces, sets and solitaires for the bride.'],
+        'coloured-diamonds' => ['Coloured Diamonds', 'Certified fancy-colour diamond jewellery from Clavira.'],
+        'custom-design' => ['Make a New Design', 'Send us a photo or an idea and Clavira will cost and make it for you.'],
+        'services/makeover' => ['Jewellery Makeover', 'Turn old jewellery into a new design: send photos and we will quote.'],
+        'gold-rate-alert' => ['Gold Rate Alert', 'Get one message when the gold rate reaches your target.'],
+        'offers' => ['Offers', 'Current Clavira and bank offers, with dates and terms.'],
+        'journal' => ['Care, News & Events', 'Jewellery care guides, Clavira news and events.'],
     ];
 
     /** Paths that must never be indexed: private, transactional, or infinite. */

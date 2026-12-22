@@ -87,7 +87,16 @@ export default function ProductPage() {
         [variants, metal, purity, diamond]
     );
 
-    const price = product ? product.base_price + (selected?.price_delta ?? 0) : 0;
+    // With the pricing engine on, the server sends a quote for every
+    // configuration (the same figure the cart will charge). Otherwise the
+    // fixed price: base + variant delta.
+    const quote = data?.pricing
+        ? (selected ? data.pricing.variants?.[selected.id] : null) ?? data.pricing.default
+        : null;
+    const onRequest = !!quote?.on_request;
+    const price = quote
+        ? (quote.subtotal ?? 0)
+        : product ? product.base_price + (selected?.price_delta ?? 0) : 0;
     const isRing = product?.category?.slug === 'rings';
 
     const addToCart = async () => {
@@ -175,6 +184,18 @@ export default function ProductPage() {
                         </div>
                     )}
 
+                    {product.hover_video && (
+                        <video
+                            src={`/${product.hover_video}`}
+                            controls
+                            muted
+                            loop
+                            playsInline
+                            preload="metadata"
+                            className="w-full mt-4 bg-[#16070a]"
+                            aria-label={`${product.name} in motion`}
+                        />
+                    )}
                     {(product.images.length > 1 || model3d) && (
                         <div className="flex items-center gap-3 mt-4 flex-wrap">
                             {product.images.map((img, i) => (
@@ -256,21 +277,33 @@ export default function ProductPage() {
                     )}
                     <p className="text-charcoal/60 mt-3 leading-relaxed">{product.description}</p>
 
-                    <p className="font-display text-3xl text-gold mt-6">{formatPrice(price)}</p>
-                    <p className="text-sm mt-1"><ApproxPrice value={price} /></p>
-                    <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-1">
-                        Inclusive of all certifications · GST additional at checkout
-                    </p>
+                    {onRequest ? (
+                        <>
+                            <p className="font-display text-3xl text-gold mt-6">Price on request</p>
+                            <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-1">
+                                Enquire and we will send today&rsquo;s price
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <p className="font-display text-3xl text-gold mt-6">{formatPrice(price)}</p>
+                            <p className="text-sm mt-1"><ApproxPrice value={price} /></p>
+                            <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-1">
+                                {quote ? 'At today\u2019s gold rate' : 'Inclusive of all certifications'} · GST additional at checkout
+                            </p>
+                        </>
+                    )}
 
-                    <PriceBreakup
+                    {!onRequest && <PriceBreakup
                         price={price}
+                        quote={quote}
                         components={{
                             metal_value: product.metal_value,
                             making_charge: product.making_charge,
                             stone_value: product.stone_value,
                             gross_weight_g: product.gross_weight_g,
                         }}
-                    />
+                    />}
 
                     <CertificateViewer certificate={data.certificate} product={product} />
 
@@ -330,16 +363,18 @@ export default function ProductPage() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-3 mt-10">
-                        <button className="btn-gold flex-1" onClick={addToCart} disabled={adding}>
-                            {adding ? 'Adding…' : 'Add to Cart'}
-                        </button>
+                        {!onRequest && (
+                            <button className="btn-gold flex-1" onClick={addToCart} disabled={adding}>
+                                {adding ? 'Adding…' : 'Add to Cart'}
+                            </button>
+                        )}
                         <Link to="/contact" state={{ product: product.name }} className="btn-outline flex-1">
                             Enquire / Customise
                         </Link>
                     </div>
 
                     <p className="text-[11px] text-charcoal/60 mt-4 leading-relaxed">
-                        ✦ Made to order · Dispatched fully insured · Diamonds can be lab-grown or natural as required
+                        ✦ Made to order · Dispatched fully insured{product.diamond_type === 'lab_grown' ? ' · Lab-grown diamonds, IGI certified' : product.diamond_type === 'natural' ? ' · Natural diamonds' : ''}
                     </p>
 
                     {/* Accordions */}

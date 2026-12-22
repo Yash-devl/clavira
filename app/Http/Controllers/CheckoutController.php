@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Services\OrderMailer;
+use App\Services\PricingService;
 use App\Services\RazorpayGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly RazorpayGateway $gateway,
         private readonly OrderMailer $mailer,
+        private readonly PricingService $pricing,
     ) {}
 
     /** Create the order + gateway order; frontend then opens Razorpay Checkout. */
@@ -43,6 +45,23 @@ class CheckoutController extends Controller
 
         if (! $cart || $cart->items->isEmpty()) {
             return response()->json(['message' => 'Your cart is empty.'], 422);
+        }
+
+        // Recalculate at checkout. If any price moved since the customer last
+        // saw the cart, stop and show them the new price first.
+        if ($this->pricing->enabled()) {
+            $cart->load('items.variant');
+            $changes = $this->pricing->repriceCart($cart);
+            if ($changes) {
+                $onRequest = collect($changes)->contains(fn ($c) => $c['new'] === null);
+
+                return response()->json([
+                    'message' => $onRequest
+                        ? 'A piece in your cart is now priced on request. Please remove it or enquire for a quote.'
+                        : 'The gold rate has moved, so your cart prices have been updated. Please review the new total.',
+                    'prices_changed' => true,
+                ], 409);
+            }
         }
 
         $country = strtoupper($data['country'] ?? \App\Support\Countries::default());
@@ -81,6 +100,8 @@ class CheckoutController extends Controller
                 'shipping_address' => $address,
                 'notes' => $data['notes'] ?? null,
                 'payment_method' => $this->gateway->enabled() ? 'razorpay' : 'stub',
+                // Payment starts now: the price is held for this long.
+                'price_locked_until' => now()->addMinutes((int) config('clavira.pricing.lock_minutes', 15)),
             ]);
 
             foreach ($cart->items as $item) {
@@ -108,6 +129,10 @@ class CheckoutController extends Controller
             'gateway_order_id' => $payment->gateway_order_id,
             'razorpay_key' => $this->gateway->enabled() ? $this->gateway->keyId() : null,
             'demo_mode' => ! $this->gateway->enabled(),
+            'price_locked_until' => $order->price_locked_until?->toIso8601String(),
+            // Razorpay Checkout closes itself after this many seconds, so a
+            // payment can't be made against a price older than the hold.
+            'payment_timeout' => (int) config('clavira.pricing.lock_minutes', 15) * 60,
         ]);
     }
 

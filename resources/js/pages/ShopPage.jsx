@@ -183,7 +183,7 @@ export default function ShopPage({ preset = 'all' }) {
                                         ? 'No pieces match. Try fewer filters, or another word.'
                                         : (conf.empty ?? 'Pieces for this page are on their way.')}
                                 </p>
-                                <Link to="/consultation" className="btn-outline mt-8 inline-block">Ask for a design</Link>
+                                <Link to="/custom-design" className="btn-outline mt-8 inline-block">Make a new design</Link>
                             </div>
                         )}
                         {preset === 'search' && !products && (
@@ -206,8 +206,8 @@ export default function ShopPage({ preset = 'all' }) {
                         {preset === 'search' && products && (
                             <p className="text-center text-sm text-charcoal/60 mt-12">
                                 Can&rsquo;t find the design you have in mind?{' '}
-                                <Link to="/consultation" className="text-gold-ink underline underline-offset-2">Book a consultation</Link>{' '}
-                                and we will design and price it for you.
+                                <Link to="/custom-design" className="text-gold-ink underline underline-offset-2">Make a new design</Link>{' '}
+                                and we will price it for you.
                             </p>
                         )}
                     </>

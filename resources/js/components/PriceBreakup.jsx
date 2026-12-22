@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { formatPrice } from '../format';
+import { formatPrice, rateDateLabel } from '../format';
 
 const GST_RATE = window.__CLAVIRA?.gst_rate ?? 0.03; // from config(clavira.gst_rate), single source of truth
 
@@ -21,7 +21,7 @@ const GST_RATE = window.__CLAVIRA?.gst_rate ?? 0.03; // from config(clavira.gst_
  * delta in play). Otherwise the panel shows item value + GST + total, plus the
  * entered gross weight as a plain detail.
  */
-export default function PriceBreakup({ price, components = {} }) {
+export default function PriceBreakup({ price, components = {}, quote = null }) {
     const [open, setOpen] = useState(false);
     const gst = Math.round(price * GST_RATE);
     const total = price + gst;
@@ -35,11 +35,18 @@ export default function PriceBreakup({ price, components = {} }) {
     ].filter(([, v]) => typeof v === 'number' && v > 0);
 
     const sum = entered.reduce((a, [, v]) => a + v, 0);
-    const rows = entered.length > 0 && Math.abs(sum - price) <= 1
+    let rows = entered.length > 0 && Math.abs(sum - price) <= 1
         ? entered.map(([label, v]) => [label, Math.round(v)])
         : null;
 
-    const weight = gross_weight_g > 0 ? gross_weight_g : null;
+    let weight = gross_weight_g > 0 ? gross_weight_g : null;
+
+    // Pricing engine: every line it calculated, each from an entered figure
+    // and the day's rate. These add up to the price by construction.
+    if (quote && !quote.on_request) {
+        rows = quote.lines.map((l) => [l.label, l.amount, l.note]);
+        weight = null;
+    }
 
     return (
         <div className="mt-4 border border-gold/25">
@@ -75,8 +82,8 @@ export default function PriceBreakup({ price, components = {} }) {
                                             <span className="shrink-0">{weight} g</span>
                                         </div>
                                     )}
-                                    {rows && rows.map(([label, value]) => (
-                                        <Row key={label} label={label} value={value} muted />
+                                    {rows && rows.map(([label, value, note]) => (
+                                        <Row key={label} label={label} value={value} note={note} muted />
                                     ))}
                                 </div>
                             )}
@@ -87,7 +94,9 @@ export default function PriceBreakup({ price, components = {} }) {
                                 <span className="font-display text-xl text-gold">{formatPrice(total)}</span>
                             </div>
                             <p className="text-[11px] text-charcoal/60 mt-3 leading-relaxed">
-                                {rows
+                                {quote
+                                    ? `Gold valued at the rate for ${rateDateLabel({ rate_date: quote.rate_date }, true) ?? 'today'}. The price is recalculated at checkout and held for 15 minutes once payment starts.`
+                                    : rows
                                     ? 'Final invoice confirmed at order.'
                                     : 'Making charges are included in the item value. Final invoice confirmed at order.'}
                             </p>

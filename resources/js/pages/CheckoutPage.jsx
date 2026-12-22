@@ -72,6 +72,8 @@ export default function CheckoutPage() {
                 order_id: data.gateway_order_id,
                 prefill: { name: form.name, email: form.email, contact: `${phoneCode}${form.phone}` },
                 theme: { color: '#b08d57' },
+                // The price is held for this long once payment starts.
+                ...(data.payment_timeout ? { timeout: data.payment_timeout } : {}),
                 handler: async (response) => {
                     const { data: confirmed } = await api.post('/checkout/confirm', {
                         gateway_order_id: response.razorpay_order_id,
@@ -85,6 +87,8 @@ export default function CheckoutPage() {
             rzp.on('payment.failed', () => setError('Payment failed. You have not been charged — please try again.'));
             rzp.open();
         } catch (err) {
+            // 409: prices were recalculated. Reload the cart so the new figures show.
+            if (err.response?.status === 409) await refresh();
             setError(err.response?.data?.message ?? 'Something went wrong. Please try again.');
         } finally {
             setPlacing(false);
@@ -191,6 +195,14 @@ export default function CheckoutPage() {
                                     <div className="flex-1">
                                         <p className="font-display">{item.name}</p>
                                         <p className="text-charcoal/60 text-xs">Qty {item.qty}</p>
+                                        {item.price_changed && (
+                                    <p className="text-[11px] text-maroon mt-1">
+                                        {item.on_request
+                                            ? 'Now priced on request. Please remove it or enquire.'
+                                            : `Price updated with today\u2019s gold rate (was ${formatPrice(item.price_changed.old)})`}
+                                    </p>
+                                )}
+
                                     </div>
                                     <p className="text-gold">{formatPrice(item.line_total)}</p>
                                 </div>

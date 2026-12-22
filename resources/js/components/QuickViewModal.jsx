@@ -154,7 +154,10 @@ export default function QuickViewModal({ slug, onClose }) {
         setDiamond(next.diamond_type);
     };
 
-    const price = product ? product.base_price + (selected?.price_delta ?? 0) : 0;
+    // Same rule as the product page: the engine's quote when it is on.
+    const quote = data?.pricing ? (selected ? data.pricing.variants?.[selected.id] : null) ?? data.pricing.default : null;
+    const onRequest = !!quote?.on_request;
+    const price = quote ? (quote.subtotal ?? 0) : product ? product.base_price + (selected?.price_delta ?? 0) : 0;
     const isRing = product?.category?.slug === 'rings';
 
     const addToCart = async () => {
@@ -268,7 +271,7 @@ export default function QuickViewModal({ slug, onClose }) {
                                         </div>
 
                                         <p className="font-display italic text-2xl text-gold-ink mt-3">
-                                            {formatPrice(price)}
+                                            {onRequest ? 'Price on request' : formatPrice(price)}
                                         </p>
                                         <p className="text-[10px] uppercase tracking-[0.14em] text-charcoal/60 mt-1">
                                             GST additional at checkout
@@ -325,14 +328,20 @@ export default function QuickViewModal({ slug, onClose }) {
                                             )}
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            className="btn-gold w-full mt-7"
-                                            onClick={addToCart}
-                                            disabled={adding}
-                                        >
-                                            {adding ? 'Adding…' : 'Add to Cart'}
-                                        </button>
+                                        {onRequest ? (
+                                            <Link to="/contact" state={{ product: product.name }} onClick={close} className="btn-gold w-full mt-7 block text-center">
+                                                Enquire for price
+                                            </Link>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="btn-gold w-full mt-7"
+                                                onClick={addToCart}
+                                                disabled={adding}
+                                            >
+                                                {adding ? 'Adding…' : 'Add to Cart'}
+                                            </button>
+                                        )}
 
                                         <Link
                                             to={`/product/${product.slug}`}

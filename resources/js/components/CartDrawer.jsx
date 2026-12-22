@@ -63,6 +63,13 @@ export default function CartDrawer() {
                                             </div>
                                             <p className="text-sm text-gold-ink font-medium">{formatPrice(item.line_total)}</p>
                                         </div>
+                                        {item.price_changed && (
+                                            <p className="text-[11px] text-maroon mt-1">
+                                                {item.on_request
+                                                    ? 'Now priced on request. Please remove it or enquire.'
+                                                    : `Price updated with today\u2019s gold rate (was ${formatPrice(item.price_changed.old)})`}
+                                            </p>
+                                        )}
                                         <button className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 hover:text-maroon mt-1" onClick={() => remove(item.id)}>
                                             Remove
                                         </button>

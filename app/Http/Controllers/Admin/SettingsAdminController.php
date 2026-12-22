@@ -28,11 +28,16 @@ class SettingsAdminController extends Controller
             // The day the rate is for (e.g. IBJA's publication date), shown to
             // customers beside it. Defaults to today.
             'rate_date' => 'nullable|date|before_or_equal:today',
+            // Fine silver (999) per gram, for silver pieces.
+            'rate_silver' => 'nullable|numeric|min:1',
         ]);
 
         $data['rate_date'] = $data['rate_date'] ?? now()->toDateString();
 
         $rate = GoldRate::create($data + ['source' => 'manual', 'effective_at' => now()]);
+
+        // Gold-rate alerts that this rate meets go out now (one message each).
+        app(\App\Services\RateAlertService::class)->run($rate);
 
         return response()->json(['rate' => $rate], 201);
     }
