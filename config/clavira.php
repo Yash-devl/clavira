@@ -14,16 +14,24 @@ return [
     // Automated gold-rate ingestion (clavira:gold-rate-fetch + the storefront's
     // lazy freshness check in GoldRateService::ensureFresh).
     'gold_rate' => [
-        // Where to read today's quote from. The default is goldprice.org's
-        // keyless JSON feed (INR per troy ounce — the service converts to per
-        // gram; `per_10g` does not apply to that shape). Swap in an IBJA feed
-        // here if the client obtains one; IBJA publishes per 10 grams, so set
-        // `per_10g` accordingly. Blank disables fetching (manual publish only).
-        'source_url' => env('GOLD_RATE_SOURCE_URL', 'https://data-asg.goldprice.org/dbXRates/INR'),
+        // OFF until the IBJA subscription is active (website plan, Dec 2026).
+        // The old source, goldprice.org's international spot price, ran about
+        // 13% below the Indian benchmark (IBJA), so it is no longer fetched.
+        // While this is off, the storefront shows the rate staff enter in
+        // Admin → Settings, with its date. To switch the IBJA feed on, set
+        // GOLD_RATE_SOURCE_URL to the subscription's URL and
+        // GOLD_RATE_AUTO_FETCH=true in the server .env.
+        'auto_fetch' => (bool) env('GOLD_RATE_AUTO_FETCH', false),
+
+        // Where to read the day's quote from. GoldRateService understands an
+        // IBJA-style feed that lists each purity (999 / 916 / 750 / 585), a JSON
+        // feed with a 24kt key, goldprice.org's per-ounce shape and an HTML
+        // page. Blank means nothing is fetched even if auto_fetch is on.
+        'source_url' => env('GOLD_RATE_SOURCE_URL', ''),
 
         // Label written to gold_rates.source so a fetched row is distinguishable
-        // from an admin-published one.
-        'source' => env('GOLD_RATE_SOURCE', 'goldprice'),
+        // from a staff-entered one ("manual").
+        'source' => env('GOLD_RATE_SOURCE', 'ibja'),
 
         // Most Indian feeds quote per 10 grams; we store per gram.
         'per_10g' => (bool) env('GOLD_RATE_PER_10G', true),

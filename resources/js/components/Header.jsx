@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../api';
-import { formatPrice } from '../format';
+import { formatPrice, rateDateLabel } from '../format';
 import { useCart } from '../store';
 import { useAccount } from '../account';
 import { useCurrency } from '../currency';
@@ -149,9 +149,10 @@ export default function Header() {
     };
 
     const tickerItems = [
-        rate && `Today's Gold Rate — 24kt ${formatPrice(rate.rate_24k)}/g · 22kt ${formatPrice(rate.rate_22k)}/g · 18kt ${formatPrice(rate.rate_18k)}/g`,
+        rate && `Gold Rate${rateDateLabel(rate) ? ` (${rateDateLabel(rate)})` : ''} — 24kt ${formatPrice(rate.rate_24k)}/g · 22kt ${formatPrice(rate.rate_22k)}/g · 18kt ${formatPrice(rate.rate_18k)}/g`,
         'BIS Hallmarked · IGI Certified',
-        'Zero deductions on gold exchange · 98% gold value return',
+        'No making-charge deduction on gold exchange',
+        'Up to 98% of gold value on sell-back',
         '70% diamond value return · Lifetime exchange promise',
         'Insured worldwide shipping to 50+ countries',
     ].filter(Boolean);

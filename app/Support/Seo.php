@@ -38,7 +38,7 @@ class Seo
         'occasions' => ['Shop by Occasion', 'Jewellery for every moment: wedding, birthday, anniversary, party, a thank-you, or just because.'],
         'nri' => ['For Indians Abroad', 'Insured worldwide delivery to 50+ countries, BIS-hallmarked gold and IGI-certified diamonds, bought from anywhere.'],
         'verify' => ['Verify Your Certificate', 'Confirm the authenticity of any Clavira certificate — BIS hallmark and IGI diamond grading.'],
-        'gold-rate' => ["Today's Gold Rate", 'Live 24kt, 22kt, 18kt and 14kt gold rates, and what your exchange is worth at 98% of gold value.'],
+        'gold-rate' => ["Today's Gold Rate", 'Live 24kt, 22kt, 18kt and 14kt gold rates, and what your Clavira gold is worth on sell-back, at up to 98% of gold value.'],
         'contact' => ['Contact Clavira', 'Speak to a Clavira jewellery advisor about sizing, certification, custom commissions or an existing order.'],
         'consultation' => ['Book a Consultation', 'A private appointment with a Clavira advisor — bridal, solitaire or a bespoke commission.'],
         'services/repair' => ['Jewellery Repair & Restoration', 'Resizing, re-polishing, rhodium plating, stone tightening and restoration by the atelier that made it.'],
@@ -332,7 +332,7 @@ class Seo
     {
         return [
             'title' => 'Clavira — Fine Jewellery | BIS Hallmarked · IGI Certified',
-            'description' => 'Clavira fine jewellery — lab-grown IGI-certified diamonds and Jadau Kundan heritage in BIS-hallmarked gold. Zero deductions on gold exchange, 98% gold value return.',
+            'description' => 'Clavira fine jewellery — lab-grown IGI-certified diamonds and Jadau Kundan heritage in BIS-hallmarked gold. No making-charge deduction on gold exchange, and up to 98% of gold value on sell-back.',
             'canonical' => static::base().($path === '' ? '/' : '/'.$path),
             'image' => static::base().'/images/brand/og-default.jpg',
             'type' => 'website',

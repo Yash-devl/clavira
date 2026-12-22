@@ -39,19 +39,11 @@ Artisan::command('inspire', function () {
 
 // Publish the day's gold rate before the storefront's first Indian visitors.
 //
-// WARNING: this job alone will NOT unstick the live rate. Live has served
-// rate_24k 7450 dated 2026-07-15 (CatalogSeeder's fallback, source "manual")
-// ever since launch, and /api/gold-rate/history is an empty series. The lazy
-// ensureFresh() path calls publish() WITHOUT force, and publish() rejects any
-// move beyond clavira.gold_rate.max_move (0.20). The real rate is ~12,400, a
-// ~66% move against 7450, so every fetch is rejected by the sanity guard and
-// logged. The guard measures against the stale value, so it locks harder the
-// longer it sits. That figure is customer-facing: it drives the homepage
-// ticker and the per-gram rate in every product price breakup.
-//
-// Unsticking it needs a ONE-OFF forced publish (or a temporarily raised
-// GOLD_RATE_MAX_MOVE) against the live database. After that this job keeps it
-// fresh, because day-to-day moves sit well inside 20%.
+// Since Dec 2026 this is a no-op until the IBJA subscription is active: the old
+// goldprice.org source ran ~13% below the Indian benchmark, so automatic fetch
+// is off (config clavira.gold_rate.auto_fetch) and staff enter the rate in
+// Admin → Settings. Set GOLD_RATE_SOURCE_URL + GOLD_RATE_AUTO_FETCH=true on the
+// server to switch the feed on; this job then publishes daily.
 Schedule::call(fn () => Artisan::call('clavira:gold-rate-fetch') === 0)
     ->name('clavira:gold-rate-fetch')
     ->dailyAt('09:15')

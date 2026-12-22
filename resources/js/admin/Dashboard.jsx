@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
-import { formatPrice } from '../format';
+import { formatPrice, rateDateLabel } from '../format';
 import { Card, Money, Stat, StatusBadge } from './ui';
 
 export default function Dashboard() {
@@ -25,7 +25,7 @@ export default function Dashboard() {
             </div>
 
             {stats.gold_rate && (
-                <Card title="Today's gold rate (per gram)">
+                <Card title={`Gold rate per gram — for ${rateDateLabel(stats.gold_rate, true) ?? 'unknown date'}`}>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                         {[['24kt', stats.gold_rate.rate_24k], ['22kt', stats.gold_rate.rate_22k], ['18kt', stats.gold_rate.rate_18k], ['14kt', stats.gold_rate.rate_14k]].map(([k, v]) => (
                             <div key={k}>

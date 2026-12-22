@@ -3,7 +3,7 @@ import api from '../api';
 import Reveal from '../components/Reveal';
 import GoldRateChart from '../components/GoldRateChart';
 import ExchangeCalculator from '../components/ExchangeCalculator';
-import { formatPrice } from '../format';
+import { formatPrice, rateDateLabel } from '../format';
 
 const KARATS = [
     ['rate_24k', '24kt', '999 fine'],
@@ -32,24 +32,21 @@ export default function GoldRatePage() {
         return all.slice(Math.max(0, all.length - days));
     }, [data, days]);
 
-    const updated = rate?.effective_at
-        ? new Date(rate.effective_at).toLocaleString('en-IN', {
-            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-        })
-        : null;
+    const rateDay = rateDateLabel(rate, true);
+    const source = rate?.source === 'ibja' ? 'IBJA' : rate?.source === 'manual' ? 'Entered by Clavira' : null;
 
     return (
         <main>
             <section className="bg-charcoal text-white text-center py-20 px-4">
                 <p className="eyebrow text-gold-light mb-4">Transparency</p>
-                <h1 className="font-display text-4xl md:text-5xl">Today&rsquo;s Gold Rate</h1>
+                <h1 className="font-display text-4xl md:text-5xl">Gold Rate</h1>
                 <p className="text-white/60 mt-4 max-w-xl mx-auto leading-relaxed">
                     Every Clavira valuation — purchase, exchange or buy-back — references the
                     published rate of the day. Here it is, in full.
                 </p>
-                {updated && (
+                {rateDay && (
                     <p className="text-[11px] uppercase tracking-[0.2em] text-white/55 mt-6">
-                        Last updated {updated} IST
+                        Rate for {rateDay}{source ? ` · ${source}` : ''}
                     </p>
                 )}
             </section>

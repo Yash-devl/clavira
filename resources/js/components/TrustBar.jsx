@@ -5,7 +5,7 @@ const ITEMS = [
     ['M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 21.5 7.1 24.2l.9-5.5-4-3.9L9.5 8z', 'IGI Certified', 'Every diamond graded'],
     ['M4 8h16l-1.5 11.5A2 2 0 0116.5 21h-9A2 2 0 015.5 19.5L4 8zm4 0V6a4 4 0 018 0v2', 'Insured Shipping', 'Worldwide, fully covered'],
     ['M3 12a9 9 0 1018 0 9 9 0 00-18 0zm5 0l2.5 2.5L16 9', '15-Day Returns', 'Easy & hassle-free'],
-    ['M12 2v20M5 7l7-4 7 4M5 7v10l7 4 7-4V7', 'Lifetime Exchange', '98% gold value back'],
+    ['M12 2v20M5 7l7-4 7 4M5 7v10l7 4 7-4V7', 'Lifetime Exchange', 'Up to 98% on sell-back'],
 ];
 
 export default function TrustBar() {
