@@ -73,9 +73,19 @@ class HealthController extends Controller
         $newest = end($files);
         $ageHours = (int) round((time() - filemtime($newest)) / 3600);
 
+        // Date, size and counts of the newest dump, so a backup can be
+        // confirmed from outside without access to the server. Never contents.
+        $manifest = json_decode((string) @file_get_contents(storage_path('backups/latest.json')), true) ?: [];
+        $complete = ($manifest['file'] ?? null) === basename($newest);
+
         return [
             'status' => $ageHours > config('backup.stale_after_hours', 36) ? 'warn' : 'ok',
             'detail' => $ageHours.'h old',
+            'taken_at' => date('c', filemtime($newest)),
+            'size_kb' => (int) round(filesize($newest) / 1024),
+            'tables' => $complete ? ($manifest['tables'] ?? null) : null,
+            'rows' => $complete ? ($manifest['rows'] ?? null) : null,
+            'complete' => $complete,
         ];
     }
 }
