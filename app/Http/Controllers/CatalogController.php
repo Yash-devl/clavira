@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    private ?GoldRate $rate = null;
+
     public function __construct(private readonly GoldRateService $goldRates) {}
 
     public function home(): JsonResponse
@@ -39,6 +41,16 @@ class CatalogController extends Controller
                     'product_slug' => $r->product?->slug,
                 ]),
             'gold_rate' => GoldRate::latest_rate(),
+            // Front page (website plan task 21): the ranges, new arrivals, and
+            // a video section that only appears once a video is supplied.
+            'ranges' => collect(app(\App\Services\ProductFinder::class)->publicRanges())->where('count', '>', 0)->values(),
+            'new_arrivals' => Product::with(['images', 'category'])->where('active', true)
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(8)->get()
+                ->map(fn ($p) => $this->card($p)),
+            'home_video' => is_file(public_path('images/videos/home.mp4')) ? [
+                'src' => 'images/videos/home.mp4',
+                'poster' => is_file(public_path('images/videos/home.jpg')) ? 'images/videos/home.jpg' : null,
+            ] : null,
             'contact' => [
                 'whatsapp' => config('clavira.whatsapp'),
                 'phone' => config('clavira.phone'),
@@ -111,6 +123,25 @@ class CatalogController extends Controller
 
         $approved = \App\Models\Review::where('product_id', $product->id)->where('status', 'approved');
 
+        // Lab-grown and natural are separate products (website plan task 12):
+        // a lab-grown piece no longer offers a "natural" switch, and the
+        // other way round. Older variant rows of the other kind stay in the
+        // database but are not offered.
+        if (in_array($product->diamond_type, ['lab_grown', 'natural'], true)) {
+            $product->setRelation('variants', $product->variants
+                ->filter(fn ($v) => $v->diamond_type === $product->diamond_type)->values());
+        }
+
+        // In-hand or neck view (website plan task 20) joins the gallery last.
+        if ($product->in_hand_image) {
+            $product->setRelation('images', $product->images->push(new \App\Models\ProductImage([
+                'path' => $product->in_hand_image,
+                'alt' => $product->name.' worn',
+                'is_primary' => false,
+                'sort_order' => 999,
+            ])));
+        }
+
         // A range name that is not cleared for use (trademark pending) never
         // reaches the storefront.
         if ($product->range && ! (config("clavira.ranges.{$product->range}.public") ?? false)) {
@@ -169,13 +200,39 @@ class CatalogController extends Controller
             return response()->json(['products' => []]);
         }
 
-        $products = Product::with('images')
-            ->where('active', true)
-            ->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
-            ->limit(12)->get()
+        // Code, range, metal, stone, purity and category words all filter
+        // (website plan task 13), not just name and description.
+        $products = app(\App\Services\ProductFinder::class)->query($request)
+            ->limit(48)->get()
             ->map(fn ($p) => $this->card($p));
 
         return response()->json(['products' => $products]);
+    }
+
+    /**
+     * Every listing page that isn't a category: All Jewellery, New Arrivals,
+     * Men's, a range, coloured diamonds, a filtered search. Filters are
+     * documented on ProductFinder.
+     */
+    public function shop(Request $request): JsonResponse
+    {
+        $finder = app(\App\Services\ProductFinder::class);
+        $range = $request->query('range');
+
+        if ($range && ! $finder->rangeIsPublic($range)) {
+            abort(404);
+        }
+
+        return response()->json([
+            'products' => $finder->query($request)->paginate(24)->through(fn ($p) => $this->card($p)),
+            'range' => $range ? [
+                'slug' => $range,
+                'name' => config("clavira.ranges.{$range}.name"),
+                'holds' => config("clavira.ranges.{$range}.holds"),
+            ] : null,
+            'ranges' => $finder->publicRanges(),
+            'new_days' => \App\Services\ProductFinder::NEW_DAYS,
+        ]);
     }
 
     public function goldRate(): JsonResponse
@@ -314,11 +371,20 @@ class CatalogController extends Controller
     {
         $primary = $p->primaryImage();
 
+        // With the pricing engine on, cards show the same price the product
+        // page and cart will (or "Price on request").
+        $pricing = app(\App\Services\PricingService::class);
+        $quote = $pricing->enabled() ? $pricing->quote($p, null, 'IN', $this->rate ??= GoldRate::latest_rate()) : null;
+
         return [
             'id' => $p->id,
             'name' => $p->name,
             'slug' => $p->slug,
-            'price' => $p->base_price,
+            'price' => $quote ? $quote['subtotal'] : $p->base_price,
+            'on_request' => $quote ? $quote['on_request'] : false,
+            // Hover video and in-hand view (website plan task 20).
+            'hover_video' => $p->hover_video,
+            'in_hand_image' => $p->in_hand_image,
             'currency' => $p->currency,
             'image' => $p->displayImage(),
             // false: no clean cut-out, so the card mounts the original photo on the stage

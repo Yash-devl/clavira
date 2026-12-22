@@ -69,3 +69,10 @@ Schedule::call(fn () => Artisan::call('clavira:fx-fetch') === 0)
     ->name('clavira:fx-fetch')
     ->dailyAt('05:45')
     ->withoutOverlapping();
+
+// Gold-rate alerts (website plan task 19). They also go out the moment a rate
+// is published; this daily pass catches anything a failed mail left behind.
+Schedule::call(fn () => app(\App\Services\RateAlertService::class)->run() >= 0)
+    ->name('clavira:rate-alerts')
+    ->dailyAt('10:00')
+    ->withoutOverlapping();

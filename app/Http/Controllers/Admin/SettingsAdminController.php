@@ -36,6 +36,9 @@ class SettingsAdminController extends Controller
 
         $rate = GoldRate::create($data + ['source' => 'manual', 'effective_at' => now()]);
 
+        // Gold-rate alerts that this rate meets go out now (one message each).
+        app(\App\Services\RateAlertService::class)->run($rate);
+
         return response()->json(['rate' => $rate], 201);
     }
 

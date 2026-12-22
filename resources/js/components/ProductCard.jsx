@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatPrice, diamondLabel } from '../format';
 import WishlistButton from './WishlistButton';
@@ -6,9 +6,24 @@ import QuickViewModal from './QuickViewModal';
 
 export default function ProductCard({ product }) {
     const [quickView, setQuickView] = useState(false);
+    const [playing, setPlaying] = useState(false);
+    const video = useRef(null);
+
+    // Hover video (website plan task 20): the photo turns into a short
+    // movement clip on hover; phones get a small play button instead.
+    const play = (on) => {
+        const v = video.current;
+        if (!v) return;
+        if (on) { v.play().catch(() => {}); } else { v.pause(); }
+        setPlaying(on);
+    };
 
     return (
-        <div className="pc group relative h-full flex flex-col bg-white border border-gold/15 hover:border-gold/45 card-lift pc-tile">
+        <div
+            className="pc group relative h-full flex flex-col bg-white border border-gold/15 hover:border-gold/45 card-lift pc-tile"
+            onMouseEnter={product.hover_video ? () => play(true) : undefined}
+            onMouseLeave={product.hover_video ? () => play(false) : undefined}
+        >
             {/* The tile link wraps image + name + price. Every button on the card
                 is a SIBLING of it — a <button> inside an <a> is invalid, and the
                 anchor would swallow the button's accessible name. */}
@@ -23,6 +38,18 @@ export default function ProductCard({ product }) {
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover"
+                        />
+                    )}
+                    {product.hover_video && (
+                        <video
+                            ref={video}
+                            src={`/${product.hover_video}`}
+                            muted
+                            loop
+                            playsInline
+                            preload="none"
+                            aria-hidden="true"
+                            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`}
                         />
                     )}
                     {product.is_jadau && (
@@ -47,10 +74,23 @@ export default function ProductCard({ product }) {
                         {product.name}
                     </h3>
                     <p className="font-display italic text-[15px] xl:text-[17px] text-gold-ink mt-1">
-                        {formatPrice(product.price)}
+                        {product.on_request ? 'Price on request' : formatPrice(product.price)}
                     </p>
                 </div>
             </Link>
+
+            {product.hover_video && (
+                <button
+                    type="button"
+                    onClick={() => play(!playing)}
+                    aria-label={playing ? `Pause video of ${product.name}` : `Play video of ${product.name}`}
+                    className="md:hidden absolute z-20 right-3 bottom-[42%] w-8 h-8 rounded-full bg-white/90 text-charcoal flex items-center justify-center shadow-sm"
+                >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        {playing ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4l13 8-13 8z" />}
+                    </svg>
+                </button>
+            )}
 
             {/* Action rail — reveal choreography lives in app.css (.pc-rail) */}
             <div className="pc-rail absolute top-3 right-3 z-20 flex flex-col gap-2">

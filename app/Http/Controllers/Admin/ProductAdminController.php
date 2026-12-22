@@ -104,6 +104,36 @@ class ProductAdminController extends Controller
         return response()->json(['image' => $image], 201);
     }
 
+    /**
+     * Hover video (short MP4) or in-hand / neck photo (website plan task 20).
+     * Kept under public/images so the live web root serves them directly.
+     */
+    public function uploadMedia(Request $request, Product $product): JsonResponse
+    {
+        $data = $request->validate(['kind' => 'required|in:hover_video,in_hand_image']);
+        $video = $data['kind'] === 'hover_video';
+        $request->validate(['file' => $video
+            ? 'required|file|mimetypes:video/mp4,video/webm|max:15360'
+            : 'required|image|mimes:jpg,jpeg,png,webp|max:4096']);
+
+        $file = $request->file('file');
+        $dir = $video ? 'images/videos/products' : 'images/catalog/uploads';
+        $name = ($video ? 'v' : 'h').now()->format('YmdHis').'-'.Str::random(6).'.'.$file->extension();
+        $file->move(public_path($dir), $name);
+
+        $product->update([$data['kind'] => $dir.'/'.$name]);
+
+        return response()->json(['product' => $product->fresh()], 201);
+    }
+
+    public function clearMedia(Request $request, Product $product): JsonResponse
+    {
+        $data = $request->validate(['kind' => 'required|in:hover_video,in_hand_image']);
+        $product->update([$data['kind'] => null]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function deleteImage(Product $product, ProductImage $image): JsonResponse
     {
         abort_unless($image->product_id === $product->id, 404);
@@ -189,7 +219,8 @@ class ProductAdminController extends Controller
     {
         $purities = $product->is_jadau ? [18, 22] : [14, 18, 22];
         $purityDelta = [14 => -0.12, 18 => 0.0, 22 => 0.15];
-        $diamondTypes = $product->diamond_type === 'lab_grown' ? ['lab_grown', 'natural'] : [$product->diamond_type];
+        // Lab-grown and natural are separate products (website plan task 12).
+        $diamondTypes = [$product->diamond_type];
 
         foreach (['yellow', 'white', 'rose'] as $metal) {
             if ($product->is_jadau && $metal !== 'yellow') {

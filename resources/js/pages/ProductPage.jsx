@@ -184,6 +184,18 @@ export default function ProductPage() {
                         </div>
                     )}
 
+                    {product.hover_video && (
+                        <video
+                            src={`/${product.hover_video}`}
+                            controls
+                            muted
+                            loop
+                            playsInline
+                            preload="metadata"
+                            className="w-full mt-4 bg-[#16070a]"
+                            aria-label={`${product.name} in motion`}
+                        />
+                    )}
                     {(product.images.length > 1 || model3d) && (
                         <div className="flex items-center gap-3 mt-4 flex-wrap">
                             {product.images.map((img, i) => (
@@ -362,7 +374,7 @@ export default function ProductPage() {
                     </div>
 
                     <p className="text-[11px] text-charcoal/60 mt-4 leading-relaxed">
-                        ✦ Made to order · Dispatched fully insured · Diamonds can be lab-grown or natural as required
+                        ✦ Made to order · Dispatched fully insured{product.diamond_type === 'lab_grown' ? ' · Lab-grown diamonds, IGI certified' : product.diamond_type === 'natural' ? ' · Natural diamonds' : ''}
                     </p>
 
                     {/* Accordions */}

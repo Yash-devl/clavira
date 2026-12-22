@@ -15,7 +15,7 @@ const EMPTY = {
     diamond_shape: '', diamond_colour: '', diamond_clarity: '', diamond_count: '', diamond_carats: '',
     diamond_fancy_colour: '', diamond_rate_per_ct: '', other_stone_type: '', other_stone_weight: '',
     other_stone_value: '', making_pct: '', rhodium_charge: '', certificate_charge: '', other_charge: '',
-    other_charge_note: '',
+    other_charge_note: '', hover_video: null, in_hand_image: null,
 };
 
 // [field, label, type] for the pricing card. Blank = not entered: the engine
@@ -73,6 +73,26 @@ export default function ProductEdit() {
     const set = (k) => (e) => {
         const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
         setForm((f) => ({ ...f, [k]: v }));
+    };
+
+    const uploadMedia = async (kind, file) => {
+        if (!file) return;
+        const body = new FormData();
+        body.append('kind', kind);
+        body.append('file', file);
+        setMsg('Uploading…');
+        try {
+            const { data } = await api.post(`/admin/products/${id}/media`, body);
+            setForm((f) => ({ ...f, [kind]: data.product[kind] }));
+            setMsg('Uploaded.');
+        } catch (err) {
+            setMsg(err.response?.data?.message ?? 'Upload failed.');
+        }
+    };
+
+    const clearMedia = async (kind) => {
+        await api.delete(`/admin/products/${id}/media`, { data: { kind } });
+        setForm((f) => ({ ...f, [kind]: null }));
     };
 
     const save = async (e) => {
@@ -205,6 +225,15 @@ export default function ProductEdit() {
                             {['women', 'men', 'unisex', 'kids'].map((g) => <option key={g} value={g}>{g}</option>)}
                         </select>
                     </Field>
+                    {!isNew && [['hover_video', 'Hover video (MP4, up to 15 MB)', 'video/mp4,video/webm'], ['in_hand_image', 'In-hand / neck photo', 'image/*']].map(([kind, label, accept]) => (
+                        <Field key={kind} label={label}>
+                            <div className="flex items-center gap-3 text-xs">
+                                {form[kind] ? <a href={`/${form[kind]}`} target="_blank" rel="noreferrer" className="text-gold-ink underline truncate max-w-[160px]">{form[kind].split('/').pop()}</a> : <span className="text-charcoal/50">None</span>}
+                                <label className="btn-outline !py-1 !px-3 cursor-pointer">Upload<input type="file" accept={accept} className="hidden" onChange={(e) => uploadMedia(kind, e.target.files[0])} /></label>
+                                {form[kind] && <button type="button" className="text-maroon" onClick={() => clearMedia(kind)}>Remove</button>}
+                            </div>
+                        </Field>
+                    ))}
                     {PRICING_FIELDS.map(([k, label, type]) => (
                         <Field key={k} label={label}>
                             <input type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined}

@@ -3,8 +3,9 @@ import { Navigate, useParams } from 'react-router-dom';
 import { POLICIES } from '../policies';
 import Reveal from '../components/Reveal';
 
-export default function PolicyPage() {
-    const { slug } = useParams();
+export default function PolicyPage({ page = null }) {
+    const params = useParams();
+    const slug = page ?? params.slug;
     const policy = POLICIES[slug];
 
     // Braces matter: in current Chrome scrollTo returns a Promise, and an effect must

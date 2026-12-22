@@ -34,6 +34,19 @@ class SitemapController extends Controller
         'policies/privacy' => 0.3,
         'policies/terms' => 0.3,
         'policies/contact-info' => 0.3,
+        'policies/cookies' => 0.3,
+        'about' => 0.5,
+        'faq' => 0.5,
+        'shop' => 0.8,
+        'new-arrivals' => 0.7,
+        'men' => 0.6,
+        'bridal' => 0.7,
+        'coloured-diamonds' => 0.5,
+        'custom-design' => 0.6,
+        'services/makeover' => 0.5,
+        'gold-rate-alert' => 0.4,
+        'offers' => 0.5,
+        'journal' => 0.5,
     ];
 
     public function index(): Response

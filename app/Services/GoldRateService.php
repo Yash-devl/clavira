@@ -234,7 +234,16 @@ class GoldRateService
 
         $existing ? $existing->update($payload) : $existing = GoldRate::create($payload);
 
-        return $existing->fresh();
+        $fresh = $existing->fresh();
+
+        // Gold-rate alerts this rate meets go out now (one message each).
+        try {
+            app(RateAlertService::class)->run($fresh);
+        } catch (\Throwable $e) {
+            Log::warning('Rate alerts failed after publish', ['error' => $e->getMessage()]);
+        }
+
+        return $fresh;
     }
 
     /**

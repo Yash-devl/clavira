@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../api';
 import Reveal from '../components/Reveal';
+import ProductCard from '../components/ProductCard';
 import TestimonialBand from '../components/TestimonialBand';
 import Counter from '../components/Counter';
 import FeaturedCarousel from '../components/FeaturedCarousel';
@@ -147,8 +148,63 @@ export default function HomePage() {
                 </div>
             </section>
 
+            {/* ---------- THE RANGES ---------- */}
+            {data?.ranges?.length > 0 && (
+                <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-20">
+                    <Reveal className="text-center mb-10">
+                        <p className="eyebrow text-gold-ink mb-3">The Clavira Ranges</p>
+                        <h2 className="font-display text-3xl md:text-5xl gold-rule">One House, Many Stories</h2>
+                    </Reveal>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        {data.ranges.map((r, i) => (
+                            <Reveal key={r.slug} delay={i * 0.05} variant="zoom">
+                                <Link to={r.slug === 'powermark' ? '/powermark' : `/ranges/${r.slug}`}
+                                    className="group block h-full border border-gold/30 bg-white/60 hover:border-gold p-6 text-center transition-colors">
+                                    <p className="font-display text-2xl text-gold-ink">{r.name}</p>
+                                    <p className="text-xs text-charcoal/60 mt-2 leading-relaxed">{r.holds}</p>
+                                    <span className="inline-block text-[10px] uppercase tracking-[0.18em] text-gold-ink mt-4 group-hover:underline">Explore →</span>
+                                </Link>
+                            </Reveal>
+                        ))}
+                    </div>
+                </section>
+            )}
+
             {/* ---------- FEATURED (fanned carousel) ---------- */}
             <FeaturedCarousel products={(data?.featured ?? []).slice(0, 8)} />
+
+            {/* ---------- NEW ARRIVALS ---------- */}
+            {data?.new_arrivals?.length > 0 && (
+                <section className="max-w-7xl mx-auto px-4 lg:px-8 py-20">
+                    <div className="flex items-end justify-between gap-4 mb-10">
+                        <Reveal>
+                            <p className="eyebrow text-gold-ink mb-3">Just In</p>
+                            <h2 className="font-display text-3xl md:text-5xl">New Arrivals</h2>
+                        </Reveal>
+                        <Link to="/new-arrivals" className="text-[11px] uppercase tracking-[0.18em] text-gold-ink hover:underline shrink-0">View all →</Link>
+                    </div>
+                    <div className="flex gap-5 overflow-x-auto pb-4 snap-x">
+                        {data.new_arrivals.map((p) => (
+                            <div key={p.id} className="shrink-0 w-[46%] sm:w-[31%] lg:w-[23%] snap-start">
+                                <ProductCard product={p} />
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* ---------- VIDEO (only once a film is supplied) ---------- */}
+            {data?.home_video && (
+                <section className="bg-[#16070a]">
+                    <video
+                        src={`/${data.home_video.src}`}
+                        poster={data.home_video.poster ? `/${data.home_video.poster}` : undefined}
+                        autoPlay muted loop playsInline preload="metadata"
+                        className="w-full max-h-[80vh] object-cover"
+                        aria-label="Clavira in motion"
+                    />
+                </section>
+            )}
 
             {/* ---------- JADAU HERITAGE BAND ---------- */}
             <section className="bg-charcoal text-white overflow-hidden">
@@ -170,6 +226,37 @@ export default function HomePage() {
                             </Link>
                         </Reveal>
                     </div>
+                </div>
+            </section>
+
+            {/* ---------- THE CRAFTSMEN ---------- */}
+            <section className="max-w-7xl mx-auto px-4 lg:px-8 pt-24">
+                <Reveal className="text-center mb-12">
+                    <p className="eyebrow text-gold-ink mb-3">The Atelier</p>
+                    <h2 className="font-display text-3xl md:text-5xl gold-rule">The Hands Behind Every Piece</h2>
+                    <p className="text-charcoal/65 mt-5 max-w-2xl mx-auto leading-relaxed">
+                        Each Clavira piece passes through the hands of designers, setters and polishers before it is
+                        hallmarked and certified.
+                    </p>
+                </Reveal>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[
+                        ['p51_00', 'Design', 'Every piece starts as a precise 3D model.'],
+                        ['p50_00', 'Setting', 'Stones set and secured by hand, then checked.'],
+                        ['p52_03', 'Finishing', 'Polished and plated to a lasting mirror finish.'],
+                        ['p52_09', 'Inspection', 'Checked under 40x magnification before certification.'],
+                    ].map(([img, title, text], i) => (
+                        <Reveal key={img} delay={i * 0.06} variant="zoom" className="group">
+                            <div className="img-zoom aspect-[4/5] bg-ivory-dark overflow-hidden">
+                                <img src={`/images/catalog/${img}.jpg`} alt="" loading="lazy" className="w-full h-full object-cover" />
+                            </div>
+                            <p className="font-display text-xl mt-4">{title}</p>
+                            <p className="text-xs text-charcoal/60 mt-1 leading-relaxed">{text}</p>
+                        </Reveal>
+                    ))}
+                </div>
+                <div className="text-center mt-10">
+                    <Link to="/craftsmanship" className="btn-outline">Inside the Atelier</Link>
                 </div>
             </section>
 
@@ -218,7 +305,9 @@ export default function HomePage() {
             </section>
 
             {/* ---------- OLD GOLD EXCHANGE ---------- */}
-            <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-24">
+            {/* overflow-x-clip: the slide-in Reveal starts off to the right and
+                would otherwise widen the page on phones until it animates in. */}
+            <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-24 overflow-x-clip">
                 <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
                     <Reveal variant="left">
                         <p className="eyebrow text-gold-ink mb-3">Zero Deduction</p>
