@@ -21,7 +21,7 @@ import VerifyPage from './pages/VerifyPage';
 import GoldRatePage from './pages/GoldRatePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
-import SearchPage from './pages/SearchPage';
+import ShopPage from './pages/ShopPage';
 import ContactPage from './pages/ContactPage';
 import ConsultationPage from './pages/ConsultationPage';
 import RepairPage from './pages/RepairPage';
@@ -101,11 +101,17 @@ export default function App() {
                     <Route path="/gold-rate" element={<GoldRatePage />} />
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success" element={<OrderSuccessPage />} />
-                    <Route path="/search" element={<SearchPage />} />
+                    <Route path="/search" element={<ShopPage preset="search" />} />
+                    <Route path="/shop" element={<ShopPage preset="all" />} />
+                    <Route path="/new-arrivals" element={<ShopPage preset="new" />} />
+                    <Route path="/bridal" element={<ShopPage preset="bridal" />} />
+                    <Route path="/ranges/:slug" element={<ShopPage preset="range" />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/consultation" element={<ConsultationPage />} />
                     <Route path="/services/repair" element={<RepairPage />} />
                     <Route path="/policies/:slug" element={<PolicyPage />} />
+                    <Route path="/about" element={<PolicyPage page="about" />} />
+                    <Route path="/faq" element={<PolicyPage page="faq" />} />
                     <Route path="/account/login" element={<AccountAuth />} />
                     <Route path="/account/reset-password/:token" element={<AccountResetPassword />} />
                     <Route path="/account" element={<AccountLayout />}>

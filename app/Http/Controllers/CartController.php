@@ -31,6 +31,13 @@ class CartController extends Controller
         $price = $product->base_price;
         if (! empty($data['variant_id'])) {
             $variant = ProductVariant::where('product_id', $product->id)->findOrFail($data['variant_id']);
+
+            // Lab-grown and natural are separate products: one can never be ordered as the other.
+            if (in_array($product->diamond_type, ['lab_grown', 'natural'], true)
+                && $variant->diamond_type !== $product->diamond_type) {
+                return response()->json(['message' => 'That diamond option is not available for this piece.'], 422);
+            }
+
             $price += $variant->price_delta;
         }
 

@@ -52,4 +52,19 @@ return [
     // PriceBreakup.jsx) and only applies to domestic (Indian) orders; exports
     // are zero-rated with duties collected at the destination.
     'gst_rate' => (float) env('CLAVIRA_GST_RATE', 0.03),
+
+    // Ranges. Each product belongs to one; the range sets its making charge
+    // (null = pricing.default_making_pct). `public` false keeps the name off
+    // the storefront until the trademark is cleared. `collection` is the
+    // closest existing Edit: its pieces show on the range page until products
+    // are given a range of their own.
+    'ranges' => [
+        'clavira' => ['name' => 'Clavira', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => 'Natural diamonds, silver and everything outside a range'],
+        'noorvira' => ['name' => 'Noorvira', 'making_pct' => null, 'public' => true, 'collection' => 'solitaire-edit', 'holds' => 'Lab-grown solitaires'],
+        'hemvira' => ['name' => 'Hemvira', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => '22kt plain gold'],
+        'taravira' => ['name' => 'Taravira', 'making_pct' => null, 'public' => true, 'collection' => 'nri-fusion-edit', 'holds' => 'NRI fusion travel pieces'],
+        'rajvira' => ['name' => 'Rajvira', 'making_pct' => null, 'public' => false, 'collection' => 'heritage-kundan-edit', 'holds' => 'Jadau Kundan'],
+        'navira' => ['name' => 'Navira', 'making_pct' => null, 'public' => false, 'collection' => 'bridal-edit', 'holds' => 'Bridal'],
+        'powermark' => ['name' => 'Powermark', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => 'Professional brooches'],
+    ],
 ];

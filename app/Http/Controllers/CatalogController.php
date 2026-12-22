@@ -39,6 +39,16 @@ class CatalogController extends Controller
                     'product_slug' => $r->product?->slug,
                 ]),
             'gold_rate' => GoldRate::latest_rate(),
+            // Front page (website plan task 21): the ranges, new arrivals, and
+            // a video section that only appears once a video is supplied.
+            'ranges' => collect(app(\App\Services\ProductFinder::class)->publicRanges())->where('count', '>', 0)->values(),
+            'new_arrivals' => Product::with(['images', 'category'])->where('active', true)
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(8)->get()
+                ->map(fn ($p) => $this->card($p)),
+            'home_video' => is_file(public_path('images/videos/home.mp4')) ? [
+                'src' => 'images/videos/home.mp4',
+                'poster' => is_file(public_path('images/videos/home.jpg')) ? 'images/videos/home.jpg' : null,
+            ] : null,
             'contact' => [
                 'whatsapp' => config('clavira.whatsapp'),
                 'phone' => config('clavira.phone'),
@@ -111,6 +121,15 @@ class CatalogController extends Controller
 
         $approved = \App\Models\Review::where('product_id', $product->id)->where('status', 'approved');
 
+        // Lab-grown and natural are separate products (website plan task 12):
+        // a lab-grown piece no longer offers a "natural" switch, and the
+        // other way round. Older variant rows of the other kind stay in the
+        // database but are not offered.
+        if (in_array($product->diamond_type, ['lab_grown', 'natural'], true)) {
+            $product->setRelation('variants', $product->variants
+                ->filter(fn ($v) => $v->diamond_type === $product->diamond_type)->values());
+        }
+
         return response()->json([
             'product' => $product,
             'related' => $related,
@@ -151,13 +170,39 @@ class CatalogController extends Controller
             return response()->json(['products' => []]);
         }
 
-        $products = Product::with('images')
-            ->where('active', true)
-            ->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
-            ->limit(12)->get()
+        // Code, range, metal, stone, purity and category words all filter
+        // (website plan task 13), not just name and description.
+        $products = app(\App\Services\ProductFinder::class)->query($request)
+            ->limit(48)->get()
             ->map(fn ($p) => $this->card($p));
 
         return response()->json(['products' => $products]);
+    }
+
+    /**
+     * Every listing page that isn't a category: All Jewellery, New Arrivals,
+     * a range, bridal, a filtered search. Filters are documented on
+     * ProductFinder.
+     */
+    public function shop(Request $request): JsonResponse
+    {
+        $finder = app(\App\Services\ProductFinder::class);
+        $range = $request->query('range');
+
+        if ($range && ! $finder->rangeIsPublic($range)) {
+            abort(404);
+        }
+
+        return response()->json([
+            'products' => $finder->query($request)->paginate(24)->through(fn ($p) => $this->card($p)),
+            'range' => $range ? [
+                'slug' => $range,
+                'name' => config("clavira.ranges.{$range}.name"),
+                'holds' => config("clavira.ranges.{$range}.holds"),
+            ] : null,
+            'ranges' => $finder->publicRanges(),
+            'new_days' => \App\Services\ProductFinder::NEW_DAYS,
+        ]);
     }
 
     public function goldRate(): JsonResponse

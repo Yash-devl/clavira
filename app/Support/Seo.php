@@ -30,6 +30,7 @@ class Seo
         'privacy' => ['Privacy Policy', 'We collect only what we need to serve you, and we never sell your data.'],
         'terms' => ['Terms & Conditions', 'The terms on which we offer this website and our jewellery.'],
         'contact-info' => ['Care & Contact', 'We are here to help — from selection to sizing to certification.'],
+        'cookies' => ['Cookie Policy', 'What Clavira stores in your browser, and the choice you have over it.'],
     ];
 
     private const STATIC_PAGES = [
@@ -43,6 +44,11 @@ class Seo
         'consultation' => ['Book a Consultation', 'A private appointment with a Clavira advisor — bridal, solitaire or a bespoke commission.'],
         'services/repair' => ['Jewellery Repair & Restoration', 'Resizing, re-polishing, rhodium plating, stone tightening and restoration by the atelier that made it.'],
         'collections' => ['The Edits', 'Curated Clavira collections — bridal, everyday solitaires, Jadau heritage and the seasonal edits.'],
+        'about' => ['About Clavira', 'Fine jewellery from India: IGI-certified diamonds, BIS-hallmarked gold and the Jadau Kundan tradition.'],
+        'faq' => ['Help & FAQs', 'How Clavira prices jewellery, exchange and sell-back, delivery, returns, certificates and custom designs.'],
+        'shop' => ['All Jewellery', 'Every Clavira piece: search and filter by range, metal, stone, purity and budget.'],
+        'new-arrivals' => ['New Arrivals', 'The latest Clavira jewellery, from every category.'],
+        'bridal' => ['Bridal Jewellery', 'Necklaces, sets and solitaires for the bride.'],
     ];
 
     /** Paths that must never be indexed: private, transactional, or infinite. */
