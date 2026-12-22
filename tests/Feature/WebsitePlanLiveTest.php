@@ -74,7 +74,7 @@ class WebsitePlanLiveTest extends TestCase
 
     public function test_new_pages_render(): void
     {
-        foreach (['/shop', '/new-arrivals', '/bridal', '/about', '/faq', '/policies/cookies', '/search?q=ring'] as $url) {
+        foreach (['/shop', '/new-arrivals', '/bridal', '/about', '/faq', '/policies/cookies', '/search?q=ring', '/guides'] as $url) {
             $this->get($url)->assertOk();
         }
     }

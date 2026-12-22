@@ -22,6 +22,7 @@ import GoldRatePage from './pages/GoldRatePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import ShopPage from './pages/ShopPage';
+import GuidePage from './pages/GuidePage';
 import DesignRequestPage from './pages/DesignRequestPage';
 import RateAlertPage from './pages/RateAlertPage';
 import OffersPage from './pages/OffersPage';
@@ -126,6 +127,7 @@ export default function App() {
                     <Route path="/journal" element={<JournalPage />} />
                     <Route path="/journal/:slug" element={<JournalPost />} />
                     <Route path="/faq" element={<PolicyPage page="faq" />} />
+                    <Route path="/guides" element={<GuidePage />} />
                     <Route path="/account/login" element={<AccountAuth />} />
                     <Route path="/account/reset-password/:token" element={<AccountResetPassword />} />
                     <Route path="/account" element={<AccountLayout />}>

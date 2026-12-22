@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import Reveal from './Reveal';
 
 function Stars({ n }) {
     return (
         <div className="flex justify-center gap-1 text-gold" aria-label={`${n} out of 5 stars`}>
             {[1, 2, 3, 4, 5].map((i) => (
-                <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill={i <= n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.2">
+                <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill={i <= n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
                     <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9L12 2.6z" />
                 </svg>
             ))}
@@ -15,106 +14,67 @@ function Stars({ n }) {
     );
 }
 
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '★';
+
+const dateLabel = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : null);
+
 /**
- * Auto-advancing customer-voice carousel fed by approved reviews.
- *
- * WCAG 2.2.2 (Level A) requires any content that auto-updates for more than
- * five seconds to have a user-operable way to pause it — so there is a real
- * pause button, and hovering or focusing the band stops it too. Visitors who
- * have asked their OS for reduced motion never get the animation at all.
+ * Customer reviews as a row of cards (Jewelbox "Real Stories" reference):
+ * initials, name, date, stars, words. Fed only by approved reviews, and the
+ * section is not shown at all until there is one. No autoplay: the row
+ * scrolls by swipe or the arrow buttons.
  */
 export default function TestimonialBand({ testimonials }) {
-    const [idx, setIdx] = useState(0);
-    const [paused, setPaused] = useState(false);
-    const [hold, setHold] = useState(false);
-
-    const reduceMotion = typeof window !== 'undefined'
-        && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    useEffect(() => {
-        if (!testimonials || testimonials.length < 2) return;
-        if (paused || hold || reduceMotion) return;
-
-        const t = setInterval(() => setIdx((i) => (i + 1) % testimonials.length), 6000);
-        return () => clearInterval(t);
-    }, [testimonials, paused, hold, reduceMotion]);
+    const row = useRef(null);
 
     if (!testimonials?.length) return null;
-    const r = testimonials[idx];
+
+    const scroll = (dir) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.9, behavior: 'smooth' });
 
     return (
-        <section
-            className="bg-charcoal text-white py-20 overflow-hidden"
-            aria-label="Customer words"
-            onMouseEnter={() => setHold(true)}
-            onMouseLeave={() => setHold(false)}
-            onFocusCapture={() => setHold(true)}
-            onBlurCapture={() => setHold(false)}
-        >
-            <div className="max-w-3xl mx-auto px-4 text-center relative">
-                <Reveal>
-                    <p className="eyebrow text-gold-light mb-3">Customer Words</p>
+        <section className="py-20" aria-label="Customer reviews">
+            <div className="max-w-7xl mx-auto px-4 lg:px-8">
+                <Reveal className="text-center">
+                    <p className="eyebrow text-gold-ink mb-3">Customer Words</p>
                     <h2 className="font-display text-3xl md:text-4xl gold-rule">Loved. Worn. Treasured.</h2>
+                    <p className="text-charcoal/60 mt-4 max-w-xl mx-auto">
+                        From proposals to heirlooms, in our customers&rsquo; own words.
+                    </p>
                 </Reveal>
-                <div className="mt-12 min-h-[190px]" aria-live="polite" aria-atomic="true">
-                    <AnimatePresence mode="wait">
-                        <motion.blockquote
-                            key={r.id}
-                            initial={{ opacity: 0, y: 14 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -14 }}
-                            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        >
-                            <Stars n={r.rating} />
-                            <p className="font-display text-xl md:text-2xl leading-relaxed italic text-white/90 mt-6">
-                                “{r.body}”
-                            </p>
-                            <footer className="mt-6 text-[11px] uppercase tracking-[0.24em] text-white/60">
-                                {r.name}
-                                {r.product_name && (
-                                    <>
-                                        {' '}·{' '}
-                                        <Link to={`/product/${r.product_slug}`} className="text-gold-light hover:text-gold transition-colors">
+
+                <div className="relative mt-12">
+                    <ul ref={row} className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 pt-8 [scrollbar-width:none]">
+                        {testimonials.map((r) => (
+                            <li key={r.id} className="snap-start shrink-0 w-[85%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]">
+                                <article className="relative h-full bg-white/85 border border-gold/20 rounded-xl px-6 pt-12 pb-7 text-center shadow-[0_10px_30px_-18px_rgba(86,34,42,0.4)]">
+                                    <span className="absolute -top-7 left-1/2 -translate-x-1/2 w-14 h-14 rounded-full bg-maroon text-white font-display text-lg flex items-center justify-center ring-4 ring-ivory" aria-hidden="true">
+                                        {initials(r.name)}
+                                    </span>
+                                    <h3 className="text-sm font-medium text-charcoal">{r.name}</h3>
+                                    {dateLabel(r.date) && <p className="text-[12px] text-charcoal/50 mt-0.5">{dateLabel(r.date)}</p>}
+                                    <div className="mt-3"><Stars n={r.rating} /></div>
+                                    <p className="text-[14px] text-charcoal/75 leading-relaxed mt-4">{r.body}</p>
+                                    {r.product_name && (
+                                        <Link to={`/product/${r.product_slug}`} className="inline-block text-[11px] uppercase tracking-[0.16em] text-gold-ink mt-4 hover:text-gold">
                                             {r.product_name}
                                         </Link>
-                                    </>
-                                )}
-                            </footer>
-                        </motion.blockquote>
-                    </AnimatePresence>
-                </div>
-                {testimonials.length > 1 && (
-                    <div className="flex items-center justify-center gap-4 mt-8">
-                        <button
-                            type="button"
-                            onClick={() => setPaused((p) => !p)}
-                            aria-pressed={paused}
-                            className="text-white/70 hover:text-white p-1.5 -m-1.5"
-                        >
-                            <span className="sr-only">
-                                {paused ? 'Resume the testimonial carousel' : 'Pause the testimonial carousel'}
-                            </span>
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                {paused
-                                    ? <path d="M8 5v14l11-7z" />
-                                    : <><rect x="6" y="5" width="4" height="14" /><rect x="14" y="5" width="4" height="14" /></>}
-                            </svg>
-                        </button>
+                                    )}
+                                </article>
+                            </li>
+                        ))}
+                    </ul>
 
-                        <div className="flex justify-center gap-2.5">
-                            {testimonials.map((t, i) => (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => setIdx(i)}
-                                    aria-label={`Show testimonial ${i + 1} of ${testimonials.length}`}
-                                    aria-current={i === idx}
-                                    className={`h-1 transition-all duration-500 ${i === idx ? 'w-8 bg-gold' : 'w-3 bg-white/40 hover:bg-white/60'}`}
-                                />
+                    {testimonials.length > 3 && (
+                        <div className="hidden lg:block">
+                            {[[-1, 'Previous reviews', '-left-5', 'M15 6l-6 6 6 6'], [1, 'More reviews', '-right-5', 'M9 6l6 6-6 6']].map(([dir, label, pos, d]) => (
+                                <button key={dir} type="button" onClick={() => scroll(dir)} aria-label={label}
+                                    className={`absolute ${pos} top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white border border-gold/30 hover:border-gold flex items-center justify-center shadow`}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={d} /></svg>
+                                </button>
                             ))}
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </section>
     );

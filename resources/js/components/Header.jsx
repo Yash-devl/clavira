@@ -43,6 +43,9 @@ const GROUPS = {
 };
 
 const NAV = [
+    // Wide screens only: below 1536px the row is full, and the search bar
+    // and footer reach All Jewellery there.
+    { to: '/shop', label: 'All Jewellery', wideOnly: true },
     { to: '/category/rings', label: 'Rings', cat: 'rings' },
     { to: '/category/earrings', label: 'Earrings', cat: 'earrings' },
     { to: '/category/bracelets', label: 'Bracelets', cat: 'bracelets' },
@@ -216,9 +219,25 @@ export default function Header() {
 
                     <Logo />
 
+                    {/* Always-visible search on desktop (Tanishq / PNG / Indriya
+                        references); phones keep the icon and overlay. */}
+                    <form onSubmit={submitSearch} role="search" className="hidden lg:flex flex-1 max-w-md mx-10 items-center border border-gold/35 focus-within:border-gold rounded-full bg-white/70 px-4">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-charcoal/50 shrink-0" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-3.5-3.5" />
+                        </svg>
+                        <input
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            placeholder="Search by design, code, metal or stone"
+                            aria-label="Search products"
+                            className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm placeholder:text-charcoal/45 focus:outline-none"
+                        />
+                    </form>
+
                     <div className="flex items-center gap-1 md:gap-3">
                         <CurrencySelect />
-                        <button className="p-2" onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
+                        <button className="p-2 lg:hidden" onClick={() => setSearchOpen((v) => !v)} aria-label="Search">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                                 <circle cx="11" cy="11" r="7" />
                                 <path d="m20 20-3.5-3.5" />
@@ -269,7 +288,7 @@ export default function Header() {
                             onMouseEnter={() => openMega(item.cat ?? item.group ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
-                                `text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
+                                `${item.wideOnly ? 'hidden 2xl:block ' : ''}text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
                                     isActive || (mega && mega === (item.cat ?? item.group))
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`
@@ -449,9 +468,15 @@ export default function Header() {
                                     </div>
                                 ))}
                                 <div className="border-t border-gold/30 pt-5 mt-2 flex flex-col gap-4">
+                                    <Link to="/new-arrivals" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">New Arrivals</Link>
+                                    <Link to="/bridal" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Bridal</Link>
+                                    <Link to="/gold-rate" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Today&rsquo;s Gold Rate</Link>
+                                    <Link to="/guides" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Jewellery Guide</Link>
                                     <Link to="/craftsmanship" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Craftsmanship</Link>
                                     <Link to="/verify" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Verify Certificate</Link>
                                     <Link to="/nri" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">NRI Collection</Link>
+                                    <Link to="/about" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">About Clavira</Link>
+                                    <Link to="/faq" onClick={() => setMenuOpen(false)} className="eyebrow text-gold-ink">Help &amp; FAQs</Link>
                                 </div>
                             </nav>
                         </motion.aside>

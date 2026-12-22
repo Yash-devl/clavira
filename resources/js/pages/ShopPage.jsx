@@ -56,6 +56,9 @@ export default function ShopPage({ preset = 'all' }) {
     const budget = params.get('budget') ?? '';
     const sort = params.get('sort') ?? (preset === 'new' ? 'newest' : 'featured');
     const page = params.get('page') ?? '1';
+    // Category comes from links (footer "Popular collections", guides); the
+    // page has no category picker of its own.
+    const category = params.get('category') ?? '';
 
     useEffect(() => {
         if (preset === 'search' && q.trim().length < 2) {
@@ -71,7 +74,7 @@ export default function ShopPage({ preset = 'all' }) {
                 ...conf.fixed,
                 ...(preset === 'range' ? { range: slug } : {}),
                 q: q || undefined, stone: stone || undefined, metal: metal || undefined,
-                purity: purity || undefined, min_price: min || undefined, max_price: max || undefined,
+                purity: purity || undefined, category: category || undefined, min_price: min || undefined, max_price: max || undefined,
                 sort, page,
             },
         })
@@ -79,7 +82,7 @@ export default function ShopPage({ preset = 'all' }) {
             .catch((err) => err.response?.status === 404 && setMissing(true))
             .finally(() => setLoading(false));
         window.scrollTo(0, 0);
-    }, [preset, slug, q, stone, metal, purity, budget, sort, page]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [preset, slug, q, stone, metal, purity, category, budget, sort, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const setParam = (key, value) => {
         const next = new URLSearchParams(params);

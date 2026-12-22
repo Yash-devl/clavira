@@ -11,12 +11,22 @@ import { formatPrice, rateDateLabel } from '../format';
 // a new Clavira piece, and up to 98% of gold value on buy-back. Nothing new is
 // promised here.
 
+// Karat chips, Tanishq-style. 9kt has no published rate of its own, so it is
+// valued at its gold content (37.5%) of the 24kt rate.
 const PURITIES = [
-    [22, '22kt', 'rate_22k'],
-    [18, '18kt', 'rate_18k'],
-    [24, '24kt', 'rate_24k'],
-    [14, '14kt', 'rate_14k'],
+    [24, '24K', 'rate_24k'],
+    [22, '22K', 'rate_22k'],
+    [18, '18K', 'rate_18k'],
+    [14, '14K', 'rate_14k'],
+    [9, '9K', null],
 ];
+
+function rateFor(rate, k) {
+    if (!rate) return null;
+    const key = PURITIES.find(([p]) => p === k)?.[2];
+    if (key && rate[key] > 0) return Number(rate[key]);
+    return rate.rate_24k > 0 ? Number(rate.rate_24k) * (k === 9 ? 0.375 : k / 24) : null;
+}
 
 const BUYBACK_SHARE = 0.98;
 
@@ -27,15 +37,19 @@ export default function ExchangeCalculator({ rate, className = '' }) {
     // test and weighing, at 98% of the TESTED value, so it gets one estimate.
     const [origin, setOrigin] = useState('clavira');
 
-    const perGram = useMemo(() => {
-        if (!rate) return null;
-        const key = PURITIES.find(([k]) => k === purity)?.[2];
-        return key ? rate[key] : null;
-    }, [rate, purity]);
+    // "I don't know my karatage": show the span from 14K to 22K, the purities
+    // most old jewellery falls between, until the purity test settles it.
+    const [unknown, setUnknown] = useState(false);
+    const perGram = useMemo(() => rateFor(rate, purity), [rate, purity]);
 
     const grams = parseFloat(weight);
     const valid = Number.isFinite(grams) && grams > 0 && perGram > 0;
     const goldValue = valid ? grams * perGram : 0;
+    const low = valid ? grams * (rateFor(rate, 14) ?? 0) : 0;
+    const high = valid ? grams * (rateFor(rate, 22) ?? 0) : 0;
+    const money = (share) => (!valid ? '—' : unknown
+        ? `${formatPrice(low * share)} – ${formatPrice(high * share)}`
+        : formatPrice(goldValue * share));
 
     return (
         <div className={`border border-gold/25 bg-ivory ${className}`}>
@@ -49,11 +63,31 @@ export default function ExchangeCalculator({ rate, className = '' }) {
                     at today&rsquo;s published rate.
                 </p>
 
-                <div className="grid sm:grid-cols-2 gap-4 mt-7">
-                    <label className="block">
-                        <span className="block text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-2">
-                            Weight in grams
-                        </span>
+                <fieldset className="mt-7">
+                    <legend className="block text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-2">Karatage</legend>
+                    <div className="grid grid-cols-5 gap-2">
+                        {PURITIES.map(([k, label]) => (
+                            <button
+                                key={k}
+                                type="button"
+                                disabled={unknown}
+                                onClick={() => setPurity(k)}
+                                aria-pressed={!unknown && purity === k}
+                                className={`py-2.5 text-sm font-display border rounded-lg transition-colors disabled:opacity-40 ${!unknown && purity === k ? 'border-gold bg-gold text-white' : 'border-gold/35 bg-white text-charcoal hover:border-gold'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <label className="flex items-center gap-2 mt-3 text-[13px] text-charcoal/70 cursor-pointer">
+                        <input type="checkbox" checked={unknown} onChange={(e) => setUnknown(e.target.checked)} className="accent-[var(--color-gold)] w-4 h-4" />
+                        I don&rsquo;t know my karatage
+                    </label>
+                </fieldset>
+
+                <label className="block mt-6">
+                    <span className="block text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-2">Weight</span>
+                    <span className="flex items-center border border-gold/30 focus-within:border-gold bg-white rounded-lg">
                         <input
                             type="number"
                             inputMode="decimal"
@@ -61,27 +95,15 @@ export default function ExchangeCalculator({ rate, className = '' }) {
                             step="0.01"
                             value={weight}
                             onChange={(e) => setWeight(e.target.value)}
-                            placeholder="e.g. 24.5"
-                            className="w-full border border-gold/30 focus:border-gold px-4 py-3 bg-white"
+                            placeholder="e.g. 11.5"
+                            className="flex-1 min-w-0 px-4 py-3 bg-transparent focus:outline-none"
                         />
-                    </label>
-                    <label className="block">
-                        <span className="block text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-2">
-                            Purity
-                        </span>
-                        <select
-                            value={purity}
-                            onChange={(e) => setPurity(Number(e.target.value))}
-                            className="w-full border border-gold/30 focus:border-gold px-4 py-3 bg-white"
-                        >
-                            {PURITIES.map(([k, label]) => (
-                                <option key={k} value={k}>{label}</option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
+                        <span className="px-4 text-gold-ink font-display">g</span>
+                    </span>
+                    <span className="block text-[11px] text-charcoal/55 mt-1.5">Net gold weight, without stones</span>
+                </label>
 
-                {perGram > 0 && (
+                {perGram > 0 && !unknown && (
                     <p className="text-[11px] uppercase tracking-[0.15em] text-charcoal/60 mt-4">
                         {PURITIES.find(([k]) => k === purity)?.[1]} rate{rateDateLabel(rate) ? ` for ${rateDateLabel(rate)}` : ''} ·{' '}
                         <span className="text-gold">{formatPrice(perGram)}/g</span>
@@ -101,8 +123,8 @@ export default function ExchangeCalculator({ rate, className = '' }) {
 
             {origin === 'elsewhere' ? (
                 <div className="border-t border-gold/20 bg-white text-center py-7 px-4">
-                    <p className="font-display text-2xl md:text-3xl text-gold">
-                        {valid ? formatPrice(goldValue * BUYBACK_SHARE) : '—'}
+                    <p className={`font-display text-gold ${unknown ? "text-lg md:text-xl" : "text-2xl md:text-3xl"}`}>
+                        {money(BUYBACK_SHARE)}
                     </p>
                     <p className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60 mt-2">Estimated value</p>
                     <p className="text-[11px] text-charcoal/60 mt-1.5 max-w-sm mx-auto">
@@ -112,8 +134,8 @@ export default function ExchangeCalculator({ rate, className = '' }) {
             ) : (
             <div className="grid grid-cols-2 gap-px bg-gold/20 border-t border-gold/20">
                 <div className="bg-white text-center py-7 px-4">
-                    <p className="font-display text-2xl md:text-3xl text-gold">
-                        {valid ? formatPrice(goldValue) : '—'}
+                    <p className={`font-display text-gold ${unknown ? "text-base md:text-lg" : "text-2xl md:text-3xl"}`}>
+                        {money(1)}
                     </p>
                     <p className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60 mt-2">
                         Exchange value
@@ -121,8 +143,8 @@ export default function ExchangeCalculator({ rate, className = '' }) {
                     <p className="text-[11px] text-charcoal/60 mt-1.5">For a new Clavira piece, no making-charge deduction</p>
                 </div>
                 <div className="bg-white text-center py-7 px-4">
-                    <p className="font-display text-2xl md:text-3xl text-charcoal">
-                        {valid ? formatPrice(goldValue * BUYBACK_SHARE) : '—'}
+                    <p className={`font-display text-charcoal ${unknown ? "text-base md:text-lg" : "text-2xl md:text-3xl"}`}>
+                        {money(BUYBACK_SHARE)}
                     </p>
                     <p className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60 mt-2">
                         Sell-back value

@@ -39,6 +39,7 @@ class CatalogController extends Controller
                     'body' => \Illuminate\Support\Str::limit($r->body, 220),
                     'product_name' => $r->product?->name,
                     'product_slug' => $r->product?->slug,
+                    'date' => ($r->approved_at ?? $r->created_at)?->toDateString(),
                 ]),
             'gold_rate' => GoldRate::latest_rate(),
             // Front page (website plan task 21): the ranges, new arrivals, and
@@ -393,6 +394,8 @@ class CatalogController extends Controller
             'image_alt' => $p->images->firstWhere('path', '!=', $primary)?->path,
             'diamond_type' => $p->diamond_type,
             'diamond_quality' => $p->diamond_quality,
+            // "18KT · EF-VVS" line under the name (CaratLane-style card).
+            'purity' => $p->default_purity,
             'is_jadau' => $p->is_jadau,
             'igi_certified' => $p->igi_certified,
             'category_slug' => $p->category?->slug,
