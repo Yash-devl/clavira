@@ -65,11 +65,11 @@ function Newsletter() {
     );
 }
 
-// Columns follow the Tanishq footer Vikash sent (24 Dec 2026): Useful Links,
-// Information, Contact Us / Chat With Us, then Social, payments and a legal bar.
+// Columns follow the Tanishq, PNG and CaratLane footers Vikash sent (24 Dec
+// 2026). A third entry 'soon' marks a service that is announced but not live.
 const STORE = window.__CLAVIRA?.store_address;
 const LINKS = {
-    'Useful Links': [
+    'Customer Service': [
         ['Delivery Information', '/policies/shipping'],
         ['International Shipping', '/policies/international-shipping'],
         ['Payment Options', '/policies/payment-options'],
@@ -77,18 +77,20 @@ const LINKS = {
         ['Returns & Exchange', '/policies/returns'],
         ['Cancellation Policy', '/policies/cancellation'],
         ['Buy Back Policy', '/policies/exchange'],
-        ['Old Gold Exchange', '/gold-exchange'],
         STORE ? ['Find a Store', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE)}`] : ['Find a Store', null],
+        ['Grievance Redressal', '/grievance'],
         ['Exercise Your Rights', '/policies/your-rights'],
     ],
-    Company: [
-        ['About Clavira', '/about'],
+    'About Us': [
+        ['Our Story', '/about'],
         ['Why Choose Us', '/policies/why-clavira'],
+        ['Craftsmanship', '/craftsmanship'],
         ['Contact Us', '/contact'],
         ['Help & FAQs', '/faq'],
         ['Blog', '/journal'],
+        ['Press', '/policies/press'],
+        ['Careers', '/policies/careers'],
         ['Offers', '/offers'],
-        ['Craftsmanship', '/craftsmanship'],
         ['Cookie Policy', '/policies/cookies'],
     ],
     Shop: [
@@ -104,23 +106,33 @@ const LINKS = {
         ['Powermark', '/powermark'],
         ['NRI Collection', '/nri'],
     ],
-    'Customer Delight': [
+    'Clavira Advantage': [
         ['Price Assurance', '/policies/price-assurance'],
-        ['Jewellery Makeover', '/services/makeover'],
+        ['Old Gold Exchange', '/gold-exchange'],
+        ['Gift Cards', '/gift-cards', 'soon'],
+        ['Clavira Privé Club', '/privilege-club', 'soon'],
+        ['Gift Video Message', '/gift-message', 'soon'],
+        ['Digital Gold', '/digital-gold', 'soon'],
+        ['Gold Savings Plan', '/gold-savings-plan', 'soon'],
+        ['The Clavira App', '/app', 'soon'],
+    ],
+    Services: [
         ['Make a New Design', '/custom-design'],
+        ['Jewellery Makeover', '/services/makeover'],
         ['Book a Consultation', '/consultation'],
         ['Repair & Restoration', '/services/repair'],
         ['Search with a Photo', '/similar'],
-        ["Today's Gold Rate", '/gold-rate'],
         ['Verify Certificate', '/verify'],
     ],
-    Guides: [
+    'Know Your Jewellery': [
+        ['Jewellery Guide', '/guides'],
         ['Diamond Guide', '/guides#diamonds'],
         ['Metal Guide', '/guides#gold'],
         ['Setting Guide', '/guides#settings'],
-        ['Diamond Shapes', '/guides#shapes'],
-        ['Jewellery Care', '/guides#care'],
+        ['Gemstones Guide', '/guides#gemstones'],
+        ['Gold Rate', '/gold-rate'],
         ['Gold Rate Alert', '/gold-rate-alert'],
+        ['Glossary', '/guides#glossary'],
     ],
 };
 
@@ -164,6 +176,8 @@ const ICONS = {
     Facebook: 'M14 21v-7.5h2.5l.5-3H14V8.8c0-.9.3-1.5 1.6-1.5H17V4.6A20 20 0 0014.8 4.5C12.6 4.5 11 5.8 11 8.3v2.2H8.5v3H11V21',
     YouTube: 'M3 8.5A3 3 0 015.8 5.6C8 5.4 10 5.3 12 5.3s4 .1 6.2.3A3 3 0 0121 8.5v7a3 3 0 01-2.8 2.9c-2.2.2-4.2.3-6.2.3s-4-.1-6.2-.3A3 3 0 013 15.5z M10 9v6l5-3z',
     X: 'M4 4l16 16 M20 4L4 20',
+    LinkedIn: 'M4 4h16v16H4z M8 10v6 M8 7.5v.1 M12 16v-6 M12 12.5c0-1.5 1-2.5 2.3-2.5S16 11 16 12.5V16',
+    Pinterest: 'M12 3a9 9 0 00-3.3 17.4c0-.8 0-1.8.2-2.6l1.3-5.4s-.3-.7-.3-1.6c0-1.5.9-2.6 2-2.6.9 0 1.4.7 1.4 1.6 0 1-.6 2.4-.9 3.7-.3 1.1.5 2 1.6 2 1.9 0 3.2-2.4 3.2-5.3 0-2.2-1.5-3.8-4.1-3.8-3 0-4.8 2.2-4.8 4.7 0 .9.3 1.5.7 2',
 };
 const CFG = window.__CLAVIRA ?? {};
 const SOCIAL = CFG.social ?? {};
@@ -191,21 +205,46 @@ function RoundIcon({ name, href, onClick }) {
     );
 }
 
-function ContactColumn() {
-    const soon = <span className="text-sm text-white/40 italic">Coming soon</span>;
+/** CaratLane-style strip: Call, Chat, WhatsApp, Email. Unset ones say "Coming soon". */
+function ContactStrip() {
+    const items = [
+        ['Call', 'Call', CFG.phone, CFG.phone && `tel:${String(CFG.phone).replace(/[^\d+]/g, '')}`],
+        ['Chat', 'Chat', 'Ask us anything', '#help'],
+        ['WhatsApp', 'WhatsApp', CFG.whatsapp && `+${CFG.whatsapp}`, CFG.whatsapp && `https://wa.me/${CFG.whatsapp}`],
+        ['Email', 'Email', CFG.email, CFG.email && `mailto:${CFG.email}`],
+        ['Chat', 'Write to us', 'Send us a message', '/contact'],
+    ];
     return (
-        <div className="col-span-2 md:col-span-1">
-            <h3 className="eyebrow text-gold-light mb-4">Contact Us</h3>
-            {CFG.phone ? <a href={`tel:${String(CFG.phone).replace(/[^\d+]/g, '')}`} className="block text-sm text-white/80 hover:text-gold-light">{CFG.phone}</a> : soon}
-            {CFG.email && <a href={`mailto:${CFG.email}`} className="block mt-2 text-sm text-white/70 hover:text-gold-light break-all">{CFG.email}</a>}
-            <Link to="/contact" className="block mt-2 text-sm text-white/70 hover:text-gold-light">Send us a message</Link>
-            <h3 className="eyebrow text-gold-light mt-7 mb-4">Chat With Us</h3>
-            {CFG.whatsapp ? <a href={`https://wa.me/${CFG.whatsapp}`} target="_blank" rel="noreferrer" className="block text-sm text-white/80 hover:text-gold-light">+{CFG.whatsapp}</a> : soon}
-            <div className="flex gap-3 mt-5 pt-5 border-t border-white/15 max-w-[11rem]">
-                <RoundIcon name="WhatsApp" href={CFG.whatsapp ? `https://wa.me/${CFG.whatsapp}` : null} />
-                <RoundIcon name="Email" href={CFG.email ? `mailto:${CFG.email}` : null} />
-                <RoundIcon name="Chat" href="#help" onClick={openHelp} />
-            </div>
+        <div className="border-t border-white/10 mt-14 pt-8 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-6">
+            {items.map(([icon, label, value, href]) => (
+                <div key={label} className="flex items-center gap-3">
+                    <RoundIcon name={icon} href={href || null} onClick={href === '#help' ? openHelp : undefined} />
+                    <span>
+                        <span className="block text-[10px] uppercase tracking-[0.2em] text-gold-light">{label}</span>
+                        {href && href !== '#help' && href.startsWith('/')
+                            ? <Link to={href} className="text-sm text-white/75 hover:text-gold-light">{value}</Link>
+                            : <span className={`text-sm ${value ? 'text-white/75' : 'text-white/40 italic'}`}>{value || 'Coming soon'}</span>}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** Registered company details under the logo (CaratLane style). */
+function CompanyBlock() {
+    const co = CFG.company ?? {};
+    return (
+        <div className="mt-6 text-xs leading-relaxed text-white/50">
+            {co.name || co.address || co.cin ? (
+                <>
+                    {co.name && <p className="text-white/70">{co.name}</p>}
+                    {co.address && <p>{co.address}</p>}
+                    {co.cin && <p>CIN: {co.cin}</p>}
+                </>
+            ) : (
+                <p className="italic">Registered company details: coming soon</p>
+            )}
         </div>
     );
 }
@@ -222,6 +261,7 @@ export default function Footer() {
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-x-6 gap-y-12">
                     <div className="col-span-2 md:col-span-3 xl:col-span-2">
                         <Logo light />
+                        <CompanyBlock />
                         <p className="mt-6 max-w-md text-sm leading-relaxed text-white/60">
                             Heritage shaped by master craftsmanship, and brilliance refined into a curated
                             collection of exceptional jewellery. Crafted for the discerning few.
@@ -239,27 +279,30 @@ export default function Footer() {
                         <nav key={title} aria-label={title}>
                             <h3 className="eyebrow text-gold-light mb-5">{title}</h3>
                             <ul className="space-y-3">
-                                {links.map(([label, to]) => (
+                                {links.map(([label, to, soon]) => (
                                     <li key={label}>
                                         {!to ? (
                                             <span className="text-sm text-white/45">{label} <span className="italic text-white/35">(coming soon)</span></span>
                                         ) : to.startsWith('http') ? (
                                             <a href={to} target="_blank" rel="noreferrer" className="text-sm text-white/70 hover:text-gold-light transition-colors">{label}</a>
                                         ) : (
-                                            <Link to={to} className="text-sm text-white/70 hover:text-gold-light transition-colors">{label}</Link>
+                                            <Link to={to} className="text-sm text-white/70 hover:text-gold-light transition-colors">
+                                                {label}{soon && <span className="ml-1.5 text-[9px] uppercase tracking-[0.14em] text-gold-light/70 border border-gold-light/30 px-1 py-px align-middle">Soon</span>}
+                                            </Link>
                                         )}
                                     </li>
                                 ))}
                             </ul>
                         </nav>
                     ))}
-                    <ContactColumn />
                 </div>
 
-                <div className="border-t border-white/10 mt-14 pt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <ContactStrip />
+
+                <div className="border-t border-white/10 mt-8 pt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                     <h3 className="font-display text-2xl text-white/90">Social</h3>
                     <div className="flex gap-3">
-                        {['Instagram', 'X', 'Facebook', 'YouTube'].map((name) => <RoundIcon key={name} name={name} href={SOCIAL[name] ?? null} />)}
+                        {['Instagram', 'Facebook', 'YouTube', 'X', 'LinkedIn', 'Pinterest'].map((name) => <RoundIcon key={name} name={name} href={SOCIAL[name] ?? null} />)}
                     </div>
                     {Object.keys(SOCIAL).length === 0 && <span className="text-sm text-white/40 italic">Coming soon</span>}
                 </div>

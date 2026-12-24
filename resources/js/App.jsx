@@ -21,6 +21,8 @@ import NriPage from './pages/NriPage';
 import VerifyPage from './pages/VerifyPage';
 import GoldRatePage from './pages/GoldRatePage';
 import GoldExchangePage from './pages/GoldExchangePage';
+import ComingSoonPage, { COMING_SOON } from './pages/ComingSoonPage';
+import GrievancePage from './pages/GrievancePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import ShopPage from './pages/ShopPage';
@@ -111,6 +113,8 @@ export default function App() {
                     <Route path="/verify" element={<VerifyPage />} />
                     <Route path="/gold-rate" element={<GoldRatePage />} />
                     <Route path="/gold-exchange" element={<GoldExchangePage />} />
+                    <Route path="/grievance" element={<GrievancePage />} />
+                    {Object.keys(COMING_SOON).map((slug) => <Route key={slug} path={`/${slug}`} element={<ComingSoonPage slug={slug} />} />)}
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success" element={<OrderSuccessPage />} />
                     <Route path="/search" element={<ShopPage preset="search" />} />

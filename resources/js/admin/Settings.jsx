@@ -229,6 +229,13 @@ const CONTACT_FIELDS = [
     ['facebook', 'Facebook page', 'https://www.facebook.com/…'],
     ['youtube', 'YouTube channel', 'https://www.youtube.com/@…'],
     ['x', 'X (Twitter)', 'https://x.com/…'],
+    ['linkedin', 'LinkedIn page', 'https://www.linkedin.com/company/…'],
+    ['pinterest', 'Pinterest page', 'https://www.pinterest.com/…'],
+    ['company_name', 'Registered company name', 'e.g. … Private Limited'],
+    ['company_address', 'Registered office address', 'Street, city, state, pincode'],
+    ['cin', 'CIN (company identification number)', 'U…'],
+    ['grievance_officer', 'Grievance Officer (name, designation)', 'Name, Designation'],
+    ['grievance_email', 'Grievance Officer email', 'name@yourdomain'],
     ['store_address', 'Store address', 'Shop no., street, city, pincode'],
 ];
 function ContactDetails() {

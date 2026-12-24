@@ -157,6 +157,24 @@ export const POLICIES = {
             ['15-day returns', 'Ready-to-ship pieces can be returned within 15 days, unworn.'],
         ],
     },
+    'press': {
+        title: 'Press',
+        intro: 'News and media enquiries.',
+        page: true,
+        sections: [
+            ['Media enquiries', 'For interviews, product images or information about Clavira, send us a message through our Contact page (clavira.in/contact) and mention that it is a press enquiry.'],
+            ['About Clavira', 'Clavira makes fine jewellery in India: lab-grown and natural diamonds and Jadau Kundan heritage pieces, set in BIS-hallmarked gold and priced openly at the day’s gold rate.'],
+        ],
+    },
+    'careers': {
+        title: 'Careers',
+        intro: 'Work with us on fine jewellery, made in India.',
+        page: true,
+        sections: [
+            ['Open roles', 'We have no openings listed right now. New roles will be posted here.'],
+            ['Introduce yourself', 'If you are a craftsperson, designer or jewellery professional and would like to hear from us, send us a message through our Contact page (clavira.in/contact) with a little about your work.'],
+        ],
+    },
     'about': {
         title: 'About Clavira',
         intro: 'Fine jewellery from India: certified diamonds, hallmarked gold and the Jadau Kundan tradition.',
