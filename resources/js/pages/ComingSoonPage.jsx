@@ -78,7 +78,7 @@ export default function ComingSoonPage({ slug }) {
                         <button disabled={busy} className="btn-gold !px-6">Notify me</button>
                     </form>
                 )}
-                <p className="mt-4 text-xs text-charcoal/55">We use your email only to tell you about Clavira; ask us through the Contact page to be removed at any time.</p>
+                <p className="mt-4 text-xs text-charcoal/55">You will also receive the Clavira Circle newsletter. Every email has an unsubscribe link.</p>
                 <Link to="/shop" className="inline-block mt-10 text-[11px] uppercase tracking-[0.18em] text-gold-ink hover:underline">Browse the collection →</Link>
             </section>
         </main>

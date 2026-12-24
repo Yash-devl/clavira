@@ -121,6 +121,8 @@ export default function Settings() {
 
             <ContactDetails />
 
+            <RangeVisibility />
+
             <DeliveryPincodes />
         </div>
     );
@@ -273,6 +275,37 @@ function ContactDetails() {
                     {msg && <p className="text-sm text-gold-ink">{msg}</p>}
                 </div>
             </form>
+        </Card>
+    );
+}
+
+/** Show or hide each brand range (home page "Our Exclusive Brands", range pages, search). */
+function RangeVisibility() {
+    const [ranges, setRanges] = useState([]);
+    const [msg, setMsg] = useState('');
+    useEffect(() => { api.get('/admin/ranges-visibility').then(({ data }) => setRanges(data)); }, []);
+
+    const toggle = async (slug, value) => {
+        const visible = Object.fromEntries(ranges.map((r) => [r.slug, r.slug === slug ? value : r.public]));
+        const { data } = await api.put('/admin/ranges-visibility', { visible });
+        setRanges(data);
+        setMsg('Saved.');
+    };
+
+    return (
+        <Card title="Brand ranges on the site">
+            <p className="text-sm text-charcoal/70 mb-4">Untick a range to hide it everywhere on the site at once. Its pieces stay on sale.</p>
+            <ul className="divide-y divide-gold/15">
+                {ranges.map((r) => (
+                    <li key={r.slug} className="flex items-center justify-between gap-4 py-2.5">
+                        <span><strong className="font-medium">{r.name}</strong> <span className="text-sm text-charcoal/60">{r.holds}</span></span>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" checked={r.public} onChange={(e) => toggle(r.slug, e.target.checked)} /> Show
+                        </label>
+                    </li>
+                ))}
+            </ul>
+            {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
         </Card>
     );
 }

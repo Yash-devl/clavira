@@ -44,7 +44,7 @@ class CatalogController extends Controller
             'gold_rate' => GoldRate::latest_rate(),
             // Front page (website plan task 21): the ranges, new arrivals, and
             // a video section that only appears once a video is supplied.
-            'ranges' => collect(app(\App\Services\ProductFinder::class)->publicRanges())->where('count', '>', 0)->values(),
+            'ranges' => collect(app(\App\Services\ProductFinder::class)->publicRanges())->reject(fn ($r) => $r['slug'] === 'clavira' && $r['count'] === 0)->values(),
             'new_arrivals' => Product::with(['images', 'category'])->where('active', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(8)->get()
                 ->map(fn ($p) => $this->card($p)),
@@ -145,7 +145,7 @@ class CatalogController extends Controller
 
         // A range name that is not cleared for use (trademark pending) never
         // reaches the storefront.
-        if ($product->range && ! (config("clavira.ranges.{$product->range}.public") ?? false)) {
+        if ($product->range && ! \App\Support\Ranges::isPublic($product->range)) {
             $product->setAttribute('range', null);
         }
 

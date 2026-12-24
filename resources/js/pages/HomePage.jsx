@@ -192,14 +192,16 @@ export default function HomePage() {
                         <p className="eyebrow text-gold-ink mb-3">Our Exclusive Brands</p>
                         <h2 className="font-display text-3xl md:text-5xl gold-rule">One House, Many Stories</h2>
                     </Reveal>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <div className={`grid grid-cols-2 md:grid-cols-3 gap-4 ${data.ranges.length % 3 ? 'lg:grid-cols-4' : ''}`}>
                         {data.ranges.map((r, i) => (
                             <Reveal key={r.slug} delay={i * 0.05} variant="zoom">
                                 <Link to={r.slug === 'powermark' ? '/powermark' : `/ranges/${r.slug}`}
                                     className="group block h-full border border-gold/30 bg-white/60 hover:border-gold p-6 text-center transition-colors">
                                     <p className="font-display text-2xl text-gold-ink">{r.name}</p>
                                     <p className="text-xs text-charcoal/60 mt-2 leading-relaxed">{r.holds}</p>
-                                    <span className="inline-block text-[10px] uppercase tracking-[0.18em] text-gold-ink mt-4 group-hover:underline">Explore →</span>
+                                    <span className="inline-block text-[10px] uppercase tracking-[0.18em] text-gold-ink mt-4 group-hover:underline">
+                                        {r.count > 0 || r.slug === 'powermark' ? 'Explore →' : 'Pieces coming soon'}
+                                    </span>
                                 </Link>
                             </Reveal>
                         ))}

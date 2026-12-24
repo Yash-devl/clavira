@@ -85,6 +85,7 @@ Route::prefix('api')->group(function () {
     Route::get('/posts', [\App\Http\Controllers\ContentController::class, 'posts']);
     Route::get('/posts/{slug}', [\App\Http\Controllers\ContentController::class, 'post']);
     Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:10,1');
+    Route::post('/unsubscribe', [\App\Http\Controllers\NewsletterController::class, 'unsubscribe'])->middleware('throttle:20,1');
 
     // ---- Wishlist (works for guests via session, merges on login) ----
     Route::get('/wishlist', [WishlistController::class, 'index']);
@@ -136,6 +137,8 @@ Route::prefix('api')->group(function () {
             Route::get('/product-codes', [ProductAdminController::class, 'codes']);
             Route::get('/similar/products', [\App\Http\Controllers\SimilarController::class, 'products']);
             Route::get('/delivery', [\App\Http\Controllers\DeliveryController::class, 'show']);
+            Route::get('/ranges-visibility', [\App\Http\Controllers\Admin\RangeSettingsController::class, 'show']);
+            Route::put('/ranges-visibility', [\App\Http\Controllers\Admin\RangeSettingsController::class, 'update']);
             Route::get('/contact-details', [\App\Http\Controllers\Admin\ContactSettingsController::class, 'show']);
             Route::put('/contact-details', [\App\Http\Controllers\Admin\ContactSettingsController::class, 'update']);
             Route::post('/delivery', [\App\Http\Controllers\DeliveryController::class, 'upload']);

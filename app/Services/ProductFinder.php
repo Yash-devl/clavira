@@ -114,24 +114,32 @@ class ProductFinder
 
     public function rangeIsPublic(string $slug): bool
     {
-        return (bool) config("clavira.ranges.{$slug}.public", false);
+        return \App\Support\Ranges::isPublic($slug);
     }
 
     /** Pieces in the range, or in its closest existing Edit until ranges are set. */
     public function applyRange(Builder $query, string $range): void
     {
         $collection = config("clavira.ranges.{$range}.collection");
+        $match = config("clavira.ranges.{$range}.match", []);
+        $byMatch = fn ($q) => $q->where(fn ($m) => collect($match)->each(fn ($v, $col) => $m->where($col, $v)));
 
         if (! self::has('range')) {
-            $collection
-                ? $query->whereHas('collections', fn ($c) => $c->where('slug', $collection))
-                : $query->whereRaw('1 = 0');
+            if (! $collection && ! $match) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+            $query->where(fn ($w) => $w
+                ->when($collection, fn ($o) => $o->orWhereHas('collections', fn ($c) => $c->where('slug', $collection)))
+                ->when($match, fn ($o) => $o->orWhere($byMatch)));
 
             return;
         }
 
         $query->where(fn ($w) => $w->where('range', $range)
-            ->when($collection, fn ($o) => $o->orWhereHas('collections', fn ($c) => $c->where('slug', $collection))));
+            ->when($collection, fn ($o) => $o->orWhereHas('collections', fn ($c) => $c->where('slug', $collection)))
+            ->when($match, fn ($o) => $o->orWhere($byMatch)));
     }
 
     private function applyMetal(Builder $query, string $metal): void
@@ -177,7 +185,7 @@ class ProductFinder
      */
     private function applyWords(Builder $query, string $q): void
     {
-        $ranges = collect(config('clavira.ranges', []))
+        $ranges = collect(\App\Support\Ranges::all())
             ->filter(fn ($r) => $r['public'] ?? false)
             ->mapWithKeys(fn ($r, $slug) => [mb_strtolower($r['name']) => $slug]);
         $categories = Category::pluck('slug', 'name')->mapWithKeys(fn ($slug, $name) => [mb_strtolower($name) => $slug]);
@@ -230,7 +238,7 @@ class ProductFinder
     /** Ranges the storefront may name, with a count of their pieces. */
     public function publicRanges(): array
     {
-        return collect(config('clavira.ranges', []))
+        return collect(\App\Support\Ranges::all())
             ->filter(fn ($r) => $r['public'] ?? false)
             ->map(function ($r, $slug) {
                 $q = Product::where('active', true);

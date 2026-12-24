@@ -100,10 +100,11 @@ return [
     'ranges' => [
         'clavira' => ['name' => 'Clavira', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => 'Natural diamonds, silver and everything outside a range'],
         'noorvira' => ['name' => 'Noorvira', 'making_pct' => null, 'public' => true, 'collection' => 'solitaire-edit', 'holds' => 'Lab-grown solitaires'],
-        'hemvira' => ['name' => 'Hemvira', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => '22kt plain gold'],
+        // Until pieces are given a range, Hemvira shows the site's 22kt plain-gold pieces.
+        'hemvira' => ['name' => 'Hemvira', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => '22kt plain gold', 'match' => ['diamond_type' => 'none', 'default_purity' => 22]],
         'taravira' => ['name' => 'Taravira', 'making_pct' => null, 'public' => true, 'collection' => 'nri-fusion-edit', 'holds' => 'NRI fusion travel pieces'],
-        'rajvira' => ['name' => 'Rajvira', 'making_pct' => null, 'public' => false, 'collection' => 'heritage-kundan-edit', 'holds' => 'Jadau Kundan'],
-        'navira' => ['name' => 'Navira', 'making_pct' => null, 'public' => false, 'collection' => 'bridal-edit', 'holds' => 'Bridal'],
+        'rajvira' => ['name' => 'Rajvira', 'making_pct' => null, 'public' => true, 'collection' => 'heritage-kundan-edit', 'holds' => 'Jadau Kundan'],
+        'navira' => ['name' => 'Navira', 'making_pct' => null, 'public' => true, 'collection' => 'bridal-edit', 'holds' => 'Bridal'],
         'powermark' => ['name' => 'Powermark', 'making_pct' => null, 'public' => true, 'collection' => null, 'holds' => 'Professional brooches'],
     ],
 ];

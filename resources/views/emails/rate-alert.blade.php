@@ -23,6 +23,6 @@
         This was a one-time alert and it is now switched off. You can set another on our gold-rate page.
     </p>
     <p style="margin:0; font-size:12px; color:#9a8f7d;">
-        <a href="{{ $stopUrl }}" style="color:#b08d57;">Stop all Clavira rate messages</a>
+        <a href="{{ $stopUrl }}" style="color:#b08d57;">Unsubscribe from all Clavira emails</a>
     </p>
 @endcomponent

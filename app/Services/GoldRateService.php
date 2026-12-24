@@ -64,8 +64,14 @@ class GoldRateService
     /** Whether the scheduled job and the storefront may fetch a rate at all. */
     public function autoFetchEnabled(): bool
     {
+        $url = trim((string) config('clavira.gold_rate.source_url', ''));
+
+        // goldprice.org's international spot ran ~13-14% below the Indian
+        // (IBJA) benchmark, so it may never feed the site again, whatever the
+        // .env says (Vikash, 24 Dec 2026: IBJA only).
         return (bool) config('clavira.gold_rate.auto_fetch', false)
-            && trim((string) config('clavira.gold_rate.source_url', '')) !== '';
+            && $url !== ''
+            && ! str_contains(strtolower($url), 'goldprice.org');
     }
 
     /**
@@ -116,7 +122,7 @@ class GoldRateService
     {
         $url = trim((string) config('clavira.gold_rate.source_url', ''));
 
-        if ($url === '') {
+        if ($url === '' || str_contains(strtolower($url), 'goldprice.org')) {
             return null;
         }
 
