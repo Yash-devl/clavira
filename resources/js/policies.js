@@ -54,6 +54,7 @@ export const POLICIES = {
             ['Reference designs', 'Images are curated reference designs; as each piece is handcrafted, minor variations in finish, weight and stone placement are natural and expected.'],
             ['Certification', 'Lab-grown and natural diamond pieces are sold as separate products and each is described as such; one is never supplied in place of the other. Applicable pieces carry IGI certification and BIS hallmarking.'],
             ['Prices and the gold rate', 'Where a price is worked out from the day’s gold rate, it is recalculated at checkout. If it has changed since the piece went into your cart, you are shown the new price before you pay, and once payment starts the price is held for 15 minutes. A piece without a confirmed weight or stone rate is shown as “Price on request”.'],
+            ['Cancellation', 'Orders cannot be cancelled once placed and paid, including made-to-order and customised pieces. Returns and exchange after delivery are covered by our Returns & Exchange policy.'],
             ['Governing law', 'These terms are governed by the laws of India, with exclusive jurisdiction of the courts at the seller’s registered location.'],
         ],
     },
@@ -125,12 +126,11 @@ export const POLICIES = {
     },
     'cancellation': {
         title: 'Cancellation Policy',
-        intro: 'How to cancel an order, and what happens to your payment.',
+        intro: 'Once an order is placed, it cannot be cancelled.',
         sections: [
-            ['Before payment', 'An order is only placed once it is paid in full. Until then you can leave checkout at any time and nothing is charged.'],
-            ['Ready-to-ship pieces', 'To cancel a paid order, send us a message through our Contact page (clavira.in/contact) with your order number as soon as you can. Once a piece has been delivered, our 15-day Returns policy applies instead.'],
-            ['Made-to-order and customised pieces', 'These are crafted for you alone, so whether one can be cancelled depends on how far work has gone. Contact us with your order number and we will tell you before anything is decided.'],
-            ['Refunds', 'Approved refunds go back to the original payment method, as set out in our Returns policy.'],
+            ['No cancellation after payment', 'An order is placed when it is paid in full. From then on it cannot be cancelled, whether the piece is ready to ship, made to order or customised. Please check your choice of piece, size, metal and delivery details before you pay.'],
+            ['Before payment', 'Until you pay, nothing is ordered or charged, and you can leave checkout at any time.'],
+            ['After delivery', 'Our Returns & Exchange policy still applies once your piece is delivered: ready-to-ship pieces can be returned within 15 days, unworn, and our exchange promise covers every Clavira piece.'],
         ],
     },
     'price-assurance': {
@@ -157,16 +157,6 @@ export const POLICIES = {
             ['15-day returns', 'Ready-to-ship pieces can be returned within 15 days, unworn.'],
         ],
     },
-    'corporate-gifting': {
-        title: 'Corporate Gifting & Orders',
-        page: true,
-        intro: 'Jewellery for teams, clients, milestones and professional bodies.',
-        sections: [
-            ['What we can make', 'Pieces from our collections, custom designs with your brief, and Powermark brooches made for professions such as Chartered Accountants, doctors and lawyers.'],
-            ['How it works', 'Tell us what you have in mind, the number of pieces and your date through our Contact page (clavira.in/contact). We reply with designs and a quotation for your order.'],
-            ['Certified and invoiced', 'Every piece is BIS hallmarked, diamonds carry IGI reports, and a GST tax invoice is issued for the order.'],
-        ],
-    },
     'about': {
         title: 'About Clavira',
         intro: 'Fine jewellery from India: certified diamonds, hallmarked gold and the Jadau Kundan tradition.',
@@ -189,6 +179,7 @@ export const POLICIES = {
             ['How long does delivery take?', 'Ready pieces ship in 3–5 business days; made-to-order pieces usually take 3–5 weeks. Delivery is insured, in India and to 50+ countries.'],
             ['Can I return a piece?', 'Ready-to-ship pieces can be returned within 15 days, unworn and with certificates and packaging. Custom and made-to-order pieces cannot be returned, but the exchange promise still applies.'],
             ['Can you make a design I have in mind?', 'Yes. Use “Make a new design” to send us a photo and details, and we will send a quote.'],
+            ['Can I cancel my order?', 'No. Once an order is placed and paid it cannot be cancelled, including made-to-order pieces. Ready-to-ship pieces can still be returned within 15 days of delivery, unworn, under our Returns policy.'],
             ['Can I pay cash on delivery?', 'No. Every order is paid in full online at checkout (UPI, cards, net banking or wallets via Razorpay), including made-to-order pieces. Cash on delivery (COD) is not available.'],
             ['Which courier do you use?', 'BVC Logistics, a specialist carrier for jewellery and valuables. Every parcel is fully insured. Enter your pincode on a product page to see the delivery window.'],
             ['Do prices include GST?', 'Product prices are shown before GST. GST at 3% is added at checkout for delivery in India; exports are zero-rated.'],

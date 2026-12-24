@@ -237,6 +237,7 @@ export default function CheckoutPage() {
                         </button>
                         <p className="text-[10px] text-center text-charcoal/60 mt-3 uppercase tracking-[0.12em] leading-relaxed">
                             Full payment in advance · No cash on delivery<br />
+                            Orders cannot be cancelled once paid<br />
                             256-bit encrypted · Powered by Razorpay<br />
                             Card details never touch our servers
                         </p>

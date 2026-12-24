@@ -10,7 +10,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BAlu891L.css",
+    "file": "assets/app-CqjnNVsq.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -37,7 +37,7 @@
     ]
   },
   "resources/js/components/viewer/PieceViewer3D.jsx": {
-    "file": "assets/PieceViewer3D-DbqcHrPj.js",
+    "file": "assets/PieceViewer3D-zYpeh9eR.js",
     "name": "PieceViewer3D",
     "src": "resources/js/components/viewer/PieceViewer3D.jsx",
     "isDynamicEntry": true,
@@ -49,7 +49,7 @@
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-CyUdSoTh.js",
+    "file": "assets/main-cLwrmJp3.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,

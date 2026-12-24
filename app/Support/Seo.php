@@ -35,10 +35,9 @@ class Seo
         'payment-options' => ['Payment Options', 'How to pay for your Clavira order: UPI, cards, net banking and wallets, paid in full online.'],
         'your-rights' => ['Exercise Your Rights', 'See, correct or delete the personal data Clavira holds about you, or withdraw your consent.'],
         'disclaimer' => ['Disclaimer', 'What the pictures, prices, rates and estimates on this website do and do not promise.'],
-        'cancellation' => ['Cancellation Policy', 'How to cancel an order, and what happens to your payment.'],
+        'cancellation' => ['Cancellation Policy', 'Once an order is placed and paid, it cannot be cancelled.'],
         'price-assurance' => ['Price Assurance', 'How Clavira prices its jewellery, openly and at the day\'s gold rate.'],
         'why-clavira' => ['Why Choose Clavira', 'Fine jewellery, made in India, priced openly and backed in writing.'],
-        'corporate-gifting' => ['Corporate Gifting & Orders', 'Jewellery for teams, clients, milestones and professional bodies, from Clavira.'],
         'cyber-security' => ['Cyber Security Policy', 'How Clavira protects your account, your payments and your data.'],
     ];
 
