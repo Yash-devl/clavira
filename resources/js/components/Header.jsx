@@ -35,6 +35,7 @@ function CurrencySelect() {
 import Logo from './Logo';
 import { POWERMARK } from '../data/powermark';
 import { OCCASIONS } from '../data/occasions';
+import NavIcon from './NavIcon';
 
 // Menu groups that drop down their own pages instead of the category filters.
 const GROUPS = {
@@ -292,13 +293,14 @@ export default function Header() {
                             onMouseEnter={() => openMega(item.cat ?? item.group ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
-                                `${item.wideOnly ? 'hidden 2xl:block ' : ''}text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
+                                `${item.wideOnly ? 'hidden 2xl:flex ' : 'flex '}flex-col items-center gap-1 text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
                                     isActive || (mega && mega === (item.cat ?? item.group))
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`
                                 }`
                             }
                         >
+                            <NavIcon to={item.to} size={20} className="opacity-80" />
                             {item.label}
                         </NavLink>
                     ))}
@@ -455,8 +457,9 @@ export default function Header() {
                                         <NavLink
                                             to={item.to}
                                             onClick={() => setMenuOpen(false)}
-                                            className="font-display text-2xl text-charcoal hover:text-gold transition-colors"
+                                            className="inline-flex items-center gap-3 font-display text-2xl text-charcoal hover:text-gold transition-colors"
                                         >
+                                            <NavIcon to={item.to} size={22} className="text-gold-ink" />
                                             {item.label}
                                         </NavLink>
                                         {item.group && (
