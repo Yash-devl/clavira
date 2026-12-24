@@ -10,7 +10,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DnUxPB2p.css",
+    "file": "assets/app-BqiTwPp7.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -37,7 +37,7 @@
     ]
   },
   "resources/js/components/viewer/PieceViewer3D.jsx": {
-    "file": "assets/PieceViewer3D-CN4TVbUS.js",
+    "file": "assets/PieceViewer3D-Qj1vnCpo.js",
     "name": "PieceViewer3D",
     "src": "resources/js/components/viewer/PieceViewer3D.jsx",
     "isDynamicEntry": true,
@@ -49,14 +49,15 @@
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-8XIp8wxs.js",
+    "file": "assets/main-BdrnRODO.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
     "dynamicImports": [
       "resources/js/components/tryon/JewelleryStage3D.js",
       "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs",
-      "resources/js/components/viewer/PieceViewer3D.jsx"
+      "resources/js/components/viewer/PieceViewer3D.jsx",
+      "node_modules/@mediapipe/tasks-vision/vision_bundle.mjs"
     ]
   }
 }
