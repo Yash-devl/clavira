@@ -53,8 +53,8 @@ class CatalogController extends Controller
                 'poster' => is_file(public_path('images/videos/home.jpg')) ? 'images/videos/home.jpg' : null,
             ] : null,
             'contact' => [
-                'whatsapp' => config('clavira.whatsapp'),
-                'phone' => config('clavira.phone'),
+                'whatsapp' => \App\Support\Contact::whatsapp(),
+                'phone' => \App\Support\Contact::phone(),
                 'email' => config('clavira.email'),
                 'instagram' => config('clavira.instagram'),
             ],

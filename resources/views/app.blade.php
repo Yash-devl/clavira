@@ -6,8 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $claviraConfig = [
-            'whatsapp' => config('clavira.whatsapp'),
-            'phone' => config('clavira.phone'),
+            'whatsapp' => \App\Support\Contact::whatsapp(),
+            'phone' => \App\Support\Contact::phone(),
             'email' => config('clavira.email'),
             'instagram' => config('clavira.instagram'),
             'countries' => \App\Support\Countries::forSelect(),

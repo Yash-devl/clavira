@@ -146,12 +146,14 @@ const ICONS = {
     Call: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',
     WhatsApp: 'M3 21l1.7-5A8.5 8.5 0 1112 20.5a8.6 8.6 0 01-4-1L3 21z M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2L9 9z',
     Email: 'M3 6h18v12H3z M3 7l9 6 9-6',
+    Chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',
 };
 const CONTACT = (() => {
     const c = window.__CLAVIRA ?? {};
     const real = (v) => v && !/0{9}$/.test(String(v).replace(/\D/g, ''));
     return [
         real(c.phone) && ['Call', c.phone, `tel:${String(c.phone).replace(/\s/g, '')}`],
+        ['Chat', 'Ask us anything', '#help'],
         real(c.whatsapp) && ['WhatsApp', `+${c.whatsapp}`, `https://wa.me/${c.whatsapp}`],
         c.email && ['Email', c.email, `mailto:${c.email}`],
     ].filter(Boolean);
@@ -201,7 +203,9 @@ export default function Footer() {
                 {CONTACT.length > 0 && (
                     <div className="border-t border-white/10 mt-14 pt-8 flex flex-wrap gap-x-12 gap-y-5">
                         {CONTACT.map(([label, value, href]) => (
-                            <a key={label} href={href} className="group flex items-center gap-3" {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                            <a key={label} href={href} className="group flex items-center gap-3"
+                                {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                                {...(href === '#help' ? { onClick: (e) => { e.preventDefault(); window.dispatchEvent(new Event('clavira:help')); } } : {})}>
                                 <span className="w-10 h-10 rounded-full border border-white/20 group-hover:border-gold-light flex items-center justify-center text-gold-light">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
                                         <path d={ICONS[label]} strokeLinecap="round" strokeLinejoin="round" />
@@ -216,7 +220,21 @@ export default function Footer() {
                     </div>
                 )}
 
-                <details className="group border-t border-white/10 mt-14 pt-8">
+                {/* Brand text (Joyalukkas / Indriya references), in Clavira's own words. */}
+                <section aria-label="Why Clavira" className="border-t border-white/10 mt-14 pt-8 grid md:grid-cols-2 gap-x-12 gap-y-4 text-[13px] leading-relaxed text-white/55">
+                    <div>
+                        <h3 className="text-white/85 font-medium mb-2">Clavira: fine jewellery, online and made in India</h3>
+                        <p>Lab-grown and natural diamond jewellery and Jadau Kundan heritage pieces, set in BIS-hallmarked gold and priced openly at the day&rsquo;s gold rate, with every charge shown.</p>
+                    </div>
+                    <ul className="space-y-1.5">
+                        <li><span className="text-white/85">Hallmarked and certified:</span> BIS-hallmarked gold, IGI-certified lab-grown diamonds.</li>
+                        <li><span className="text-white/85">Exchange and sell back:</span> no making-charge deduction on exchange, up to 98% of gold value on sell-back.</li>
+                        <li><span className="text-white/85">15-day returns</span> on ready-to-ship pieces, unworn.</li>
+                        <li><span className="text-white/85">Insured delivery</span> across India and to 50+ countries.</li>
+                    </ul>
+                </section>
+
+                <details className="group border-t border-white/10 mt-8 pt-8">
                     <summary className="cursor-pointer list-none flex items-center justify-between eyebrow text-gold-light">
                         Popular Jewellery Collections
                         <span className="text-white/50 transition-transform group-open:rotate-45 text-lg leading-none">+</span>

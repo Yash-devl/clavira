@@ -79,4 +79,22 @@ class SimilarSearchTest extends TestCase
     {
         $this->get('/custom-design?design=LR-0213')->assertOk();
     }
+
+    public function test_the_shipped_library_covers_the_cad_pictures(): void
+    {
+        $codes = array_column(json_decode(file_get_contents(resource_path('data/cad-index.json')), true)['items'], 'code');
+        $this->assertGreaterThanOrEqual(100, count($codes));
+        foreach ($codes as $code) {
+            $this->assertFileExists(public_path("images/cad/{$code}.jpg"));
+        }
+    }
+
+    public function test_placeholder_phone_and_whatsapp_are_never_shown(): void
+    {
+        config(['clavira.whatsapp' => '919000000000', 'clavira.phone' => '+91 90000 00000']);
+        $this->get('/')->assertOk()->assertDontSee('919000000000')->assertDontSee('90000 00000');
+
+        config(['clavira.whatsapp' => '919812345678']);
+        $this->get('/')->assertSee('919812345678');
+    }
 }

@@ -2,10 +2,6 @@
 // runs in the visitor's own browser via MediaPipe. Photos never leave the
 // device; only the catalogue's fingerprints come from the server.
 
-// At or above this, a design-library picture counts as the same design.
-// Tuned on real CAD renders against photos of the same pieces.
-export const EXACT = 0.85;
-
 const MODEL_URL = '/models/embedder/mobilenet_v3_small.tflite';
 let embedderPromise = null;
 
@@ -62,3 +58,4 @@ export function closest(items, query, n = 8) {
     return items.map((it) => ({ ...it, score: similarity(query, it.v) }))
         .sort((a, b) => b.score - a.score).slice(0, n);
 }
+

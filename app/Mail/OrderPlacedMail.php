@@ -29,7 +29,7 @@ class OrderPlacedMail extends Mailable
                 'items' => $this->order->items,
                 'address' => $this->order->shipping_address ?? [],
                 'supportEmail' => config('clavira.email'),
-                'supportPhone' => config('clavira.phone'),
+                'supportPhone' => \App\Support\Contact::phone(),
             ],
         );
     }
