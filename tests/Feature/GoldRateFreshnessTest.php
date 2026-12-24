@@ -22,7 +22,7 @@ class GoldRateFreshnessTest extends TestCase
     }
 
     /** Switch the automatic feed on, as the server will once IBJA is subscribed. */
-    private function enableFeed(string $url = 'https://data-asg.goldprice.org/dbXRates/INR', string $source = 'goldprice'): void
+    private function enableFeed(string $url = 'https://feed.ibja.test/rates', string $source = 'ibja'): void
     {
         config([
             'clavira.gold_rate.auto_fetch' => true,
@@ -94,6 +94,16 @@ class GoldRateFreshnessTest extends TestCase
         $this->assertSame(11448.0, $rates['rate_22k']);
     }
 
+    public function test_goldprice_org_is_never_used_even_if_configured(): void
+    {
+        $this->enableFeed('https://data-asg.goldprice.org/dbXRates/INR', 'goldprice');
+        $this->seedRate(['rate_date' => today()->subDay()->toDateString(), 'effective_at' => now()->subDay()]);
+
+        $this->assertFalse(app(\App\Services\GoldRateService::class)->autoFetchEnabled());
+        $this->getJson('/api/gold-rate')->assertOk();
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'goldprice'));
+    }
+
     public function test_a_stale_rate_self_heals_to_todays_on_read(): void
     {
         $this->enableFeed();
@@ -103,7 +113,7 @@ class GoldRateFreshnessTest extends TestCase
         ]);
 
         $response = $this->getJson('/api/gold-rate')->assertOk()
-            ->assertJsonPath('gold_rate.source', 'goldprice');
+            ->assertJsonPath('gold_rate.source', 'ibja');
 
         // faked feed: 385864.05 / 31.1034768 per gram
         $this->assertEqualsWithDelta(12405.82, $response->json('gold_rate.rate_24k'), 0.01);
