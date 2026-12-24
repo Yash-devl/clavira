@@ -31,6 +31,11 @@ class Seo
         'terms' => ['Terms & Conditions', 'The terms on which we offer this website and our jewellery.'],
         'contact-info' => ['Care & Contact', 'We are here to help — from selection to sizing to certification.'],
         'cookies' => ['Cookie Policy', 'What Clavira stores in your browser, and the choice you have over it.'],
+        'international-shipping' => ['International Shipping', 'Fully insured delivery from India to over 50 countries, with BVC Logistics.'],
+        'payment-options' => ['Payment Options', 'How to pay for your Clavira order: UPI, cards, net banking and wallets, paid in full online.'],
+        'your-rights' => ['Exercise Your Rights', 'See, correct or delete the personal data Clavira holds about you, or withdraw your consent.'],
+        'disclaimer' => ['Disclaimer', 'What the pictures, prices, rates and estimates on this website do and do not promise.'],
+        'cyber-security' => ['Cyber Security Policy', 'How Clavira protects your account, your payments and your data.'],
     ];
 
     private const STATIC_PAGES = [
@@ -321,9 +326,9 @@ class Seo
             'url' => static::base(),
             'logo' => static::base().'/images/brand/clavira-wordmark.png',
             'description' => 'Clavira fine jewellery — lab-grown IGI-certified diamonds and Jadau Kundan heritage in BIS-hallmarked gold.',
-            'email' => config('clavira.email'),
+            'email' => Contact::email(),
             'telephone' => Contact::phone(),
-            'sameAs' => array_values(array_filter([config('clavira.instagram')])),
+            'sameAs' => array_values(Contact::social()),
         ], fn ($v) => $v !== null);
     }
 

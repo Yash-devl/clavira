@@ -8,8 +8,10 @@
         $claviraConfig = [
             'whatsapp' => \App\Support\Contact::whatsapp(),
             'phone' => \App\Support\Contact::phone(),
-            'email' => config('clavira.email'),
-            'instagram' => config('clavira.instagram'),
+            'email' => \App\Support\Contact::email(),
+            'instagram' => \App\Support\Contact::social()['Instagram'] ?? null,
+            'social' => \App\Support\Contact::social(),
+            'store_address' => \App\Support\Contact::get('store_address'),
             'countries' => \App\Support\Countries::forSelect(),
             // Indicative FX (units per INR) for the NRI display layer; charging
             // stays in INR. Empty until the first clavira:fx-fetch succeeds.

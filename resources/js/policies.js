@@ -67,6 +67,62 @@ export const POLICIES = {
             ['Your choice', 'Use “Cookie settings” at the foot of any page to change your choice at any time. Declining optional cookies does not affect shopping.'],
         ],
     },
+    'international-shipping': {
+        title: 'International Shipping',
+        intro: 'Fully insured delivery from India to over 50 countries, with BVC Logistics.',
+        sections: [
+            ['Where we ship', 'We ship from India, fully insured, to over 50 countries through BVC Logistics, a specialist carrier for jewellery and valuables. If your country is not listed at checkout, write to care@clavira.in and we will check for you.'],
+            ['Delivery time', 'Dispatch time is the same as for India: 3–5 business days for ready pieces and 3–5 weeks for made-to-order. Transit time depends on the country and is confirmed with your order.'],
+            ['Delivery charges', 'Delivery is charged at BVC Logistics’ rates for your country. Where checkout does not show the amount, we confirm it with you by email and collect it before dispatch.'],
+            ['Customs duties and taxes', 'Export orders are zero-rated for Indian GST. Customs duties and import taxes levied by the destination country are payable by the recipient.'],
+            ['Prices and currency', 'Prices in other currencies are an indicative conversion for your convenience. Every order is charged in Indian Rupees, and your bank sets the final exchange rate.'],
+        ],
+    },
+    'payment-options': {
+        title: 'Payment Options',
+        intro: 'Every order is paid in full online, through Razorpay.',
+        sections: [
+            ['Ways to pay', 'UPI, debit and credit cards (Visa, Mastercard, RuPay), net banking and popular wallets, all through Razorpay’s secure checkout.'],
+            ['Full payment in advance', 'Every order is paid in full at checkout, including made-to-order and custom pieces. Cash on delivery is not available.'],
+            ['Currency', 'All payments are charged in Indian Rupees (INR). Prices shown in other currencies are indicative only.'],
+            ['Your card details', 'Card, UPI and banking details are entered on Razorpay’s PCI-DSS-compliant page. Clavira never sees or stores them.'],
+            ['Refunds', 'Approved refunds go back to the original payment method, as set out in our Returns policy.'],
+        ],
+    },
+    'your-rights': {
+        title: 'Exercise Your Rights',
+        intro: 'Your personal data is yours. Here is how to see it, correct it or ask us to delete it.',
+        sections: [
+            ['Your rights', 'Under India’s Digital Personal Data Protection Act, 2023 you may ask what personal data we hold about you, ask us to correct or complete it, ask us to erase it, and withdraw any consent you have given.'],
+            ['What you can do yourself', 'Signed in to your account, you can update your name, phone and saved addresses, and remove addresses you no longer use. Use “Cookie settings” at the foot of any page to change your cookie choice.'],
+            ['How to ask us', 'Write to privacy@clavira.in from the email address on your account, saying what you would like us to do. We may ask you to confirm who you are before acting.'],
+            ['What we must keep', 'Tax invoices and order records have to be kept for the period Indian law requires, even after other data is deleted.'],
+            ['Complaints', 'If you are unhappy with our reply, write to us again at privacy@clavira.in. You may also complain to the Data Protection Board of India.'],
+        ],
+    },
+    'disclaimer': {
+        title: 'Disclaimer',
+        intro: 'What the pictures, prices, rates and estimates on this website do and do not promise.',
+        sections: [
+            ['Pictures', 'Images are curated reference designs. As each piece is handcrafted, minor variations in finish, weight and stone placement are natural and expected.'],
+            ['Prices and the gold rate', 'Prices follow the day’s gold rate and are confirmed at checkout. The gold rate shown on this website is for information and is the rate we use; it may differ from rates quoted elsewhere.'],
+            ['Calculators and estimates', 'The old gold exchange calculator, costing estimates and delivery windows are estimates. A final value for old gold is given only after it is weighed and tested in front of you.'],
+            ['Other currencies', 'Prices in other currencies are an indicative conversion. Orders are charged in Indian Rupees.'],
+            ['Links to other websites', 'Links to other websites, such as certificate verification by IGI, are for your convenience. We are not responsible for their content.'],
+        ],
+    },
+    'cyber-security': {
+        title: 'Cyber Security Policy',
+        intro: 'How Clavira protects your account, your payments and your data.',
+        sections: [
+            ['Secure connection', 'Every page of clavira.in is served over an encrypted HTTPS connection.'],
+            ['Payments', 'Payments are taken on Razorpay’s PCI-DSS-compliant checkout. Your card, UPI and banking details never reach our servers.'],
+            ['Your account', 'Passwords are stored only as one-way hashes, and nobody at Clavira can read them. Choose a password you do not use elsewhere.'],
+            ['Our staff', 'Only invited Clavira staff can reach the shop’s admin area, and each sign-in is restricted and recorded.'],
+            ['We will never ask', 'Clavira will never ask for your password, card number, CVV or OTP by phone, email or WhatsApp. If anyone does, it is not us.'],
+            ['Report a problem', 'If you think you have found a security weakness, or receive a suspicious message using our name, write to care@clavira.in.'],
+        ],
+    },
     'about': {
         title: 'About Clavira',
         intro: 'Fine jewellery from India: certified diamonds, hallmarked gold and the Jadau Kundan tradition.',

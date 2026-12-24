@@ -65,60 +65,61 @@ function Newsletter() {
     );
 }
 
-// Grouped the way Indian jewellers' footers are (website plan "Website details"
-// references: Tanishq, CaratLane, PCJ): shop, know your jewellery, customer
-// care, about, policies.
+// Columns follow the Tanishq footer Vikash sent (24 Dec 2026): Useful Links,
+// Information, Contact Us / Chat With Us, then Social, payments and a legal bar.
+const STORE = window.__CLAVIRA?.store_address;
 const LINKS = {
+    'Useful Links': [
+        ['Delivery Information', '/policies/shipping'],
+        ['International Shipping', '/policies/international-shipping'],
+        ['Payment Options', '/policies/payment-options'],
+        ['Track Your Order', '/account/orders'],
+        ['Returns', '/policies/returns'],
+        ['Old Gold Exchange', '/gold-exchange'],
+        STORE ? ['Find a Store', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE)}`] : ['Find a Store', null],
+        ['Exercise Your Rights', '/policies/your-rights'],
+    ],
+    Information: [
+        ['Blog', '/journal'],
+        ['Offers', '/offers'],
+        ['Help & FAQs', '/faq'],
+        ['About Clavira', '/about'],
+        ['Craftsmanship', '/craftsmanship'],
+        ['Exchange & Buy-back', '/policies/exchange'],
+        ['Cookie Policy', '/policies/cookies'],
+    ],
     Shop: [
         ['All Jewellery', '/shop'],
         ['New Arrivals', '/new-arrivals'],
         ['Rings', '/category/rings'],
         ['Necklaces', '/category/necklaces'],
         ['Earrings', '/category/earrings'],
-        ['Bangles', '/category/bangles'],
         ['Bridal', '/bridal'],
         ["Men's", '/men'],
         ['Coloured Diamonds', '/coloured-diamonds'],
         ['The Edits', '/collections'],
+        ['Powermark', '/powermark'],
         ['NRI Collection', '/nri'],
     ],
-    'Know Your Jewellery': [
-        ['Jewellery Guide', '/guides'],
+    'Services & Guides': [
+        ['Make a New Design', '/custom-design'],
+        ['Jewellery Makeover', '/services/makeover'],
+        ['Book a Consultation', '/consultation'],
+        ['Repair & Restoration', '/services/repair'],
         ['Search with a Photo', '/similar'],
-        ['Diamond Guide', '/guides#diamonds'],
-        ['Gold Purity Guide', '/guides#gold'],
-        ['Jewellery Care', '/guides#care'],
-        ['Care, News & Events', '/journal'],
+        ['Jewellery Guide', '/guides'],
         ["Today's Gold Rate", '/gold-rate'],
         ['Gold Rate Alert', '/gold-rate-alert'],
         ['Verify Certificate', '/verify'],
     ],
-    'Customer Care': [
-        ['Track Your Order', '/account/orders'],
-        ['Make a New Design', '/custom-design'],
-        ['Jewellery Makeover', '/services/makeover'],
-        ['Book a Consultation', '/consultation'],
-        ['Offers', '/offers'],
-        ['Repair & Restoration', '/services/repair'],
-        ['Help & FAQs', '/faq'],
-        ['Contact Us', '/contact'],
-    ],
-    About: [
-        ['About Clavira', '/about'],
-        ['Craftsmanship', '/craftsmanship'],
-        ['Powermark', '/powermark'],
-        ['Shop by Occasion', '/occasions'],
-    ],
-    Policies: [
-        ['Shipping', '/policies/shipping'],
-        ['Returns & Exchange', '/policies/returns'],
-        ['Old Gold Exchange Calculator', '/gold-exchange'],
-        ['Exchange & Buy-back', '/policies/exchange'],
-        ['Privacy', '/policies/privacy'],
-        ['Terms', '/policies/terms'],
-        ['Cookie Policy', '/policies/cookies'],
-    ],
 };
+
+const LEGAL = [
+    ['Cyber Security Policy', '/policies/cyber-security'],
+    ['Terms & Conditions', '/policies/terms'],
+    ['Privacy Notice', '/policies/privacy'],
+    ['Disclaimer', '/policies/disclaimer'],
+];
 
 // "Popular jewellery collections" link block (Joyalukkas / Indriya pattern):
 // plain links into filtered listings, useful to shoppers and to search engines.
@@ -141,24 +142,62 @@ const POPULAR = [
     ]],
 ];
 
-// Contact row. A number still at its placeholder (+91 90000 00000) is not shown:
-// a customer must never be given a number that doesn't ring.
+// Contact and social. Details come from Admin > Settings; until one is
+// entered its spot says "Coming soon" and links nowhere (Vikash, 24 Dec:
+// "build it in as placeholders"). Never a made-up number or handle.
 const ICONS = {
     Call: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',
     WhatsApp: 'M3 21l1.7-5A8.5 8.5 0 1112 20.5a8.6 8.6 0 01-4-1L3 21z M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2L9 9z',
     Email: 'M3 6h18v12H3z M3 7l9 6 9-6',
     Chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',
+    Instagram: 'M4 8a4 4 0 014-4h8a4 4 0 014 4v8a4 4 0 01-4 4H8a4 4 0 01-4-4z M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z M17 6.8v.1',
+    Facebook: 'M14 21v-7.5h2.5l.5-3H14V8.8c0-.9.3-1.5 1.6-1.5H17V4.6A20 20 0 0014.8 4.5C12.6 4.5 11 5.8 11 8.3v2.2H8.5v3H11V21',
+    YouTube: 'M3 8.5A3 3 0 015.8 5.6C8 5.4 10 5.3 12 5.3s4 .1 6.2.3A3 3 0 0121 8.5v7a3 3 0 01-2.8 2.9c-2.2.2-4.2.3-6.2.3s-4-.1-6.2-.3A3 3 0 013 15.5z M10 9v6l5-3z',
+    X: 'M4 4l16 16 M20 4L4 20',
 };
-const CONTACT = (() => {
-    const c = window.__CLAVIRA ?? {};
-    const real = (v) => v && !/0{9}$/.test(String(v).replace(/\D/g, ''));
-    return [
-        real(c.phone) && ['Call', c.phone, `tel:${String(c.phone).replace(/\s/g, '')}`],
-        ['Chat', 'Ask us anything', '#help'],
-        real(c.whatsapp) && ['WhatsApp', `+${c.whatsapp}`, `https://wa.me/${c.whatsapp}`],
-        c.email && ['Email', c.email, `mailto:${c.email}`],
-    ].filter(Boolean);
-})();
+const CFG = window.__CLAVIRA ?? {};
+const SOCIAL = CFG.social ?? {};
+const openHelp = (e) => { e.preventDefault(); window.dispatchEvent(new Event('clavira:help')); };
+
+function Icon({ name }) {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+            <path d={ICONS[name]} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
+/** A round icon button; without an href it is a dim "coming soon" placeholder. */
+function RoundIcon({ name, href, onClick }) {
+    const cls = 'w-10 h-10 rounded-full border flex items-center justify-center';
+    if (!href) {
+        return <span title={`${name}: coming soon`} aria-label={`${name}: coming soon`} className={`${cls} border-white/10 text-white/30`}><Icon name={name} /></span>;
+    }
+    return (
+        <a href={href} aria-label={name} onClick={onClick} className={`${cls} border-white/25 text-gold-light hover:border-gold-light`}
+            {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+            <Icon name={name} />
+        </a>
+    );
+}
+
+function ContactColumn() {
+    const soon = <span className="text-sm text-white/40 italic">Coming soon</span>;
+    return (
+        <div className="col-span-2 md:col-span-1">
+            <h3 className="eyebrow text-gold-light mb-4">Contact Us</h3>
+            {CFG.phone ? <a href={`tel:${String(CFG.phone).replace(/[^\d+]/g, '')}`} className="block text-sm text-white/80 hover:text-gold-light">{CFG.phone}</a> : soon}
+            {CFG.email && <a href={`mailto:${CFG.email}`} className="block mt-2 text-sm text-white/70 hover:text-gold-light break-all">{CFG.email}</a>}
+            <h3 className="eyebrow text-gold-light mt-7 mb-4">Chat With Us</h3>
+            {CFG.whatsapp ? <a href={`https://wa.me/${CFG.whatsapp}`} target="_blank" rel="noreferrer" className="block text-sm text-white/80 hover:text-gold-light">+{CFG.whatsapp}</a> : soon}
+            <div className="flex gap-3 mt-5 pt-5 border-t border-white/15 max-w-[11rem]">
+                <RoundIcon name="WhatsApp" href={CFG.whatsapp ? `https://wa.me/${CFG.whatsapp}` : null} />
+                <RoundIcon name="Email" href={CFG.email ? `mailto:${CFG.email}` : null} />
+                <RoundIcon name="Chat" href="#help" onClick={openHelp} />
+            </div>
+        </div>
+    );
+}
 
 const PAYMENTS = ['UPI', 'Visa', 'Mastercard', 'RuPay', 'Net Banking', 'Wallets'];
 
@@ -190,36 +229,29 @@ export default function Footer() {
                             <h3 className="eyebrow text-gold-light mb-5">{title}</h3>
                             <ul className="space-y-3">
                                 {links.map(([label, to]) => (
-                                    <li key={to}>
-                                        <Link to={to} className="text-sm text-white/70 hover:text-gold-light transition-colors">
-                                            {label}
-                                        </Link>
+                                    <li key={label}>
+                                        {!to ? (
+                                            <span className="text-sm text-white/45">{label} <span className="italic text-white/35">(coming soon)</span></span>
+                                        ) : to.startsWith('http') ? (
+                                            <a href={to} target="_blank" rel="noreferrer" className="text-sm text-white/70 hover:text-gold-light transition-colors">{label}</a>
+                                        ) : (
+                                            <Link to={to} className="text-sm text-white/70 hover:text-gold-light transition-colors">{label}</Link>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
                         </nav>
                     ))}
+                    <ContactColumn />
                 </div>
 
-                {CONTACT.length > 0 && (
-                    <div className="border-t border-white/10 mt-14 pt-8 flex flex-wrap gap-x-12 gap-y-5">
-                        {CONTACT.map(([label, value, href]) => (
-                            <a key={label} href={href} className="group flex items-center gap-3"
-                                {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-                                {...(href === '#help' ? { onClick: (e) => { e.preventDefault(); window.dispatchEvent(new Event('clavira:help')); } } : {})}>
-                                <span className="w-10 h-10 rounded-full border border-white/20 group-hover:border-gold-light flex items-center justify-center text-gold-light">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-                                        <path d={ICONS[label]} strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                </span>
-                                <span>
-                                    <span className="block text-[10px] uppercase tracking-[0.2em] text-gold-light">{label}</span>
-                                    <span className="text-sm text-white/75 group-hover:text-gold-light">{value}</span>
-                                </span>
-                            </a>
-                        ))}
+                <div className="border-t border-white/10 mt-14 pt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <h3 className="font-display text-2xl text-white/90">Social</h3>
+                    <div className="flex gap-3">
+                        {['Instagram', 'X', 'Facebook', 'YouTube'].map((name) => <RoundIcon key={name} name={name} href={SOCIAL[name] ?? null} />)}
                     </div>
-                )}
+                    {Object.keys(SOCIAL).length === 0 && <span className="text-sm text-white/40 italic">Coming soon</span>}
+                </div>
 
                 {/* Brand text (Joyalukkas / Indriya references), in Clavira's own words. */}
                 <section aria-label="Why Clavira" className="border-t border-white/10 mt-14 pt-8 grid md:grid-cols-2 gap-x-12 gap-y-4 text-[13px] leading-relaxed text-white/55">
@@ -268,9 +300,9 @@ export default function Footer() {
                         © {new Date().getFullYear()} Clavira. All rights reserved.
                         <CookieSettingsLink />
                     </p>
-                    <p className="text-xs text-white/55 max-w-xl">
-                        Designs shown are curated references; final creations may vary with customization.
-                    </p>
+                    <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                        {LEGAL.map(([label, to]) => <Link key={to} to={to} className="text-white/65 hover:text-gold-light">{label}</Link>)}
+                    </nav>
                 </div>
             </div>
         </footer>

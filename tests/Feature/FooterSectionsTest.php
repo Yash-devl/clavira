@@ -1,0 +1,42 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\Contact;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\BuildsShop;
+use Tests\TestCase;
+
+/** Tanishq-style footer (Vikash, 24 Dec): new pages, and contact details staff enter later. */
+class FooterSectionsTest extends TestCase
+{
+    use BuildsShop, RefreshDatabase;
+
+    public function test_new_footer_pages_are_served_and_in_the_sitemap(): void
+    {
+        foreach (['international-shipping' => 'International Shipping', 'payment-options' => 'Payment Options',
+            'your-rights' => 'Exercise Your Rights', 'disclaimer' => 'Disclaimer', 'cyber-security' => 'Cyber Security Policy'] as $slug => $title) {
+            $this->get("/policies/$slug")->assertOk()->assertSee("<title>$title | Clavira</title>", false);
+            $this->get('/sitemap.xml')->assertSee("/policies/$slug", false);
+        }
+    }
+
+    public function test_no_social_page_is_invented_and_staff_details_reach_the_site(): void
+    {
+        Storage::fake();
+        Contact::save([]);
+        $this->get('/')->assertOk()->assertSee('"social":[]', false)->assertDontSee('instagram.com/clavira', false);
+
+        $this->putJson('/api/admin/contact-details', ['phone' => '+91 98765 43210'])->assertUnauthorized();
+        $this->actingAs($this->makeAdmin());
+        $this->putJson('/api/admin/contact-details', ['instagram' => 'http://insecure.example'])->assertStatus(422);
+        $this->putJson('/api/admin/contact-details', [
+            'phone' => '+91 98765 43210', 'whatsapp' => '+91 98765 43210', 'email' => 'care@clavira.in',
+            'instagram' => 'https://www.instagram.com/example', 'store_address' => '1 Example Road, Mumbai 400001',
+        ])->assertOk()->assertJsonPath('instagram', 'https://www.instagram.com/example');
+
+        $this->get('/')->assertSee('+91 98765 43210', false)->assertSee('"whatsapp":"919876543210"', false)
+            ->assertSee('1 Example Road', false)->assertSee('https:\/\/www.instagram.com\/example', false);
+    }
+}

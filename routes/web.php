@@ -136,6 +136,8 @@ Route::prefix('api')->group(function () {
             Route::get('/product-codes', [ProductAdminController::class, 'codes']);
             Route::get('/similar/products', [\App\Http\Controllers\SimilarController::class, 'products']);
             Route::get('/delivery', [\App\Http\Controllers\DeliveryController::class, 'show']);
+            Route::get('/contact-details', [\App\Http\Controllers\Admin\ContactSettingsController::class, 'show']);
+            Route::put('/contact-details', [\App\Http\Controllers\Admin\ContactSettingsController::class, 'update']);
             Route::post('/delivery', [\App\Http\Controllers\DeliveryController::class, 'upload']);
             Route::delete('/delivery', [\App\Http\Controllers\DeliveryController::class, 'clear']);
             Route::post('/similar/index', [\App\Http\Controllers\SimilarController::class, 'store']);

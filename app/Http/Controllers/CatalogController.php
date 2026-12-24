@@ -55,8 +55,8 @@ class CatalogController extends Controller
             'contact' => [
                 'whatsapp' => \App\Support\Contact::whatsapp(),
                 'phone' => \App\Support\Contact::phone(),
-                'email' => config('clavira.email'),
-                'instagram' => config('clavira.instagram'),
+                'email' => \App\Support\Contact::email(),
+                'instagram' => \App\Support\Contact::social()['Instagram'] ?? null,
             ],
         ]);
     }

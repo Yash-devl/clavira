@@ -2,21 +2,67 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Storage;
+
 /**
- * Clavira's phone and WhatsApp numbers, or null while they are still the
- * all-zeros placeholders in config/clavira.php. A customer must never be
- * given a number that doesn't ring.
+ * Clavira's contact details: phone, WhatsApp, email, social pages and store
+ * address. Staff enter them in Admin > Settings (kept in storage, no database
+ * change); the server .env / config/clavira.php values are the fallback.
+ * A phone or WhatsApp still at the all-zeros placeholder counts as not set:
+ * a customer must never be given a number that doesn't ring.
  */
 class Contact
 {
+    public const FILE = 'settings/contact.json';
+
+    public const KEYS = ['phone', 'whatsapp', 'email', 'instagram', 'facebook', 'youtube', 'x', 'store_address'];
+
+    /** The handover .env.example shipped this guessed handle; nobody confirmed it. */
+    private const PLACEHOLDER_URLS = ['https://instagram.com/clavira'];
+
+    public static function saved(): array
+    {
+        return Storage::exists(self::FILE) ? (json_decode(Storage::get(self::FILE), true) ?: []) : [];
+    }
+
+    public static function save(array $values): void
+    {
+        Storage::put(self::FILE, json_encode(array_intersect_key($values, array_flip(self::KEYS))));
+    }
+
+    public static function get(string $key): ?string
+    {
+        $value = self::saved()[$key] ?? config("clavira.$key");
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
     public static function phone(): ?string
     {
-        return self::real(config('clavira.phone'));
+        return self::real(self::get('phone'));
     }
 
     public static function whatsapp(): ?string
     {
-        return self::real(config('clavira.whatsapp'));
+        $value = self::real(self::get('whatsapp'));
+
+        return $value === null ? null : preg_replace('/\D/', '', $value);
+    }
+
+    public static function email(): ?string
+    {
+        return self::get('email');
+    }
+
+    /** @return array<string, string> label => https URL, only the ones set */
+    public static function social(): array
+    {
+        return array_filter([
+            'Instagram' => self::get('instagram'),
+            'Facebook' => self::get('facebook'),
+            'YouTube' => self::get('youtube'),
+            'X' => self::get('x'),
+        ], fn ($url) => is_string($url) && str_starts_with($url, 'https://') && ! in_array(rtrim($url, '/'), self::PLACEHOLDER_URLS, true));
     }
 
     private static function real(?string $value): ?string

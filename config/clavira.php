@@ -9,7 +9,13 @@ return [
 
     'phone' => env('CLAVIRA_PHONE', '+91 90000 00000'),
     'email' => env('CLAVIRA_EMAIL', 'care@clavira.in'),
-    'instagram' => env('CLAVIRA_INSTAGRAM', 'https://instagram.com/clavira'),
+    // Social pages and the store address. Blank until Vikash sends the real ones:
+    // the footer's Social row and "Find a Store" only appear once set.
+    'instagram' => env('CLAVIRA_INSTAGRAM'),
+    'facebook' => env('CLAVIRA_FACEBOOK'),
+    'youtube' => env('CLAVIRA_YOUTUBE'),
+    'x' => env('CLAVIRA_X'),
+    'store_address' => env('CLAVIRA_STORE_ADDRESS'),
 
     // Automated gold-rate ingestion (clavira:gold-rate-fetch + the storefront's
     // lazy freshness check in GoldRateService::ensureFresh).
