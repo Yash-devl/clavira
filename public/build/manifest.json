@@ -37,7 +37,7 @@
     ]
   },
   "resources/js/components/viewer/PieceViewer3D.jsx": {
-    "file": "assets/PieceViewer3D-CL9fqlUp.js",
+    "file": "assets/PieceViewer3D-BWuqqOEb.js",
     "name": "PieceViewer3D",
     "src": "resources/js/components/viewer/PieceViewer3D.jsx",
     "isDynamicEntry": true,
@@ -49,7 +49,7 @@
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-BrBnfU2X.js",
+    "file": "assets/main-B3bBb8c4.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
