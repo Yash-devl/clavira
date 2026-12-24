@@ -53,7 +53,13 @@ class Countries
         return (bool) static::attr($code, 'domestic');
     }
 
-    /** Flat insured-shipping charge in INR for the market. */
+    /** True when no BVC rate is set for the market, so delivery is quoted before dispatch. */
+    public static function shippingQuoted(?string $code): bool
+    {
+        return ! is_numeric(static::attr($code, 'shipping'));
+    }
+
+    /** Flat insured-shipping charge in INR for the market (0 when not set). */
     public static function shipping(?string $code): float
     {
         $value = static::attr($code, 'shipping');
@@ -83,6 +89,7 @@ class Countries
                 'currency' => $c['currency'],
                 'domestic' => (bool) ($c['domestic'] ?? false),
                 'shipping' => round((float) ($c['shipping'] ?? 0), 2),
+                'shipping_quoted' => ! is_numeric($c['shipping'] ?? null),
             ],
             array_keys(static::all()),
             static::all(),

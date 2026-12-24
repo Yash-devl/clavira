@@ -39,8 +39,8 @@ export default function CheckoutPage() {
     const phoneCode = market.dial ?? '+91';
 
     // Mirror of CheckoutController's pricing: GST only for domestic delivery,
-    // flat insured shipping for exports. The server remains authoritative.
-    const shipping = market.domestic ? 0 : (market.shipping ?? 0);
+    // flat BVC shipping where a rate is set. The server remains authoritative.
+    const shipping = market.shipping ?? 0;
     const tax = market.domestic ? cart.tax : 0;
     const payable = Math.round((cart.subtotal + shipping + tax) * 100) / 100;
 
@@ -217,7 +217,7 @@ export default function CheckoutPage() {
                             )}
                             <div className="flex justify-between text-charcoal/60">
                                 <span>Insured Shipping</span>
-                                <span>{shipping > 0 ? formatPrice(shipping) : 'Complimentary'}</span>
+                                <span className="text-right">{market.shipping_quoted ? 'At BVC rates, confirmed before dispatch' : shipping > 0 ? formatPrice(shipping) : 'Complimentary'}</span>
                             </div>
                             <div className="flex justify-between font-medium text-lg pt-2"><span>Total</span><span className="text-gold">{formatPrice(payable)}</span></div>
                             <p className="text-right text-xs"><ApproxPrice value={payable} /></p>
@@ -236,6 +236,7 @@ export default function CheckoutPage() {
                             {placing ? 'Processing…' : 'Pay Securely'}
                         </button>
                         <p className="text-[10px] text-center text-charcoal/60 mt-3 uppercase tracking-[0.12em] leading-relaxed">
+                            Full payment in advance · No cash on delivery<br />
                             256-bit encrypted · Powered by Razorpay<br />
                             Card details never touch our servers
                         </p>

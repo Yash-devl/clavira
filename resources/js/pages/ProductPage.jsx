@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import DeliveryCheck from '../components/DeliveryCheck';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api';
 import { diamondLabel, formatPrice, metalLabel } from '../format';
@@ -377,6 +378,8 @@ export default function ProductPage() {
                             Enquire / Customise
                         </Link>
                     </div>
+
+                    <DeliveryCheck slug={product.slug} />
 
                     <p className="text-[11px] text-charcoal/60 mt-4 leading-relaxed">
                         ✦ Made to order · Dispatched fully insured{product.diamond_type === 'lab_grown' ? ' · Lab-grown diamonds, IGI certified' : product.diamond_type === 'natural' ? ' · Natural diamonds' : ''}

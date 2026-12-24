@@ -18,7 +18,11 @@ class CountriesTest extends TestCase
     public function test_shipping_and_lookups_are_case_insensitive_and_safe(): void
     {
         $this->assertSame(0.0, Countries::shipping('IN'));
+        $this->assertSame(0.0, Countries::shipping('ae')); // placeholders removed: no BVC rate yet
+        $this->assertTrue(Countries::shippingQuoted('AE'));
+        config(['countries.list.AE.shipping' => '4500']);
         $this->assertSame(4500.0, Countries::shipping('ae'));
+        $this->assertFalse(Countries::shippingQuoted('AE'));
         $this->assertSame('India', Countries::name('in'));
         $this->assertSame('XX', Countries::name('XX'));      // unknown: raw code, never a crash
         $this->assertSame(0.0, Countries::shipping('XX'));
