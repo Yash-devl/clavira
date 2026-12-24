@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 class RateAlertMail extends Mailable
@@ -28,8 +29,14 @@ class RateAlertMail extends Mailable
     public function content(): Content
     {
         return new Content(view: 'emails.rate-alert', with: [
-            'stopUrl' => url('/gold-rate-alert?stop='.$this->alert->token),
+            'stopUrl' => \App\Support\Unsubscribe::url((string) $this->alert->email),
             'rateDate' => ($this->rate->rate_date ?? $this->rate->effective_at)?->format('j M Y'),
         ]);
+    }
+
+    /** Lets mail apps show their own unsubscribe button. */
+    public function headers(): Headers
+    {
+        return new Headers(text: ['List-Unsubscribe' => '<'.\App\Support\Unsubscribe::url((string) $this->alert->email).'>']);
     }
 }
