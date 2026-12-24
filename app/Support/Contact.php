@@ -20,6 +20,9 @@ class Contact
     /** The handover .env.example shipped this guessed handle; nobody confirmed it. */
     private const PLACEHOLDER_URLS = ['https://instagram.com/clavira'];
 
+    /** Shipped as the handover default; Vikash asked to keep email blank until he confirms one. */
+    private const PLACEHOLDER_EMAILS = ['care@clavira.in'];
+
     public static function saved(): array
     {
         return Storage::exists(self::FILE) ? (json_decode(Storage::get(self::FILE), true) ?: []) : [];
@@ -51,7 +54,13 @@ class Contact
 
     public static function email(): ?string
     {
-        return self::get('email');
+        $saved = trim((string) (self::saved()['email'] ?? ''));
+        if ($saved !== '') {
+            return $saved; // entered by staff in Admin > Settings: always shown
+        }
+        $fallback = self::get('email');
+
+        return $fallback && ! in_array(strtolower($fallback), self::PLACEHOLDER_EMAILS, true) ? $fallback : null;
     }
 
     /** @return array<string, string> label => https URL, only the ones set */

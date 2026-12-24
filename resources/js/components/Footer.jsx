@@ -188,6 +188,7 @@ function ContactColumn() {
             <h3 className="eyebrow text-gold-light mb-4">Contact Us</h3>
             {CFG.phone ? <a href={`tel:${String(CFG.phone).replace(/[^\d+]/g, '')}`} className="block text-sm text-white/80 hover:text-gold-light">{CFG.phone}</a> : soon}
             {CFG.email && <a href={`mailto:${CFG.email}`} className="block mt-2 text-sm text-white/70 hover:text-gold-light break-all">{CFG.email}</a>}
+            <Link to="/contact" className="block mt-2 text-sm text-white/70 hover:text-gold-light">Send us a message</Link>
             <h3 className="eyebrow text-gold-light mt-7 mb-4">Chat With Us</h3>
             {CFG.whatsapp ? <a href={`https://wa.me/${CFG.whatsapp}`} target="_blank" rel="noreferrer" className="block text-sm text-white/80 hover:text-gold-light">+{CFG.whatsapp}</a> : soon}
             <div className="flex gap-3 mt-5 pt-5 border-t border-white/15 max-w-[11rem]">

@@ -8,7 +8,8 @@ return [
     'whatsapp' => env('CLAVIRA_WHATSAPP', '919000000000'),
 
     'phone' => env('CLAVIRA_PHONE', '+91 90000 00000'),
-    'email' => env('CLAVIRA_EMAIL', 'care@clavira.in'),
+    // Not shown until Vikash confirms a mailbox (24 Dec 2026: "keep a placeholder blank").
+    'email' => env('CLAVIRA_EMAIL'),
     // Social pages and the store address. Blank until Vikash sends the real ones:
     // the footer's Social row and "Find a Store" only appear once set.
     'instagram' => env('CLAVIRA_INSTAGRAM'),

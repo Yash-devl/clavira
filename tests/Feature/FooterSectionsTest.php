@@ -27,6 +27,8 @@ class FooterSectionsTest extends TestCase
         Storage::fake();
         Contact::save([]);
         $this->get('/')->assertOk()->assertSee('"social":[]', false)->assertDontSee('instagram.com/clavira', false);
+        config(['clavira.email' => 'care@clavira.in']); // the old default, not a confirmed mailbox
+        $this->get('/')->assertSee('"email":null', false)->assertDontSee('care@clavira.in', false);
 
         $this->putJson('/api/admin/contact-details', ['phone' => '+91 98765 43210'])->assertUnauthorized();
         $this->actingAs($this->makeAdmin());
@@ -37,6 +39,6 @@ class FooterSectionsTest extends TestCase
         ])->assertOk()->assertJsonPath('instagram', 'https://www.instagram.com/example');
 
         $this->get('/')->assertSee('+91 98765 43210', false)->assertSee('"whatsapp":"919876543210"', false)
-            ->assertSee('1 Example Road', false)->assertSee('https:\/\/www.instagram.com\/example', false);
+            ->assertSee('1 Example Road', false)->assertSee('"email":"care@clavira.in"', false)->assertSee('https:\/\/www.instagram.com\/example', false);
     }
 }

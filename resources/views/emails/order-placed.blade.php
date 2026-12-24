@@ -136,8 +136,8 @@
     </table>
 
     <p style="margin:0; font-size:12px; color:#9a8f7d;">
-        Questions about this order? Write to
-        <a href="mailto:{{ $supportEmail }}" style="color:#b08d57;">{{ $supportEmail }}</a>
-        @if ($supportPhone) or call {{ $supportPhone }}, @endif quoting {{ $order->order_no }}.
+        Questions about this order?
+        @if ($supportEmail) Write to <a href="mailto:{{ $supportEmail }}" style="color:#b08d57;">{{ $supportEmail }}</a>@else Reply through <a href="{{ rtrim(config('app.url'), '/') }}/contact" style="color:#b08d57;">our contact page</a>@endif
+        @if ($supportPhone) or call {{ $supportPhone }},@endif quoting {{ $order->order_no }}.
     </p>
 @endcomponent

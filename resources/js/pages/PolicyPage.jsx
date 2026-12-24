@@ -32,8 +32,8 @@ export default function PolicyPage({ page = null }) {
                     ))}
                 </div>
                 <p className="text-[11px] text-charcoal/60 mt-16 pt-8 border-t border-gold/20 leading-relaxed">
-                    This policy is provided for guidance and may be updated. For any query, please write to
-                    care@clavira.in or reach us through the Contact page.
+                    This policy is provided for guidance and may be updated. For any query, please reach us
+                    through the <a href="/contact" className="underline">Contact page</a>.
                 </p>
             </section>
         </main>
