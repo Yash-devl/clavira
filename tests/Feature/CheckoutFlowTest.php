@@ -50,7 +50,7 @@ class CheckoutFlowTest extends TestCase
         $response = $this->postJson('/api/checkout', $this->shippingForm())->assertOk();
 
         $order = Order::firstOrFail();
-        $this->assertSame($customer->id, $order->user_id);
+        $this->assertSame($customer->id, $order->user_id); // no BVC rate set: nothing charged, quoted before dispatch
         $this->assertSame(100000.0, $order->subtotal);
         $this->assertSame(0.0, (float) $order->shipping);
         $this->assertSame(3000.0, $order->tax);            // 3% GST
@@ -61,6 +61,7 @@ class CheckoutFlowTest extends TestCase
 
     public function test_export_order_is_zero_rated_and_pays_flat_shipping(): void
     {
+        config(['countries.list.AE.shipping' => 4500]); // a BVC rate set via SHIPPING_AE
         $product = $this->makeProduct(['base_price' => 195000.00]);
         $customer = $this->makeCustomer();
 

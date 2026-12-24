@@ -118,6 +118,8 @@ export default function Settings() {
             </Card>
 
             <SimilarIndex />
+
+            <DeliveryPincodes />
         </div>
     );
 }
@@ -167,6 +169,51 @@ function SimilarIndex() {
                 </button>
                 {busy && <span className="text-sm text-gold-ink">{busy}</span>}
             </div>
+        </Card>
+    );
+}
+
+/** BVC pincode list for "Check delivery" on product pages. */
+function DeliveryPincodes() {
+    const [info, setInfo] = useState(null);
+    const [file, setFile] = useState(null);
+    const [days, setDays] = useState(3);
+    const [msg, setMsg] = useState('');
+    const load = () => api.get('/admin/delivery').then(({ data }) => { setInfo(data); setDays(data.default_days); });
+    useEffect(() => { load(); }, []);
+
+    const upload = async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('default_days', days);
+        try {
+            const { data } = await api.post('/admin/delivery', fd);
+            setMsg(`Loaded ${data.count} pincodes. "Check delivery" is now on product pages.`);
+            load();
+        } catch (err) {
+            setMsg(err.response?.data?.message ?? 'Could not read that file.');
+        }
+    };
+
+    return (
+        <Card title="Delivery pincodes (BVC)">
+            <p className="text-sm text-charcoal/70 mb-3">
+                Export the serviceable pincodes from your BVC Universe account as a CSV. Put the pincode in the first column and,
+                optionally, the transit days in the second (1 for BVC&rsquo;s 24-hour areas, 2 for 48-hour). The product page adds
+                dispatch time to these days: 3&ndash;5 days for ready pieces, 3&ndash;5 weeks for made-to-order. Until a list is
+                uploaded, the check stays hidden.
+            </p>
+            <p className="text-sm mb-4">
+                {info?.count ? `${info.count} pincodes loaded, updated ${new Date(info.updated_at).toLocaleString('en-IN')}.` : 'No list uploaded: the check is hidden.'}
+            </p>
+            <form onSubmit={upload} className="flex flex-wrap items-end gap-4">
+                <Field label="CSV file"><input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files[0])} className="text-sm" /></Field>
+                <Field label="Days when blank"><input type="number" min="1" max="30" value={days} onChange={(e) => setDays(e.target.value)} className={inputCls + ' w-24'} /></Field>
+                <button disabled={!file} className="btn-gold !py-2.5 !px-6 disabled:opacity-50">Upload</button>
+                {info?.count > 0 && <button type="button" className="text-sm text-maroon" onClick={async () => { await api.delete('/admin/delivery'); setMsg('Check delivery switched off.'); load(); }}>Remove list</button>}
+            </form>
+            {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
         </Card>
     );
 }

@@ -13,21 +13,23 @@
 // an export for tax purposes: zero-rated GST, with any import duty collected by
 // the destination country from the recipient.
 //
-// `shipping` is the flat insured-shipping charge in INR. Domestic shipping is
-// free; the international figures are INDICATIVE placeholders pending real
-// courier quotes from the client — override per market via env if needed
-// before real international orders are taken.
+// `shipping` is the flat insured-shipping charge in INR, set per market with
+// SHIPPING_<CODE> in the server .env. Clavira ships with BVC Logistics and
+// charges BVC's rates (Vikash, 24 Dec 2026); BVC publishes no e-commerce rate
+// card, so no figure is set here. Unset = nothing is charged at checkout and
+// the customer is told delivery is quoted at BVC's rates and paid before
+// dispatch. The old 4,500-6,500 figures were placeholders and are gone.
 
 return [
     'default' => 'IN',
 
     'list' => [
-        'IN' => ['name' => 'India', 'dial' => '+91', 'currency' => 'INR', 'domestic' => true, 'shipping' => 0],
-        'AE' => ['name' => 'United Arab Emirates', 'dial' => '+971', 'currency' => 'AED', 'domestic' => false, 'shipping' => (float) env('SHIPPING_AE', 4500)],
-        'US' => ['name' => 'United States', 'dial' => '+1', 'currency' => 'USD', 'domestic' => false, 'shipping' => (float) env('SHIPPING_US', 6500)],
-        'GB' => ['name' => 'United Kingdom', 'dial' => '+44', 'currency' => 'GBP', 'domestic' => false, 'shipping' => (float) env('SHIPPING_GB', 6000)],
-        'SG' => ['name' => 'Singapore', 'dial' => '+65', 'currency' => 'SGD', 'domestic' => false, 'shipping' => (float) env('SHIPPING_SG', 4500)],
-        'AU' => ['name' => 'Australia', 'dial' => '+61', 'currency' => 'AUD', 'domestic' => false, 'shipping' => (float) env('SHIPPING_AU', 6500)],
-        'CA' => ['name' => 'Canada', 'dial' => '+1', 'currency' => 'CAD', 'domestic' => false, 'shipping' => (float) env('SHIPPING_CA', 6500)],
+        'IN' => ['name' => 'India', 'dial' => '+91', 'currency' => 'INR', 'domestic' => true, 'shipping' => env('SHIPPING_IN')],
+        'AE' => ['name' => 'United Arab Emirates', 'dial' => '+971', 'currency' => 'AED', 'domestic' => false, 'shipping' => env('SHIPPING_AE')],
+        'US' => ['name' => 'United States', 'dial' => '+1', 'currency' => 'USD', 'domestic' => false, 'shipping' => env('SHIPPING_US')],
+        'GB' => ['name' => 'United Kingdom', 'dial' => '+44', 'currency' => 'GBP', 'domestic' => false, 'shipping' => env('SHIPPING_GB')],
+        'SG' => ['name' => 'Singapore', 'dial' => '+65', 'currency' => 'SGD', 'domestic' => false, 'shipping' => env('SHIPPING_SG')],
+        'AU' => ['name' => 'Australia', 'dial' => '+61', 'currency' => 'AUD', 'domestic' => false, 'shipping' => env('SHIPPING_AU')],
+        'CA' => ['name' => 'Canada', 'dial' => '+1', 'currency' => 'CAD', 'domestic' => false, 'shipping' => env('SHIPPING_CA')],
     ],
 ];
