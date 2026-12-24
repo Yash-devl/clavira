@@ -80,6 +80,7 @@ Route::prefix('api')->group(function () {
     Route::post('/rate-alerts', [\App\Http\Controllers\RateAlertController::class, 'store'])->middleware('throttle:6,1');
     Route::post('/rate-alerts/{token}/stop', [\App\Http\Controllers\RateAlertController::class, 'stop'])->middleware('throttle:20,1');
     Route::get('/offers', [\App\Http\Controllers\ContentController::class, 'offers']);
+    Route::get('/similar-index', [\App\Http\Controllers\SimilarController::class, 'index']);
     Route::get('/posts', [\App\Http\Controllers\ContentController::class, 'posts']);
     Route::get('/posts/{slug}', [\App\Http\Controllers\ContentController::class, 'post']);
     Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:10,1');
@@ -132,6 +133,8 @@ Route::prefix('api')->group(function () {
             Route::post('/products/{product}/images', [ProductAdminController::class, 'uploadImage']);
             Route::delete('/products/{product}/images/{image}', [ProductAdminController::class, 'deleteImage']);
             Route::get('/product-codes', [ProductAdminController::class, 'codes']);
+            Route::get('/similar/products', [\App\Http\Controllers\SimilarController::class, 'products']);
+            Route::post('/similar/index', [\App\Http\Controllers\SimilarController::class, 'store']);
             Route::get('/product-codes/next', [ProductAdminController::class, 'nextCode']);
             Route::post('/products/{product}/media', [ProductAdminController::class, 'uploadMedia']);
             Route::delete('/products/{product}/media', [ProductAdminController::class, 'clearMedia']);

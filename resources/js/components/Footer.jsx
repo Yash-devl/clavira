@@ -84,6 +84,7 @@ const LINKS = {
     ],
     'Know Your Jewellery': [
         ['Jewellery Guide', '/guides'],
+        ['Search with a Photo', '/similar'],
         ['Diamond Guide', '/guides#diamonds'],
         ['Gold Purity Guide', '/guides#gold'],
         ['Jewellery Care', '/guides#care'],

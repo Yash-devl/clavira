@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../api';
 import { rateDateLabel } from '../format';
 import { Card, Field, Money, StatusBadge, inputCls } from './ui';
+import { fingerprint, toImage } from '../similar';
 
 export default function Settings() {
     const [rates, setRates] = useState(null);
@@ -115,6 +116,50 @@ export default function Settings() {
                     </table>
                 </div>
             </Card>
+
+            <SimilarIndex />
         </div>
+    );
+}
+
+/** "Search with a photo": rebuild the design fingerprints after adding or changing products. */
+function SimilarIndex() {
+    const [info, setInfo] = useState(null);
+    const [busy, setBusy] = useState('');
+    const load = () => api.get('/admin/similar/products').then(({ data }) => setInfo(data));
+    useEffect(() => { load(); }, []);
+
+    const rebuild = async () => {
+        const items = [];
+        const list = info.products;
+        for (let i = 0; i < list.length; i++) {
+            setBusy(`Reading ${i + 1} of ${list.length}…`);
+            try {
+                items.push({ slug: list[i].slug, v: await fingerprint(await toImage('/' + list[i].photo)) });
+            } catch { /* a missing photo just leaves that design out */ }
+        }
+        setBusy('Saving…');
+        try {
+            const { data } = await api.post('/admin/similar/index', { model: 'mobilenet_v3_small', items });
+            setBusy(`Done: ${data.saved} of ${list.length} designs can now be found by photo.`);
+            load();
+        } catch {
+            setBusy('Could not save. Please try again.');
+        }
+    };
+
+    return (
+        <Card title="Search with a photo">
+            <p className="text-sm text-charcoal/70 mb-3">
+                After adding products or changing their main photo, rebuild so shoppers can find them by photo. It runs in this browser and takes about a minute.
+                {info?.built_at ? ` Last rebuilt ${new Date(info.built_at).toLocaleString('en-IN')}.` : ' Using the copy built at release.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+                <button type="button" disabled={!info || (busy && !busy.startsWith('Done') && !busy.startsWith('Could'))} onClick={rebuild} className="btn-gold !py-2.5 !px-6 disabled:opacity-50">
+                    Rebuild ({info?.products.length ?? '…'} designs)
+                </button>
+                {busy && <span className="text-sm text-gold-ink">{busy}</span>}
+            </div>
+        </Card>
     );
 }

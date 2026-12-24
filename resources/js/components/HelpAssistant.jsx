@@ -21,6 +21,7 @@ const PAGES = [
     { to: '/consultation', label: 'Book a consultation', words: 'consultation appointment visit call video talk expert' },
     { to: '/verify', label: 'Verify a certificate', words: 'verify certificate igi bis hallmark huid report' },
     { to: '/guides', label: 'Ring size & care guides', words: 'size sizing ring size guide care clean cleaning store' },
+    { to: '/similar', label: 'Search with a photo', words: 'photo picture image similar like this same design upload find' },
     { to: '/offers', label: 'Current offers', words: 'offer offers bank discount sale coupon code' },
     { to: '/account', label: 'My orders', words: 'order track tracking status my account login' },
     { to: '/bridal', label: 'Bridal collection', words: 'bridal wedding bride engagement' },

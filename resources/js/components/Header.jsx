@@ -233,6 +233,9 @@ export default function Header() {
                             aria-label="Search products"
                             className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm placeholder:text-charcoal/45 focus:outline-none"
                         />
+                        <Link to="/similar" title="Search with a photo" aria-label="Search with a photo" className="shrink-0 p-1 text-charcoal/55 hover:text-gold-ink">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                        </Link>
                     </form>
 
                     <div className="flex items-center gap-1 md:gap-3">
@@ -405,6 +408,11 @@ export default function Header() {
                             />
                             <button type="submit" className="btn-gold !py-2.5 !px-5">Search</button>
                         </form>
+                        <p className="max-w-3xl mx-auto px-4 pb-4 -mt-2">
+                            <Link to="/similar" onClick={() => setSearchOpen(false)} className="inline-flex items-center gap-2 text-sm text-gold-ink underline underline-offset-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg> Search with a photo
+                            </Link>
+                        </p>
                     </motion.div>
                 )}
             </AnimatePresence>

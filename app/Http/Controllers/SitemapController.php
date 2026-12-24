@@ -42,6 +42,7 @@ class SitemapController extends Controller
         'men' => 0.6,
         'bridal' => 0.7,
         'guides' => 0.5,
+        'similar' => 0.4,
         'coloured-diamonds' => 0.5,
         'custom-design' => 0.6,
         'services/makeover' => 0.5,

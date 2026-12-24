@@ -49,6 +49,7 @@ class Seo
         'shop' => ['All Jewellery', 'Every Clavira piece: search and filter by range, metal, stone, purity and budget.'],
         'new-arrivals' => ['New Arrivals', 'The latest Clavira jewellery, from every category.'],
         'guides' => ['Jewellery Guide', 'Diamond 4Cs and shapes, gold purity and the BIS hallmark, certificates and jewellery care.'],
+        'similar' => ['Search with a Photo', 'Upload a photo of a piece you like and see the closest Clavira designs.'],
         'men' => ["Men's Jewellery", "Rings, chains, kadas and brooches for men, across every Clavira range."],
         'bridal' => ['Bridal Jewellery', 'Necklaces, sets and solitaires for the bride.'],
         'coloured-diamonds' => ['Coloured Diamonds', 'Certified fancy-colour diamond jewellery from Clavira.'],
