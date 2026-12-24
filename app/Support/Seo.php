@@ -35,6 +35,8 @@ class Seo
         'payment-options' => ['Payment Options', 'How to pay for your Clavira order: UPI, cards, net banking and wallets, paid in full online.'],
         'your-rights' => ['Exercise Your Rights', 'See, correct or delete the personal data Clavira holds about you, or withdraw your consent.'],
         'disclaimer' => ['Disclaimer', 'What the pictures, prices, rates and estimates on this website do and do not promise.'],
+        'press' => ['Press', 'News and media enquiries for Clavira.'],
+        'careers' => ['Careers', 'Work with Clavira on fine jewellery, made in India.'],
         'cancellation' => ['Cancellation Policy', 'Once an order is placed and paid, it cannot be cancelled.'],
         'price-assurance' => ['Price Assurance', 'How Clavira prices its jewellery, openly and at the day\'s gold rate.'],
         'why-clavira' => ['Why Choose Clavira', 'Fine jewellery, made in India, priced openly and backed in writing.'],
@@ -42,6 +44,13 @@ class Seo
     ];
 
     private const STATIC_PAGES = [
+        'grievance' => ['Grievance Redressal', 'How to raise a complaint with Clavira, and who our Grievance Officer is.'],
+        'gift-cards' => ['Clavira Gift Cards', 'Clavira gift cards are coming soon.'],
+        'privilege-club' => ['Clavira Privé', 'Our members’ club is coming soon.'],
+        'app' => ['The Clavira App', 'The Clavira mobile app is coming soon.'],
+        'gift-message' => ['Gift Video Message', 'Personal video messages with gifts are coming soon.'],
+        'digital-gold' => ['Clavira Digital Gold', 'Digital gold from Clavira is not available yet.'],
+        'gold-savings-plan' => ['Gold Savings Plan', 'A Clavira gold savings plan is not available yet.'],
         'craftsmanship' => ['The Clavira Atelier', 'Hand-finished in India: lost-wax casting, stone setting and the Jadau Kundan tradition, piece by piece.'],
         'powermark' => ['Powermark — Professional Brooches', 'Brooches that mark your profession: Professional, CA, Doctor and Lawyer brooches from Clavira.'],
         'occasions' => ['Shop by Occasion', 'Jewellery for every moment: wedding, birthday, anniversary, party, a thank-you, or just because.'],

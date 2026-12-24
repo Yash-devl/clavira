@@ -5,6 +5,30 @@ import GUIDE_DATA from '../data/guides';
 
 // Setting guide rows: [style, what it suits]; malformed rows are skipped.
 const SETTINGS = (GUIDE_DATA.settings ?? []).filter((r) => r.length === 2 && r[1]);
+// Gemstone rows: [group, name, colour, mineral family].
+const GEMS = (GUIDE_DATA.gemstones ?? []).filter((r) => r.length === 4 && r[1]);
+
+// Plain-language definitions of terms used across the site.
+const GLOSSARY = [
+    ['BIS hallmark', 'The Bureau of Indian Standards mark on gold jewellery. It shows the purity (such as 22K916) and a six-digit HUID code unique to the piece.'],
+    ['HUID', 'Hallmark Unique Identification: the six-character code in a BIS hallmark. You can check it in the BIS CARE app.'],
+    ['Karat (K)', 'How much of the metal is pure gold, out of 24 parts. 22K is 91.6% gold, 18K is 75% and 14K is 58.5%.'],
+    ['Carat (ct)', 'The weight of a diamond or gemstone. One carat is 0.2 grams; a "cent" is a hundredth of a carat.'],
+    ['The 4Cs', 'Cut, colour, clarity and carat weight: the four measures a diamond is graded on.'],
+    ['IGI report', 'A grading report from the International Gemological Institute recording a diamond’s 4Cs and whether it is natural or lab-grown.'],
+    ['Lab-grown diamond', 'A real diamond, chemically and physically the same as a mined one, grown in a laboratory by the CVD or HPHT method.'],
+    ['CVD and HPHT', 'The two ways diamonds are grown: Chemical Vapour Deposition, layer by layer from carbon gas, and High Pressure High Temperature, which recreates conditions deep in the earth.'],
+    ['Natural diamond', 'A diamond formed in the earth over billions of years and mined.'],
+    ['Polki', 'An uncut diamond kept in its natural shape, usually foil-backed, used in heritage Indian jewellery.'],
+    ['Kundan', 'A setting where stones are held in place with thin strips of highly refined gold foil.'],
+    ['Jadau', 'The craft of embedding stones into gold softened by heat, by hand, often combined with Kundan and enamel work.'],
+    ['Meenakari', 'Coloured enamel work, often on the back of Jadau and Kundan pieces.'],
+    ['Making charge', 'The cost of crafting a piece, shown separately from the gold and stones in our price break-up.'],
+    ['Solitaire', 'A ring or pendant set with a single main diamond.'],
+    ['Pavé', 'Many small stones set close together so the metal surface looks paved with diamonds.'],
+    ['Melee', 'Very small diamonds, usually under a fifth of a carat, used as accents.'],
+    ['Rhodium plating', 'A thin layer of rhodium that gives white gold its bright white finish. It can be renewed over time.'],
+];
 
 // "Know your jewellery" (CaratLane / PCJ guides, pld.live education pages in
 // the "Website details" references). General, factual buying guidance only:
@@ -80,7 +104,7 @@ export default function GuidePage() {
                     Diamonds, gold purity, hallmarks, certificates and care: what to look for before you buy.
                 </p>
                 <nav className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Guide sections">
-                    {[['diamonds', 'Diamonds'], ['shapes', 'Shapes'], ['gold', 'Gold & Hallmark'], ['settings', 'Settings'], ['certificates', 'Certificates'], ['care', 'Care']].map(([id, l]) => (
+                    {[['diamonds', 'Diamonds'], ['shapes', 'Shapes'], ['gold', 'Gold & Hallmark'], ['settings', 'Settings'], ['gemstones', 'Gemstones'], ['certificates', 'Certificates'], ['care', 'Care'], ['glossary', 'Glossary']].map(([id, l]) => (
                         <a key={id} href={`#${id}`} className="text-[11px] uppercase tracking-[0.18em] border border-white/25 hover:border-gold-light px-4 py-2">{l}</a>
                     ))}
                 </nav>
@@ -196,6 +220,25 @@ export default function GuidePage() {
                     <Link to="/verify" className="btn-outline mt-6 inline-block">Verify a certificate</Link>
                 </Section>
 
+                <Section id="gemstones" eyebrow="Gemstones Guide" title="Coloured stones at a glance">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm min-w-[520px]">
+                            <thead>
+                                <tr className="text-left text-[11px] uppercase tracking-[0.16em] text-charcoal/60 border-b border-gold/30">
+                                    <th className="py-2 pr-4 font-normal">Stone</th><th className="py-2 pr-4 font-normal">Colour</th><th className="py-2 pr-4 font-normal">Mineral</th><th className="py-2 font-normal">Group</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {GEMS.map(([group, name, colour, family]) => (
+                                    <tr key={name} className="border-b border-gold/10">
+                                        <td className="py-2 pr-4 text-charcoal">{name}</td><td className="py-2 pr-4 text-charcoal/70">{colour}</td><td className="py-2 pr-4 text-charcoal/70">{family}</td><td className="py-2 text-charcoal/60">{group}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </Section>
+
                 <Section id="care" eyebrow="Jewellery Care" title="Keeping it like new">
                     <ul className="grid md:grid-cols-2 gap-x-10 gap-y-4">
                         {CARE.map((t) => (
@@ -206,6 +249,17 @@ export default function GuidePage() {
                         ))}
                     </ul>
                     <Link to="/services/repair" className="btn-outline mt-8 inline-block">Repair &amp; restoration</Link>
+                </Section>
+
+                <Section id="glossary" eyebrow="Glossary" title="Jewellery terms, explained">
+                    <dl className="grid md:grid-cols-2 gap-x-10 gap-y-6">
+                        {GLOSSARY.map(([term, def]) => (
+                            <div key={term}>
+                                <dt className="font-display text-xl text-maroon">{term}</dt>
+                                <dd className="text-sm text-charcoal/75 leading-relaxed mt-1">{def}</dd>
+                            </div>
+                        ))}
+                    </dl>
                 </Section>
             </div>
         </main>

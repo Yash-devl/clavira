@@ -12,6 +12,15 @@
             'instagram' => \App\Support\Contact::social()['Instagram'] ?? null,
             'social' => \App\Support\Contact::social(),
             'store_address' => \App\Support\Contact::get('store_address'),
+            'company' => [
+                'name' => \App\Support\Contact::get('company_name'),
+                'address' => \App\Support\Contact::get('company_address'),
+                'cin' => \App\Support\Contact::get('cin'),
+            ],
+            'grievance' => [
+                'officer' => \App\Support\Contact::get('grievance_officer'),
+                'email' => \App\Support\Contact::get('grievance_email'),
+            ],
             'countries' => \App\Support\Countries::forSelect(),
             // Indicative FX (units per INR) for the NRI display layer; charging
             // stays in INR. Empty until the first clavira:fx-fetch succeeds.

@@ -22,8 +22,13 @@ class ContactSettingsController extends Controller
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ()-]{8,}$/'],
             'whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ()-]{10,}$/'],
             'email' => ['nullable', 'email', 'max:120'],
-            'instagram' => $url, 'facebook' => $url, 'youtube' => $url, 'x' => $url,
+            'instagram' => $url, 'facebook' => $url, 'youtube' => $url, 'x' => $url, 'linkedin' => $url, 'pinterest' => $url,
             'store_address' => ['nullable', 'string', 'max:300'],
+            'company_name' => ['nullable', 'string', 'max:150'],
+            'company_address' => ['nullable', 'string', 'max:300'],
+            'cin' => ['nullable', 'string', 'max:30', 'regex:/^[A-Z0-9]+$/i'],
+            'grievance_officer' => ['nullable', 'string', 'max:120'],
+            'grievance_email' => ['nullable', 'email', 'max:120'],
         ]);
         Contact::save(array_map(fn ($v) => is_string($v) ? trim($v) : null, $d) + array_fill_keys(Contact::KEYS, null));
 

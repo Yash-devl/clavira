@@ -15,7 +15,8 @@ class Contact
 {
     public const FILE = 'settings/contact.json';
 
-    public const KEYS = ['phone', 'whatsapp', 'email', 'instagram', 'facebook', 'youtube', 'x', 'store_address'];
+    public const KEYS = ['phone', 'whatsapp', 'email', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'pinterest', 'store_address',
+        'company_name', 'company_address', 'cin', 'grievance_officer', 'grievance_email'];
 
     /** The handover .env.example shipped this guessed handle; nobody confirmed it. */
     private const PLACEHOLDER_URLS = ['https://instagram.com/clavira'];
@@ -71,6 +72,8 @@ class Contact
             'Facebook' => self::get('facebook'),
             'YouTube' => self::get('youtube'),
             'X' => self::get('x'),
+            'LinkedIn' => self::get('linkedin'),
+            'Pinterest' => self::get('pinterest'),
         ], fn ($url) => is_string($url) && str_starts_with($url, 'https://') && ! in_array(rtrim($url, '/'), self::PLACEHOLDER_URLS, true));
     }
 
