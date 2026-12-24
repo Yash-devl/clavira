@@ -7,7 +7,7 @@ import ProductCard from '../components/ProductCard';
 import TestimonialBand from '../components/TestimonialBand';
 import Counter from '../components/Counter';
 import FeaturedCarousel from '../components/FeaturedCarousel';
-import ExchangeCalculator from '../components/ExchangeCalculator';
+import ExchangePanel from '../components/ExchangePanel';
 
 const GOLD_PROMISES = [
     ['BIS Hallmarked', 'Every piece certified by the Bureau of Indian Standards'],
@@ -172,6 +172,17 @@ export default function HomePage() {
                         </Link>
                     </Reveal>
                 </div>
+            </section>
+
+            {/* ---------- OLD GOLD EXCHANGE (Tanishq-style: photo panel + calculator) ---------- */}
+            <section id="gold-exchange" className="max-w-6xl mx-auto px-4 lg:px-8 pb-24">
+                <Reveal className="text-center mb-8">
+                    <p className="eyebrow text-gold-ink mb-3">Exchange Value</p>
+                    <h2 className="font-display text-3xl md:text-4xl">Calculate Your Old Gold Value</h2>
+                    <p className="mt-3 text-charcoal/60 italic font-display text-lg">Find out what your old gold is worth, at today&rsquo;s rate.</p>
+                    <Link to="/gold-exchange" className="inline-block mt-3 text-[11px] uppercase tracking-[0.18em] text-gold-ink hover:underline">How exchange works →</Link>
+                </Reveal>
+                <Reveal><ExchangePanel rate={data?.gold_rate} /></Reveal>
             </section>
 
             {/* ---------- THE RANGES ---------- */}
@@ -354,29 +365,6 @@ export default function HomePage() {
                         </div>
                     </div>
                 </div>
-            </section>
-
-            {/* ---------- OLD GOLD EXCHANGE (Tanishq-style: photo panel + calculator) ---------- */}
-            <section className="max-w-6xl mx-auto px-4 lg:px-8 pb-24">
-                <Reveal className="text-center mb-8">
-                    <p className="eyebrow text-gold-ink mb-3">Exchange Value</p>
-                    <h2 className="font-display text-3xl md:text-4xl">Calculate Your Old Gold Value</h2>
-                    <p className="mt-3 text-charcoal/60 italic font-display text-lg">Find out what your old gold is worth, at today&rsquo;s rate.</p>
-                </Reveal>
-                <Reveal>
-                    <div className="grid md:grid-cols-[2fr_3fr] overflow-hidden rounded-md border border-gold/25 shadow-sm bg-ivory">
-                        <div className="relative min-h-[340px] md:min-h-full">
-                            <img src="/images/catalog/d2-necklace-07.jpg" alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover object-top" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-45% to-transparent" />
-                            <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                                <p className="font-display text-2xl leading-snug">Your old gold, <em className="text-gold-light">honestly</em> valued.</p>
-                                <p className="mt-2 text-sm text-white/75 italic">No making-charge deduction when you exchange Clavira gold, at the rate we publish every morning.</p>
-                                <Link to="/gold-rate" className="inline-block mt-4 text-[11px] uppercase tracking-[0.18em] text-gold-light hover:underline">Today&rsquo;s gold rate →</Link>
-                            </div>
-                        </div>
-                        <ExchangeCalculator rate={data?.gold_rate} className="!border-0" bare />
-                    </div>
-                </Reveal>
             </section>
 
             {/* ---------- THE EDITS ---------- */}

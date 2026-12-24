@@ -60,6 +60,7 @@ const NAV = [
     // Groups rather than categories: each drops down its own pages (GROUPS).
     { to: '/powermark', label: 'Powermark', group: 'powermark' },
     { to: '/occasions', label: 'Occasions', group: 'occasions' },
+    { to: '/gold-exchange', label: 'Exchange' },
     { to: '/collections', label: 'The Edits', accent: true },
 ];
 
@@ -285,7 +286,7 @@ export default function Header() {
                 </div>
 
                 {/* Desktop nav */}
-                <nav className="hidden lg:flex justify-center gap-2.5 xl:gap-4 2xl:gap-7 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
+                <nav className="hidden lg:flex justify-center gap-2 xl:gap-3 2xl:gap-5 pb-4" aria-label="Primary" onMouseLeave={scheduleClose}>
                     {NAV.map((item) => (
                         <NavLink
                             key={item.to}
@@ -293,7 +294,7 @@ export default function Header() {
                             onMouseEnter={() => openMega(item.cat ?? item.group ?? null)}
                             onClick={() => setMega(null)}
                             className={({ isActive }) =>
-                                `${item.wideOnly ? 'hidden 2xl:flex ' : 'flex '}flex-col items-center gap-1 text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
+                                `${item.wideOnly ? 'hidden 2xl:flex ' : 'flex '}flex-col items-center gap-1 text-[11px] xl:text-[12px] uppercase tracking-[0.07em] xl:tracking-[0.12em] 2xl:tracking-[0.15em] whitespace-nowrap pb-1 border-b transition-colors duration-300 ${
                                     isActive || (mega && mega === (item.cat ?? item.group))
                                         ? 'text-gold border-gold'
                                         : `border-transparent hover:text-gold ${item.accent ? 'text-gold' : 'text-charcoal'}`

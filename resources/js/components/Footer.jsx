@@ -112,6 +112,7 @@ const LINKS = {
     Policies: [
         ['Shipping', '/policies/shipping'],
         ['Returns & Exchange', '/policies/returns'],
+        ['Old Gold Exchange Calculator', '/gold-exchange'],
         ['Exchange & Buy-back', '/policies/exchange'],
         ['Privacy', '/policies/privacy'],
         ['Terms', '/policies/terms'],

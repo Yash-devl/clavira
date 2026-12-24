@@ -20,6 +20,7 @@ import OccasionsPage from './pages/OccasionsPage';
 import NriPage from './pages/NriPage';
 import VerifyPage from './pages/VerifyPage';
 import GoldRatePage from './pages/GoldRatePage';
+import GoldExchangePage from './pages/GoldExchangePage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import ShopPage from './pages/ShopPage';
@@ -109,6 +110,7 @@ export default function App() {
                     <Route path="/nri" element={<NriPage />} />
                     <Route path="/verify" element={<VerifyPage />} />
                     <Route path="/gold-rate" element={<GoldRatePage />} />
+                    <Route path="/gold-exchange" element={<GoldExchangePage />} />
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success" element={<OrderSuccessPage />} />
                     <Route path="/search" element={<ShopPage preset="search" />} />

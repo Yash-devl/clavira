@@ -24,6 +24,7 @@ class SitemapController extends Controller
         'occasions' => 0.7,
         'nri' => 0.6,
         'gold-rate' => 0.7,
+        'gold-exchange' => 0.7,
         'verify' => 0.5,
         'contact' => 0.5,
         'consultation' => 0.5,

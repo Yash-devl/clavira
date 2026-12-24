@@ -39,6 +39,7 @@ class Seo
         'occasions' => ['Shop by Occasion', 'Jewellery for every moment: wedding, birthday, anniversary, party, a thank-you, or just because.'],
         'nri' => ['For Indians Abroad', 'Insured worldwide delivery to 50+ countries, BIS-hallmarked gold and IGI-certified diamonds, bought from anywhere.'],
         'verify' => ['Verify Your Certificate', 'Confirm the authenticity of any Clavira certificate — BIS hallmark and IGI diamond grading.'],
+        'gold-exchange' => ['Old Gold Exchange Calculator', 'Calculate your old gold value at today\'s rate. No making-charge deduction when you exchange Clavira gold; gold from other jewellers is tested in front of you.'],
         'gold-rate' => ["Today's Gold Rate", 'Live 24kt, 22kt, 18kt and 14kt gold rates, and what your Clavira gold is worth on sell-back, at up to 98% of gold value.'],
         'contact' => ['Contact Clavira', 'Speak to a Clavira jewellery advisor about sizing, certification, custom commissions or an existing order.'],
         'consultation' => ['Book a Consultation', 'A private appointment with a Clavira advisor — bridal, solitaire or a bespoke commission.'],

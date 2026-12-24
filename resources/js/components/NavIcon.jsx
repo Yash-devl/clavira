@@ -14,6 +14,7 @@ const ICONS = {
     '/category/mangalsutra': <><path d="M4 3c1 7 4 11 8 12 4-1 7-5 8-12" strokeDasharray="1.5 1.8" /><circle cx="10" cy="17.5" r="2" /><circle cx="14" cy="17.5" r="2" /></>,
     '/powermark': <><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z" /><path d="M12.5 7l-3 5.5h3l-1 4.5 3-5.5h-3z" /></>,
     '/occasions': <><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13" /><path d="M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.5S14 7 12 7z" /></>,
+    '/gold-exchange': <><circle cx="9" cy="9" r="5" /><path d="M15 4.5a5 5 0 010 9" /><path d="M4 17h13l-3-3M20 20H7l3 3" /></>,
     '/collections': <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></>,
 };
 
