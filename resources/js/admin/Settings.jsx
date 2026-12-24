@@ -138,10 +138,17 @@ function SimilarIndex() {
                 items.push({ slug: list[i].slug, v: await fingerprint(await toImage('/' + list[i].photo)) });
             } catch { /* a missing photo just leaves that design out */ }
         }
+        const cad = [];
+        for (let i = 0; i < info.cad.length; i++) {
+            setBusy(`Design library ${i + 1} of ${info.cad.length}…`);
+            try {
+                cad.push({ code: info.cad[i].code, v: await fingerprint(await toImage('/' + info.cad[i].photo)) });
+            } catch { /* skip an unreadable picture */ }
+        }
         setBusy('Saving…');
         try {
-            const { data } = await api.post('/admin/similar/index', { model: 'mobilenet_v3_small', items });
-            setBusy(`Done: ${data.saved} of ${list.length} designs can now be found by photo.`);
+            const { data } = await api.post('/admin/similar/index', { model: 'mobilenet_v3_small', items, cad });
+            setBusy(`Done: ${data.saved} of ${list.length} designs and ${data.cad_saved} library designs can now be found by photo.`);
             load();
         } catch {
             setBusy('Could not save. Please try again.');
@@ -156,7 +163,7 @@ function SimilarIndex() {
             </p>
             <div className="flex flex-wrap items-center gap-4">
                 <button type="button" disabled={!info || (busy && !busy.startsWith('Done') && !busy.startsWith('Could'))} onClick={rebuild} className="btn-gold !py-2.5 !px-6 disabled:opacity-50">
-                    Rebuild ({info?.products.length ?? '…'} designs)
+                    Rebuild ({info ? `${info.products.length} designs, ${info.cad.length} library` : '…'})
                 </button>
                 {busy && <span className="text-sm text-gold-ink">{busy}</span>}
             </div>

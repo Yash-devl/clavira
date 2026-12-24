@@ -30,7 +30,7 @@ function rateFor(rate, k) {
 
 const BUYBACK_SHARE = 0.98;
 
-export default function ExchangeCalculator({ rate, className = '' }) {
+export default function ExchangeCalculator({ rate, className = '', bare = false }) {
     const [weight, setWeight] = useState('');
     const [purity, setPurity] = useState(22);
     // Website plan task 18: gold bought elsewhere is accepted after a purity
@@ -54,6 +54,7 @@ export default function ExchangeCalculator({ rate, className = '' }) {
     return (
         <div className={`border border-gold/25 bg-ivory ${className}`}>
             <div className="p-7 lg:p-9">
+                {!bare && (<>
                 <p className="eyebrow text-gold-ink mb-3">Old Gold Exchange</p>
                 <h3 className="font-display text-2xl md:text-3xl leading-tight">
                     What is your old gold worth today?
@@ -62,8 +63,9 @@ export default function ExchangeCalculator({ rate, className = '' }) {
                     Enter the weight and purity of your existing jewellery for an instant estimate
                     at today&rsquo;s published rate.
                 </p>
+                </>)}
 
-                <fieldset className="mt-7">
+                <fieldset className={bare ? '' : 'mt-7'}>
                     <legend className="block text-[11px] uppercase tracking-[0.18em] text-charcoal/60 mb-2">Karatage</legend>
                     <div className="grid grid-cols-5 gap-2">
                         {PURITIES.map(([k, label]) => (

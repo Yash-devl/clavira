@@ -321,9 +321,9 @@ class Seo
             'logo' => static::base().'/images/brand/clavira-wordmark.png',
             'description' => 'Clavira fine jewellery — lab-grown IGI-certified diamonds and Jadau Kundan heritage in BIS-hallmarked gold.',
             'email' => config('clavira.email'),
-            'telephone' => config('clavira.phone'),
+            'telephone' => Contact::phone(),
             'sameAs' => array_values(array_filter([config('clavira.instagram')])),
-        ]);
+        ], fn ($v) => $v !== null);
     }
 
     /** @param array<int, array{0: string, 1: string}> $crumbs */

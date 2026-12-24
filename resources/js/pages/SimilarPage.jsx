@@ -10,6 +10,8 @@ import { closest, fingerprint, loadEmbedder, toImage } from '../similar';
  */
 export default function SimilarPage() {
     const [index, setIndex] = useState(null);
+    const [cad, setCad] = useState([]);
+    const [library, setLibrary] = useState([]);
     const [preview, setPreview] = useState(null);
     const [state, setState] = useState('idle'); // idle | working | done | error
     const [error, setError] = useState('');
@@ -17,7 +19,7 @@ export default function SimilarPage() {
     const input = useRef(null);
 
     useEffect(() => {
-        api.get('/similar-index').then(({ data }) => setIndex(data.items)).catch(() => setIndex([]));
+        api.get('/similar-index').then(({ data }) => { setIndex(data.items); setCad(data.cad ?? []); }).catch(() => setIndex([]));
         loadEmbedder().catch(() => {}); // warm up while they pick a photo
     }, []);
     useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -26,10 +28,16 @@ export default function SimilarPage() {
         if (!file) return;
         if (!file.type.startsWith('image/')) { setError('Please choose a photo (JPG, PNG or HEIC).'); setState('error'); return; }
         setPreview(URL.createObjectURL(file));
-        setState('working'); setError(''); setResults([]);
+        setState('working'); setError(''); setResults([]); setLibrary([]);
         try {
             const img = await toImage(file);
             const q = await fingerprint(img);
+            // First our design library (ready-to-make CAD designs), then pieces on sale.
+            // Many solitaires look alike to the model, so these are "possible
+            // matches", never claimed as exact.
+            // 0.7: a copy of a library picture (resized, cropped, recompressed)
+            // scores 0.78-0.89; real photos of other pieces never passed 0.63.
+            setLibrary(closest(cad, q, 4).filter((d) => d.score >= 0.7));
             setResults(closest(index ?? [], q, 8));
             setState('done');
         } catch (e) {
@@ -76,9 +84,26 @@ export default function SimilarPage() {
                     {state === 'done' && results.length === 0 && (
                         <p className="text-center text-charcoal/70">No designs to compare with yet. Please try again later.</p>
                     )}
+                    {library.length > 0 && (
+                        <div className="mb-14">
+                            <h2 className="font-display text-2xl md:text-3xl text-center">Possible matches in our design library</h2>
+                            <p className="text-center text-sm text-charcoal/65 mt-2 mb-8">Ready-to-make designs that look like your photo. Pick the one you mean and we will quote for it.</p>
+                            <ul className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                                {library.map((d) => (
+                                    <li key={d.code} className="bg-white rounded border border-gold/20 overflow-hidden">
+                                        <img src={`/${d.image}`} alt={`Design ${d.code}`} loading="lazy" className="w-full aspect-square object-contain bg-white" />
+                                        <div className="p-3 text-center">
+                                            <p className="font-display text-lg">Design {d.code}</p>
+                                            <Link to={`/custom-design?design=${encodeURIComponent(d.code)}`} className="mt-2 inline-block text-[11px] uppercase tracking-[0.18em] text-gold-ink underline underline-offset-2">Get this made</Link>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     {results.length > 0 && (
                         <>
-                            <h2 className="font-display text-2xl md:text-3xl text-center mb-8">Closest designs</h2>
+                            <h2 className="font-display text-2xl md:text-3xl text-center mb-8">{library.length ? 'Similar pieces in our collection' : 'Closest designs'}</h2>
                             <ul className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                                 {results.map((r) => (
                                     <li key={r.slug}>

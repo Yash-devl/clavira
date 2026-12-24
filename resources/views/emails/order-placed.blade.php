@@ -138,6 +138,6 @@
     <p style="margin:0; font-size:12px; color:#9a8f7d;">
         Questions about this order? Write to
         <a href="mailto:{{ $supportEmail }}" style="color:#b08d57;">{{ $supportEmail }}</a>
-        or call {{ $supportPhone }}, quoting {{ $order->order_no }}.
+        @if ($supportPhone) or call {{ $supportPhone }}, @endif quoting {{ $order->order_no }}.
     </p>
 @endcomponent

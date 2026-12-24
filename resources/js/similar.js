@@ -58,3 +58,4 @@ export function closest(items, query, n = 8) {
     return items.map((it) => ({ ...it, score: similarity(query, it.v) }))
         .sort((a, b) => b.score - a.score).slice(0, n);
 }
+

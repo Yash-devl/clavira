@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { formatPrice, diamondLabel } from '../format';
 import WishlistButton from './WishlistButton';
 import QuickViewModal from './QuickViewModal';
+import { useCurrentOffer } from '../offer';
 
 export default function ProductCard({ product }) {
     const [quickView, setQuickView] = useState(false);
+    const offer = useCurrentOffer();
     const [playing, setPlaying] = useState(false);
     const video = useRef(null);
 
@@ -83,6 +85,9 @@ export default function ProductCard({ product }) {
                     <p className="font-display italic text-[15px] xl:text-[17px] text-gold-ink mt-1">
                         {product.on_request ? 'Price on request' : formatPrice(product.price)}
                     </p>
+                    {offer && !product.on_request && (
+                        <p className="text-[11px] text-gold-ink/90 mt-1 truncate" title={offer.title}>{offer.title}</p>
+                    )}
                 </div>
             </Link>
 

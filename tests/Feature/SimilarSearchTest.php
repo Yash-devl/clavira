@@ -49,4 +49,52 @@ class SimilarSearchTest extends TestCase
         $this->get('/similar')->assertOk()->assertSee('Search with a Photo');
         $this->get('/models/embedder/mobilenet_v3_small.tflite')->assertOk();
     }
+
+    public function test_library_designs_are_offered_only_while_their_picture_exists(): void
+    {
+        Storage::fake();
+        $dir = public_path(\App\Http\Controllers\SimilarController::CAD_DIR);
+        @mkdir($dir, 0777, true);
+        $pic = $dir.'/TEST-LR-0001.jpg';
+        file_put_contents($pic, 'x');
+        $this->makeProduct(['slug' => 'p1']);
+
+        try {
+            $this->actingAs($this->makeAdmin());
+            $this->assertContains('TEST-LR-0001', array_column($this->getJson('/api/admin/similar/products')->json('cad'), 'code'));
+            $this->postJson('/api/admin/similar/index', ['model' => 'mobilenet_v3_small', 'items' => [['slug' => 'p1', 'v' => 'AAAA']],
+                'cad' => [['code' => '../etc', 'v' => 'AAAA']]])->assertStatus(422);
+            $this->postJson('/api/admin/similar/index', ['model' => 'mobilenet_v3_small', 'items' => [['slug' => 'p1', 'v' => 'AAAA']],
+                'cad' => [['code' => 'TEST-LR-0001', 'v' => 'BBBB'], ['code' => 'GONE-0002', 'v' => 'CCCC']]])->assertOk()->assertJsonPath('cad_saved', 2);
+
+            $cad = $this->getJson('/api/similar-index')->json('cad');
+            $this->assertSame([['code' => 'TEST-LR-0001', 'image' => 'images/cad/TEST-LR-0001.jpg', 'v' => 'BBBB']], $cad);
+        } finally {
+            @unlink($pic);
+            @rmdir($dir);
+        }
+    }
+
+    public function test_get_this_made_carries_the_design_code(): void
+    {
+        $this->get('/custom-design?design=LR-0213')->assertOk();
+    }
+
+    public function test_the_shipped_library_covers_the_cad_pictures(): void
+    {
+        $codes = array_column(json_decode(file_get_contents(resource_path('data/cad-index.json')), true)['items'], 'code');
+        $this->assertGreaterThanOrEqual(100, count($codes));
+        foreach ($codes as $code) {
+            $this->assertFileExists(public_path("images/cad/{$code}.jpg"));
+        }
+    }
+
+    public function test_placeholder_phone_and_whatsapp_are_never_shown(): void
+    {
+        config(['clavira.whatsapp' => '919000000000', 'clavira.phone' => '+91 90000 00000']);
+        $this->get('/')->assertOk()->assertDontSee('919000000000')->assertDontSee('90000 00000');
+
+        config(['clavira.whatsapp' => '919812345678']);
+        $this->get('/')->assertSee('919812345678');
+    }
 }

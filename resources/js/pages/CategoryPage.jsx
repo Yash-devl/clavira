@@ -172,6 +172,14 @@ export default function CategoryPage() {
                                 </div>
                             )
                         )}
+                        {/* "Showing 24 / 93" (Tanishq-style) */}
+                        {products?.total > 0 && (
+                            <p className="mt-12 flex justify-center">
+                                <span className="rounded-full border border-gold/40 bg-ivory/80 px-5 py-2 text-sm text-charcoal/75">
+                                    Showing <strong className="text-charcoal">{products.to}</strong> / {products.total}
+                                </span>
+                            </p>
+                        )}
                         {/* Pagination */}
                         {products && products.last_page > 1 && (
                             <div className="flex justify-center gap-2 mt-14">

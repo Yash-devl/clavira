@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 
 // "Make a new design" (website plan task 17) and "Jewellery makeover"
@@ -22,7 +22,12 @@ const TYPES = ['Ring', 'Earrings', 'Pendant', 'Necklace', 'Bangle', 'Bracelet', 
 export default function DesignRequestPage({ kind = 'custom' }) {
     const copy = COPY[kind];
     const blank = { name: '', email: '', phone: '', jewellery_type: '', metal: '', purity: '', approx_weight_g: '', diamond_origin: '', diamond_size: '', budget: '', details: '' };
-    const [form, setForm] = useState(blank);
+    // "Get this made" from a photo-search match in the design library.
+    const [params] = useSearchParams();
+    const design = (params.get('design') ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+    const [form, setForm] = useState(design && kind === 'custom'
+        ? { ...blank, details: `Please quote for design ${design} from your design library (found with Search with a photo).` }
+        : blank);
     const [photos, setPhotos] = useState([]);
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState('');

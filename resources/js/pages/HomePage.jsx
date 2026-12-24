@@ -38,6 +38,15 @@ const heroLine = {
     }),
 };
 
+// Gifting tiles: Clavira's own photos; each opens that occasion's collection.
+const MOMENTS = [
+    { slug: 'wedding', label: 'Wedding', line: 'For the vows, and every day after.', img: '/images/catalog/p38_00.jpg' },
+    { slug: 'anniversary', label: 'Anniversary', line: 'Another year, another reason to shine.', img: '/images/catalog/d2-ring-06.jpg' },
+    { slug: 'birthday', label: 'Birthday', line: 'Kept long after the candles are out.', img: '/images/catalog/p09_05.jpg' },
+    { slug: 'just-because', label: 'Just Because', line: 'No occasion needed.', img: '/images/catalog/d2-pendant-02.jpg' },
+    { slug: 'say-thanks', label: 'Say Thanks', line: 'Gratitude you can wear.', img: '/images/catalog/d2-bracelet-16.jpg' },
+];
+
 export default function HomePage() {
     const [data, setData] = useState(null);
     const [offers, setOffers] = useState([]);
@@ -210,6 +219,32 @@ export default function HomePage() {
                 </section>
             )}
 
+            {/* ---------- GIFTS FOR EVERY MOMENT (PCJ-style story tiles) ---------- */}
+            <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-20">
+                <Reveal className="text-center mb-10">
+                    <p className="eyebrow text-gold-ink mb-3">Gifting</p>
+                    <h2 className="font-display text-3xl md:text-5xl gold-rule">For Every Moment</h2>
+                </Reveal>
+                <div className="flex lg:grid lg:grid-cols-5 gap-3 md:gap-4 overflow-x-auto snap-x pb-2 -mx-4 px-4 lg:mx-0 lg:px-0">
+                    {MOMENTS.map((m) => (
+                        <Link key={m.slug} to={`/collections/${m.slug}`}
+                            className="group relative shrink-0 w-[62%] sm:w-[38%] lg:w-auto snap-start aspect-[3/4] overflow-hidden rounded-sm bg-charcoal">
+                            <img src={m.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                                <p className="eyebrow text-gold-light !text-[10px] mb-1.5">{m.label}</p>
+                                <p className="font-display text-xl leading-snug">{m.line}</p>
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+                <nav aria-label="About Clavira" className="mt-8 grid grid-cols-3 border-y border-gold/25 bg-ivory/70">
+                    {[['/about', 'About Clavira'], ['/craftsmanship', 'Craftsmanship'], ['/custom-design', 'Make a New Design']].map(([to, l], i) => (
+                        <Link key={to} to={to} className={`py-4 text-center text-[11px] sm:text-xs uppercase tracking-[0.18em] text-charcoal/80 hover:text-gold-ink ${i ? 'border-l border-gold/25' : ''}`}>{l}</Link>
+                    ))}
+                </nav>
+            </section>
+
             {/* ---------- VIDEO (only once a film is supplied) ---------- */}
             {data?.home_video && (
                 <section className="bg-[#16070a]">
@@ -321,29 +356,27 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* ---------- OLD GOLD EXCHANGE ---------- */}
-            {/* overflow-x-clip: the slide-in Reveal starts off to the right and
-                would otherwise widen the page on phones until it animates in. */}
-            <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-24 overflow-x-clip">
-                <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                    <Reveal variant="left">
-                        <p className="eyebrow text-gold-ink mb-3">Zero Deduction</p>
-                        <h2 className="font-display text-3xl md:text-4xl leading-tight">
-                            Your old gold, honestly valued.
-                        </h2>
-                        <p className="mt-5 text-charcoal/65 leading-relaxed max-w-lg">
-                            Exchange it toward a new Clavira creation with no making-charge
-                            deduction on the gold value — measured against the rate we publish
-                            every morning, not one you have to take on trust.
-                        </p>
-                        <Link to="/gold-rate" className="btn-outline mt-8 inline-block">
-                            Today&rsquo;s Gold Rate
-                        </Link>
-                    </Reveal>
-                    <Reveal variant="right">
-                        <ExchangeCalculator rate={data?.gold_rate} />
-                    </Reveal>
-                </div>
+            {/* ---------- OLD GOLD EXCHANGE (Tanishq-style: photo panel + calculator) ---------- */}
+            <section className="max-w-6xl mx-auto px-4 lg:px-8 pb-24">
+                <Reveal className="text-center mb-8">
+                    <p className="eyebrow text-gold-ink mb-3">Exchange Value</p>
+                    <h2 className="font-display text-3xl md:text-4xl">Calculate Your Old Gold Value</h2>
+                    <p className="mt-3 text-charcoal/60 italic font-display text-lg">Find out what your old gold is worth, at today&rsquo;s rate.</p>
+                </Reveal>
+                <Reveal>
+                    <div className="grid md:grid-cols-[2fr_3fr] overflow-hidden rounded-md border border-gold/25 shadow-sm bg-ivory">
+                        <div className="relative min-h-[340px] md:min-h-full">
+                            <img src="/images/catalog/d2-necklace-07.jpg" alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover object-top" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-45% to-transparent" />
+                            <div className="absolute inset-x-0 bottom-0 p-6 text-white">
+                                <p className="font-display text-2xl leading-snug">Your old gold, <em className="text-gold-light">honestly</em> valued.</p>
+                                <p className="mt-2 text-sm text-white/75 italic">No making-charge deduction when you exchange Clavira gold, at the rate we publish every morning.</p>
+                                <Link to="/gold-rate" className="inline-block mt-4 text-[11px] uppercase tracking-[0.18em] text-gold-light hover:underline">Today&rsquo;s gold rate →</Link>
+                            </div>
+                        </div>
+                        <ExchangeCalculator rate={data?.gold_rate} className="!border-0" bare />
+                    </div>
+                </Reveal>
             </section>
 
             {/* ---------- THE EDITS ---------- */}

@@ -68,6 +68,12 @@ export default function HelpAssistant() {
 
     useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [chat, open]);
     useEffect(() => { setOpen(false); }, [pathname]);
+    // "Chat with us" links elsewhere (footer) open this panel.
+    useEffect(() => {
+        const show = () => setOpen(true);
+        window.addEventListener('clavira:help', show);
+        return () => window.removeEventListener('clavira:help', show);
+    }, []);
 
     if (pathname.startsWith('/admin') || pathname === '/checkout') return null;
 

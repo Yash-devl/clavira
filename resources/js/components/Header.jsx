@@ -101,6 +101,7 @@ function megaColumns(cat, label) {
         { title: 'By Diamond', links: DIAMOND_OPTS.map(([l, qs, dot]) => ({ label: l, to: `${base}?${qs}`, dot })) },
         { title: 'By Price', links: PRICE_OPTS.map(([l, qs]) => ({ label: l, to: `${base}?${qs}` })) },
         { title: 'By Metal & Purity', links: METAL_OPTS.map(([l, qs, dot]) => ({ label: l, to: `${base}?${qs}`, dot })) },
+        { title: 'By Occasion', links: OCCASIONS.slice(0, 5).map((o) => ({ label: o.label, to: `/collections/${o.slug}` })) },
     ];
 }
 
@@ -346,7 +347,7 @@ export default function Header() {
                                 </Link>
                             </div>
                         ) : (
-                        <div className="max-w-7xl mx-auto px-8 py-9 grid grid-cols-5 gap-8">
+                        <div className="max-w-7xl mx-auto px-8 py-9 grid grid-cols-6 gap-7">
                             {megaColumns(megaCat.cat, megaCat.label).map((col) => (
                                 <div key={col.title}>
                                     <p className="eyebrow text-gold-ink mb-4 !text-[10px]">{col.title}</p>
