@@ -7,6 +7,91 @@ import { Card, Field, Money, StatusBadge, inputCls } from './ui';
 
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
+// Costing with the shop's pricing engine, prefilled from the request.
+function CostingPanel({ request, onUse }) {
+    const [open, setOpen] = useState(false);
+    const [f, setF] = useState({
+        metal_type: request.metal === 'silver' ? 'silver' : 'gold',
+        purity: request.purity ?? 22,
+        net_weight_g: request.approx_weight_g ?? '',
+        diamond_type: request.diamond_origin ?? 'none',
+        diamond_carats: '', diamond_rate_per_ct: '', making_pct: '', other_stone_value: '',
+        rhodium_charge: '', certificate_charge: '', other_charge: '',
+    });
+    const [quote, setQuote] = useState(null);
+    const [err, setErr] = useState('');
+    const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+    const run = async () => {
+        setErr('');
+        try {
+            const clean = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null));
+            const { data } = await api.post('/admin/pricing/estimate', clean);
+            setQuote(data.quote);
+        } catch (e) {
+            setErr(e.response?.data?.message ?? 'Could not cost it.');
+        }
+    };
+
+    if (!open) {
+        return <button type="button" onClick={() => setOpen(true)} className="text-xs text-gold-ink underline">Cost it with the pricing engine</button>;
+    }
+
+    const num = (k, label) => (
+        <Field key={k} label={label}><input type="number" min="0" step="any" value={f[k]} onChange={set(k)} className={inputCls} /></Field>
+    );
+
+    return (
+        <div className="md:col-span-2 border border-gold/25 bg-ivory/60 p-4 space-y-3">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-charcoal/60">Costing: today&rsquo;s rate, 12% making unless set, BIS fee, 3% GST</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <Field label="Metal">
+                    <select value={f.metal_type} onChange={set('metal_type')} className={inputCls}><option value="gold">Gold</option><option value="silver">Silver</option></select>
+                </Field>
+                <Field label="Purity">
+                    <select value={f.purity} onChange={set('purity')} disabled={f.metal_type === 'silver'} className={inputCls}>
+                        {[24, 22, 18, 14].map((k) => <option key={k} value={k}>{k}kt</option>)}
+                    </select>
+                </Field>
+                {num('net_weight_g', 'Net weight (g)')}
+                <Field label="Diamonds">
+                    <select value={f.diamond_type} onChange={set('diamond_type')} className={inputCls}>
+                        <option value="none">None</option><option value="lab_grown">Lab-grown</option><option value="natural">Natural</option><option value="polki">Polki</option>
+                    </select>
+                </Field>
+                {num('diamond_carats', 'Diamond carats')}
+                {num('diamond_rate_per_ct', 'Rate per carat (₹)')}
+                {num('other_stone_value', 'Other stones (₹)')}
+                {num('making_pct', 'Making % (blank = 12)')}
+                {num('rhodium_charge', 'Rhodium (₹)')}
+                {num('certificate_charge', 'Certificate (₹)')}
+                {num('other_charge', 'Others (₹)')}
+                <div className="flex items-end"><button type="button" onClick={run} className="btn-gold !py-2.5 w-full">Calculate</button></div>
+            </div>
+            {err && <p className="text-xs text-maroon">{err}</p>}
+            {quote && (quote.on_request ? (
+                <p className="text-sm text-maroon">Can&rsquo;t price it yet: {quote.reason}.</p>
+            ) : (
+                <div className="text-sm">
+                    <table className="w-full">
+                        <tbody>
+                            {quote.lines.map((l) => (
+                                <tr key={l.key} className="border-t border-gold/15">
+                                    <td className="py-1.5">{l.label}{l.note && <span className="text-charcoal/50 text-xs"> · {l.note}</span>}</td>
+                                    <td className="py-1.5 text-right"><Money value={l.amount} /></td>
+                                </tr>
+                            ))}
+                            <tr className="border-t border-gold/15"><td className="py-1.5">GST</td><td className="py-1.5 text-right"><Money value={quote.gst} /></td></tr>
+                            <tr className="border-t border-gold/30 font-medium"><td className="py-1.5">Total</td><td className="py-1.5 text-right"><Money value={quote.total} /></td></tr>
+                        </tbody>
+                    </table>
+                    <button type="button" onClick={() => onUse(quote.total)} className="btn-outline !py-2 !px-4 mt-3">Use {quote.total.toLocaleString('en-IN')} as the quote</button>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function DesignRequests() {
     const [data, setData] = useState(null);
     const [kind, setKind] = useState('');
@@ -50,6 +135,9 @@ export function DesignRequests() {
                             <div className="flex items-end"><button className="btn-gold !py-2.5 w-full">Save</button></div>
                             <div className="col-span-2"><Field label="Staff notes"><textarea name="staff_notes" rows="2" defaultValue={r.staff_notes ?? ''} className={inputCls} /></Field></div>
                         </form>
+                        <div className="md:col-span-2">
+                            <CostingPanel request={r} onUse={(total) => save(r.id, { status: 'quoted', quote_amount: total, quote_valid_until: r.quote_valid_until?.slice(0, 10) ?? new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), staff_notes: r.staff_notes })} />
+                        </div>
                     </div>
                 </Card>
             ))}
@@ -95,10 +183,22 @@ const BLANK_OFFER = { title: '', bank: '', description: '', terms: '', code: '',
 
 export function Offers() {
     const [offers, setOffers] = useState([]);
+    const [subscribers, setSubscribers] = useState(0);
+    const [note, setNote] = useState('');
     const [form, setForm] = useState(BLANK_OFFER);
     const [editing, setEditing] = useState(null);
     const [error, setError] = useState('');
-    const load = () => api.get('/admin/offers').then(({ data }) => setOffers(data.offers));
+    const load = () => api.get('/admin/offers').then(({ data }) => { setOffers(data.offers); setSubscribers(data.subscribers ?? 0); });
+    const announce = async (o) => {
+        setNote('');
+        try {
+            const { data } = await api.post(`/admin/offers/${o.id}/announce`);
+            setNote(`Emailed ${data.sent} subscriber${data.sent === 1 ? '' : 's'} about “${o.title}”.`);
+            load();
+        } catch (err) {
+            setNote(err.response?.data?.message ?? 'Could not send.');
+        }
+    };
     useEffect(() => { load(); }, []);
     const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
@@ -134,6 +234,10 @@ export function Offers() {
                 </form>
             </Card>
             <Card title="All offers">
+                <p className="text-xs text-charcoal/60 mb-3">
+                    {subscribers} customer{subscribers === 1 ? '' : 's'} asked to hear about offers. “Email subscribers” sends a live offer to them once.
+                </p>
+                {note && <p className="text-sm text-gold-ink mb-3">{note}</p>}
                 {offers.length === 0 && <p className="text-sm text-charcoal/60">None yet.</p>}
                 {offers.map((o) => {
                     const live = o.active && o.starts_on.slice(0, 10) <= today && o.ends_on.slice(0, 10) >= today;
@@ -142,6 +246,9 @@ export function Offers() {
                             <span>{o.title}{o.bank ? ` · ${o.bank}` : ''} <span className="text-charcoal/50">({fmt(o.starts_on)} – {fmt(o.ends_on)})</span></span>
                             <span className="flex gap-3 shrink-0">
                                 <span className={live ? 'text-gold-ink' : 'text-charcoal/50'}>{live ? 'Live' : 'Not showing'}</span>
+                                {live && (o.announced_at
+                                    ? <span className="text-charcoal/50">Emailed {fmt(o.announced_at)}</span>
+                                    : <button className="text-gold-ink underline" onClick={() => announce(o)}>Email subscribers</button>)}
                                 <button className="text-gold-ink" onClick={() => { setEditing(o.id); setForm({ ...o }); }}>Edit</button>
                                 <button className="text-maroon" onClick={async () => { await api.delete(`/admin/offers/${o.id}`); load(); }}>Delete</button>
                             </span>

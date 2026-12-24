@@ -50,6 +50,55 @@ class PlanAdminController extends Controller
 
     // ---- Gold-rate alerts (task 19) ----
 
+    /**
+     * Staff costing (handwritten point 5: upload → details → calculation):
+     * the same pricing engine the shop uses, run on details staff enter for a
+     * design request, so a quote and a catalogue price are worked out alike.
+     * Works whether or not the engine is switched on for the storefront.
+     */
+    public function estimate(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'metal_type' => 'required|in:gold,silver',
+            'purity' => 'nullable|integer|in:9,14,18,22,24',
+            'net_weight_g' => 'required|numeric|min:0.01|max:5000',
+            'range' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(config('clavira.ranges', [])))],
+            'making_pct' => 'nullable|numeric|min:0|max:100',
+            'diamond_type' => 'nullable|in:lab_grown,natural,polki,none',
+            'diamond_carats' => 'nullable|numeric|min:0|max:500',
+            'diamond_colour' => 'nullable|string|max:20',
+            'diamond_clarity' => 'nullable|string|max:20',
+            'diamond_rate_per_ct' => 'nullable|numeric|min:0',
+            'other_stone_value' => 'nullable|numeric|min:0',
+            'rhodium_charge' => 'nullable|numeric|min:0',
+            'certificate_charge' => 'nullable|numeric|min:0',
+            'other_charge' => 'nullable|numeric|min:0',
+            'other_charge_note' => 'nullable|string|max:120',
+        ]);
+
+        // Never saved: a stand-in product carrying the entered details.
+        $product = new \App\Models\Product([
+            'metal_type' => $d['metal_type'],
+            'default_purity' => $d['purity'] ?? 22,
+            'net_weight_g' => $d['net_weight_g'],
+            'range' => $d['range'] ?? null,
+            'making_pct' => $d['making_pct'] ?? null,
+            'diamond_type' => $d['diamond_type'] ?? 'none',
+            'diamond_carats' => $d['diamond_carats'] ?? null,
+            'diamond_colour' => $d['diamond_colour'] ?? null,
+            'diamond_clarity' => $d['diamond_clarity'] ?? null,
+            'diamond_rate_per_ct' => $d['diamond_rate_per_ct'] ?? null,
+            'other_stone_value' => $d['other_stone_value'] ?? null,
+            'rhodium_charge' => $d['rhodium_charge'] ?? null,
+            'certificate_charge' => $d['certificate_charge'] ?? null,
+            'other_charge' => $d['other_charge'] ?? null,
+            'other_charge_note' => $d['other_charge_note'] ?? null,
+            'bis_hallmarked' => true,
+        ]);
+
+        return response()->json(['quote' => app(\App\Services\PricingService::class)->quote($product)]);
+    }
+
     public function rateAlerts(): JsonResponse
     {
         return response()->json([
@@ -63,7 +112,24 @@ class PlanAdminController extends Controller
 
     public function offers(): JsonResponse
     {
-        return response()->json(['offers' => Offer::orderByDesc('ends_on')->get()]);
+        $alerts = app(\App\Services\RateAlertService::class);
+
+        return response()->json([
+            'offers' => Offer::orderByDesc('ends_on')->get()
+                ->each(fn ($o) => $o->setAttribute('announced_at', $alerts->offerAnnouncedAt($o))),
+            'subscribers' => RateAlert::where('offers', true)->where('channel', 'email')->distinct()->count('email'),
+        ]);
+    }
+
+    /** Discount reminder (handwritten point 22): email opted-in customers once. */
+    public function announceOffer(Offer $offer): JsonResponse
+    {
+        abort_unless(Offer::current()->whereKey($offer->id)->exists(), 422, 'Only a live offer can be announced.');
+
+        $sent = app(\App\Services\RateAlertService::class)->offer($offer);
+        abort_if($sent === null, 409, 'This offer was already announced.');
+
+        return response()->json(['sent' => $sent]);
     }
 
     public function saveOffer(Request $request, ?Offer $offer = null): JsonResponse

@@ -38,6 +38,9 @@ class SettingsAdminController extends Controller
 
         // Gold-rate alerts that this rate meets go out now (one message each).
         app(\App\Services\RateAlertService::class)->run($rate);
+        // The regular (weekly) rate update rides on staff publishing a rate,
+        // at most once in 7 days, until the server's cron is switched on.
+        app(\App\Services\RateAlertService::class)->weekly($rate);
 
         return response()->json(['rate' => $rate], 201);
     }

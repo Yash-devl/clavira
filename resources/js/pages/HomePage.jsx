@@ -169,7 +169,7 @@ export default function HomePage() {
             {data?.ranges?.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-20">
                     <Reveal className="text-center mb-10">
-                        <p className="eyebrow text-gold-ink mb-3">The Clavira Ranges</p>
+                        <p className="eyebrow text-gold-ink mb-3">Our Exclusive Brands</p>
                         <h2 className="font-display text-3xl md:text-5xl gold-rule">One House, Many Stories</h2>
                     </Reveal>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">

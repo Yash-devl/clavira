@@ -76,3 +76,10 @@ Schedule::call(fn () => app(\App\Services\RateAlertService::class)->run() >= 0)
     ->name('clavira:rate-alerts')
     ->dailyAt('10:00')
     ->withoutOverlapping();
+
+// Regular gold-rate update for those who opted in (at most once in 7 days;
+// publishing a rate also triggers it while the server has no cron).
+Schedule::call(fn () => app(\App\Services\RateAlertService::class)->weekly() >= 0)
+    ->name('clavira:rate-weekly')
+    ->weeklyOn(1, '10:30')
+    ->withoutOverlapping();

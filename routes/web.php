@@ -131,6 +131,8 @@ Route::prefix('api')->group(function () {
             Route::delete('/products/{product}', [ProductAdminController::class, 'destroy']);
             Route::post('/products/{product}/images', [ProductAdminController::class, 'uploadImage']);
             Route::delete('/products/{product}/images/{image}', [ProductAdminController::class, 'deleteImage']);
+            Route::get('/product-codes', [ProductAdminController::class, 'codes']);
+            Route::get('/product-codes/next', [ProductAdminController::class, 'nextCode']);
             Route::post('/products/{product}/media', [ProductAdminController::class, 'uploadMedia']);
             Route::delete('/products/{product}/media', [ProductAdminController::class, 'clearMedia']);
             Route::patch('/products/{product}/images/{image}/primary', [ProductAdminController::class, 'setPrimaryImage']);
@@ -166,6 +168,8 @@ Route::prefix('api')->group(function () {
             Route::get('/repairs', [RepairAdminController::class, 'index']);
             Route::get('/design-requests', [\App\Http\Controllers\Admin\PlanAdminController::class, 'designRequests']);
             Route::patch('/design-requests/{designRequest}', [\App\Http\Controllers\Admin\PlanAdminController::class, 'updateDesignRequest']);
+            Route::post('/offers/{offer}/announce', [\App\Http\Controllers\Admin\PlanAdminController::class, 'announceOffer']);
+            Route::post('/pricing/estimate', [\App\Http\Controllers\Admin\PlanAdminController::class, 'estimate']);
             Route::get('/rate-alerts', [\App\Http\Controllers\Admin\PlanAdminController::class, 'rateAlerts']);
             Route::get('/offers', [\App\Http\Controllers\Admin\PlanAdminController::class, 'offers']);
             Route::post('/offers', [\App\Http\Controllers\Admin\PlanAdminController::class, 'saveOffer']);
