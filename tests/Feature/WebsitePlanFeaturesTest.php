@@ -37,6 +37,9 @@ class WebsitePlanFeaturesTest extends TestCase
 
     public function test_shop_filters_by_budget_range_and_new_and_hides_uncleared_ranges(): void
     {
+        // Since 24 Dec Rajvira and Navira are shown; a range switched off in Admin must still stay hidden.
+        \Illuminate\Support\Facades\Storage::fake();
+        \App\Support\Ranges::setVisibility(['rajvira' => false, 'navira' => false]);
         $this->makeProduct(['name' => 'Cheap', 'base_price' => 40000, 'range' => 'hemvira']);
         $this->makeProduct(['name' => 'Dear', 'base_price' => 400000]);
         $old = $this->makeProduct(['name' => 'Old']);
