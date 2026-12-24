@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
-import { closest, fingerprint, loadEmbedder, toImage } from '../similar';
+import { EXACT, closest, fingerprint, loadEmbedder, toImage } from '../similar';
 
 /**
  * Search with a photo (handwritten point 5): a free model in the visitor's
@@ -10,6 +10,8 @@ import { closest, fingerprint, loadEmbedder, toImage } from '../similar';
  */
 export default function SimilarPage() {
     const [index, setIndex] = useState(null);
+    const [cad, setCad] = useState([]);
+    const [exact, setExact] = useState(null);
     const [preview, setPreview] = useState(null);
     const [state, setState] = useState('idle'); // idle | working | done | error
     const [error, setError] = useState('');
@@ -17,7 +19,7 @@ export default function SimilarPage() {
     const input = useRef(null);
 
     useEffect(() => {
-        api.get('/similar-index').then(({ data }) => setIndex(data.items)).catch(() => setIndex([]));
+        api.get('/similar-index').then(({ data }) => { setIndex(data.items); setCad(data.cad ?? []); }).catch(() => setIndex([]));
         loadEmbedder().catch(() => {}); // warm up while they pick a photo
     }, []);
     useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -26,10 +28,13 @@ export default function SimilarPage() {
         if (!file) return;
         if (!file.type.startsWith('image/')) { setError('Please choose a photo (JPG, PNG or HEIC).'); setState('error'); return; }
         setPreview(URL.createObjectURL(file));
-        setState('working'); setError(''); setResults([]);
+        setState('working'); setError(''); setResults([]); setExact(null);
         try {
             const img = await toImage(file);
             const q = await fingerprint(img);
+            // First: is it exactly one of our library designs? Then: similar pieces on sale.
+            const [best] = closest(cad, q, 1);
+            setExact(best && best.score >= EXACT ? best : null);
             setResults(closest(index ?? [], q, 8));
             setState('done');
         } catch (e) {
@@ -76,9 +81,20 @@ export default function SimilarPage() {
                     {state === 'done' && results.length === 0 && (
                         <p className="text-center text-charcoal/70">No designs to compare with yet. Please try again later.</p>
                     )}
+                    {exact && (
+                        <div className="mb-12 bg-ivory/95 border border-gold/40 rounded-lg p-5 md:p-8 flex flex-col sm:flex-row items-center gap-6">
+                            <img src={`/${exact.image}`} alt={`Design ${exact.code}`} className="w-48 h-48 object-contain bg-white rounded border border-gold/20" />
+                            <div className="text-center sm:text-left">
+                                <p className="eyebrow text-gold-ink mb-2">Exact match in our design library</p>
+                                <p className="font-display text-3xl mb-2">Design {exact.code}</p>
+                                <p className="text-sm text-charcoal/70 mb-5">We have this design ready to make. We will price it at today’s gold rate and send you a quote.</p>
+                                <Link to={`/custom-design?design=${encodeURIComponent(exact.code)}`} className="btn-gold">Get this made</Link>
+                            </div>
+                        </div>
+                    )}
                     {results.length > 0 && (
                         <>
-                            <h2 className="font-display text-2xl md:text-3xl text-center mb-8">Closest designs</h2>
+                            <h2 className="font-display text-2xl md:text-3xl text-center mb-8">{exact ? 'Similar pieces in our collection' : 'Closest designs'}</h2>
                             <ul className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                                 {results.map((r) => (
                                     <li key={r.slug}>
