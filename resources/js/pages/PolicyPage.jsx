@@ -31,10 +31,10 @@ export default function PolicyPage({ page = null }) {
                         </Reveal>
                     ))}
                 </div>
-                <p className="text-[11px] text-charcoal/60 mt-16 pt-8 border-t border-gold/20 leading-relaxed">
+                {!policy.page && <p className="text-[11px] text-charcoal/60 mt-16 pt-8 border-t border-gold/20 leading-relaxed">
                     This policy is provided for guidance and may be updated. For any query, please reach us
                     through the <a href="/contact" className="underline">Contact page</a>.
-                </p>
+                </p>}
             </section>
         </main>
     );

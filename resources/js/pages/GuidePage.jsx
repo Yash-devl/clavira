@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Reveal from '../components/Reveal';
+import GUIDE_DATA from '../data/guides';
+
+// Setting guide rows: [style, what it suits]; malformed rows are skipped.
+const SETTINGS = (GUIDE_DATA.settings ?? []).filter((r) => r.length === 2 && r[1]);
 
 // "Know your jewellery" (CaratLane / PCJ guides, pld.live education pages in
 // the "Website details" references). General, factual buying guidance only:
@@ -76,7 +80,7 @@ export default function GuidePage() {
                     Diamonds, gold purity, hallmarks, certificates and care: what to look for before you buy.
                 </p>
                 <nav className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Guide sections">
-                    {[['diamonds', 'Diamonds'], ['shapes', 'Shapes'], ['gold', 'Gold & Hallmark'], ['certificates', 'Certificates'], ['care', 'Care']].map(([id, l]) => (
+                    {[['diamonds', 'Diamonds'], ['shapes', 'Shapes'], ['gold', 'Gold & Hallmark'], ['settings', 'Settings'], ['certificates', 'Certificates'], ['care', 'Care']].map(([id, l]) => (
                         <a key={id} href={`#${id}`} className="text-[11px] uppercase tracking-[0.18em] border border-white/25 hover:border-gold-light px-4 py-2">{l}</a>
                     ))}
                 </nav>
@@ -167,6 +171,20 @@ export default function GuidePage() {
                             </p>
                             <Link to="/gold-rate" className="inline-block text-[11px] uppercase tracking-[0.18em] text-gold-ink mt-4">Today&rsquo;s gold rate →</Link>
                         </div>
+                    </div>
+                </Section>
+
+                <Section id="settings" eyebrow="Setting Guide" title="How stones are held">
+                    <p className="text-charcoal/70 leading-relaxed max-w-3xl mb-6">
+                        The setting is the metal work that holds a stone. It changes how much light reaches the stone, how secure it is and how the piece sits.
+                    </p>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {SETTINGS.map(([name, use]) => (
+                            <div key={name} className="bg-white/70 border border-gold/20 p-5">
+                                <h3 className="font-display text-xl text-maroon">{name}</h3>
+                                <p className="text-sm text-charcoal/70 mt-1">{use}</p>
+                            </div>
+                        ))}
                     </div>
                 </Section>
 

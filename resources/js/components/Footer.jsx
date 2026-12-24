@@ -74,18 +74,22 @@ const LINKS = {
         ['International Shipping', '/policies/international-shipping'],
         ['Payment Options', '/policies/payment-options'],
         ['Track Your Order', '/account/orders'],
-        ['Returns', '/policies/returns'],
+        ['Returns & Exchange', '/policies/returns'],
+        ['Cancellation Policy', '/policies/cancellation'],
+        ['Buy Back Policy', '/policies/exchange'],
         ['Old Gold Exchange', '/gold-exchange'],
         STORE ? ['Find a Store', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE)}`] : ['Find a Store', null],
         ['Exercise Your Rights', '/policies/your-rights'],
     ],
-    Information: [
+    Company: [
+        ['About Clavira', '/about'],
+        ['Why Choose Us', '/policies/why-clavira'],
+        ['Contact Us', '/contact'],
+        ['Help & FAQs', '/faq'],
+        ['Corporate Gifting', '/policies/corporate-gifting'],
         ['Blog', '/journal'],
         ['Offers', '/offers'],
-        ['Help & FAQs', '/faq'],
-        ['About Clavira', '/about'],
         ['Craftsmanship', '/craftsmanship'],
-        ['Exchange & Buy-back', '/policies/exchange'],
         ['Cookie Policy', '/policies/cookies'],
     ],
     Shop: [
@@ -101,16 +105,23 @@ const LINKS = {
         ['Powermark', '/powermark'],
         ['NRI Collection', '/nri'],
     ],
-    'Services & Guides': [
-        ['Make a New Design', '/custom-design'],
+    'Customer Delight': [
+        ['Price Assurance', '/policies/price-assurance'],
         ['Jewellery Makeover', '/services/makeover'],
+        ['Make a New Design', '/custom-design'],
         ['Book a Consultation', '/consultation'],
         ['Repair & Restoration', '/services/repair'],
         ['Search with a Photo', '/similar'],
-        ['Jewellery Guide', '/guides'],
         ["Today's Gold Rate", '/gold-rate'],
-        ['Gold Rate Alert', '/gold-rate-alert'],
         ['Verify Certificate', '/verify'],
+    ],
+    Guides: [
+        ['Diamond Guide', '/guides#diamonds'],
+        ['Metal Guide', '/guides#gold'],
+        ['Setting Guide', '/guides#settings'],
+        ['Diamond Shapes', '/guides#shapes'],
+        ['Jewellery Care', '/guides#care'],
+        ['Gold Rate Alert', '/gold-rate-alert'],
     ],
 };
 
@@ -209,8 +220,8 @@ export default function Footer() {
         {/* Deep maroon, the product backdrop's colour (Tanishq-style footer). */}
         <footer className="bg-[radial-gradient(120%_90%_at_50%_0%,#4a1820_0%,#2a0c11_55%,#16070a_100%)] text-white/80">
             <div className="max-w-7xl mx-auto px-4 lg:px-8 py-16">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-x-8 gap-y-12">
-                    <div className="col-span-2">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-x-6 gap-y-12">
+                    <div className="col-span-2 md:col-span-3 xl:col-span-2">
                         <Logo light />
                         <p className="mt-6 max-w-md text-sm leading-relaxed text-white/60">
                             Heritage shaped by master craftsmanship, and brilliance refined into a curated
