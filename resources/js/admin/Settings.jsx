@@ -224,7 +224,7 @@ function DeliveryPincodes() {
 const CONTACT_FIELDS = [
     ['phone', 'Phone number', '+91 98xxx xxxxx'],
     ['whatsapp', 'WhatsApp number', '+91 98xxx xxxxx'],
-    ['email', 'Customer care email', 'care@clavira.in'],
+    ['email', 'Customer care email', 'name@yourdomain'],
     ['instagram', 'Instagram page', 'https://www.instagram.com/…'],
     ['facebook', 'Facebook page', 'https://www.facebook.com/…'],
     ['youtube', 'YouTube channel', 'https://www.youtube.com/@…'],

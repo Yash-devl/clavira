@@ -22,7 +22,7 @@ export const POLICIES = {
             ['15-day returns', 'Ready-to-ship pieces may be returned within 15 days of delivery, unworn and in their original condition with all certificates, tags and packaging intact. Refunds are processed to the original payment method within 7–10 business days of inspection.'],
             ['Made-to-order & customised', 'Bespoke, engraved, resized and made-to-order pieces are crafted uniquely for you and are not eligible for return, though our exchange promise below still applies.'],
             ['Lifetime exchange', 'Exchange your Clavira gold jewellery for a new Clavira piece at any time, with no making-charge deduction. Separately, you can sell Clavira gold back for up to 98% of its gold value. Diamonds are eligible for up to 70% value return under our lifetime exchange promise.'],
-            ['How to begin', 'Write to care@clavira.in or contact your jewellery consultant with your order number to initiate a return or exchange.'],
+            ['How to begin', 'Send us a message through our Contact page (clavira.in/contact), or contact your jewellery consultant, with your order number to initiate a return or exchange.'],
         ],
     },
     'exchange': {
@@ -43,7 +43,7 @@ export const POLICIES = {
             ['What we collect', 'Contact and delivery details you provide (name, email, phone, address), your order history, and standard technical data (device, browser, and analytics) used to improve the site.'],
             ['Payments', 'Card, UPI and banking details are handled entirely by our PCI-DSS-compliant payment gateway (Razorpay). Clavira never sees or stores your full payment credentials.'],
             ['How we use it', 'To process and deliver orders, provide support, honour certificates and exchanges, and — only with your consent — to share collection updates.'],
-            ['Your rights', 'You may request access to, correction of, or deletion of your personal data at any time by writing to privacy@clavira.in.'],
+            ['Your rights', 'You may request access to, correction of, or deletion of your personal data at any time by sending us a message through our Contact page (clavira.in/contact).'],
         ],
     },
     'terms': {
@@ -71,7 +71,7 @@ export const POLICIES = {
         title: 'International Shipping',
         intro: 'Fully insured delivery from India to over 50 countries, with BVC Logistics.',
         sections: [
-            ['Where we ship', 'We ship from India, fully insured, to over 50 countries through BVC Logistics, a specialist carrier for jewellery and valuables. If your country is not listed at checkout, write to care@clavira.in and we will check for you.'],
+            ['Where we ship', 'We ship from India, fully insured, to over 50 countries through BVC Logistics, a specialist carrier for jewellery and valuables. If your country is not listed at checkout, send us a message through our Contact page (clavira.in/contact) and we will check for you.'],
             ['Delivery time', 'Dispatch time is the same as for India: 3–5 business days for ready pieces and 3–5 weeks for made-to-order. Transit time depends on the country and is confirmed with your order.'],
             ['Delivery charges', 'Delivery is charged at BVC Logistics’ rates for your country. Where checkout does not show the amount, we confirm it with you by email and collect it before dispatch.'],
             ['Customs duties and taxes', 'Export orders are zero-rated for Indian GST. Customs duties and import taxes levied by the destination country are payable by the recipient.'],
@@ -95,9 +95,9 @@ export const POLICIES = {
         sections: [
             ['Your rights', 'Under India’s Digital Personal Data Protection Act, 2023 you may ask what personal data we hold about you, ask us to correct or complete it, ask us to erase it, and withdraw any consent you have given.'],
             ['What you can do yourself', 'Signed in to your account, you can update your name, phone and saved addresses, and remove addresses you no longer use. Use “Cookie settings” at the foot of any page to change your cookie choice.'],
-            ['How to ask us', 'Write to privacy@clavira.in from the email address on your account, saying what you would like us to do. We may ask you to confirm who you are before acting.'],
+            ['How to ask us', 'Send us a message through our Contact page (clavira.in/contact), using the email address on your account and saying what you would like us to do. We may ask you to confirm who you are before acting.'],
             ['What we must keep', 'Tax invoices and order records have to be kept for the period Indian law requires, even after other data is deleted.'],
-            ['Complaints', 'If you are unhappy with our reply, write to us again at privacy@clavira.in. You may also complain to the Data Protection Board of India.'],
+            ['Complaints', 'If you are unhappy with our reply, write to us again through our Contact page (clavira.in/contact). You may also complain to the Data Protection Board of India.'],
         ],
     },
     'disclaimer': {
@@ -120,7 +120,7 @@ export const POLICIES = {
             ['Your account', 'Passwords are stored only as one-way hashes, and nobody at Clavira can read them. Choose a password you do not use elsewhere.'],
             ['Our staff', 'Only invited Clavira staff can reach the shop’s admin area, and each sign-in is restricted and recorded.'],
             ['We will never ask', 'Clavira will never ask for your password, card number, CVV or OTP by phone, email or WhatsApp. If anyone does, it is not us.'],
-            ['Report a problem', 'If you think you have found a security weakness, or receive a suspicious message using our name, write to care@clavira.in.'],
+            ['Report a problem', 'If you think you have found a security weakness, or receive a suspicious message using our name, send us a message through our Contact page (clavira.in/contact).'],
         ],
     },
     'about': {
@@ -154,7 +154,7 @@ export const POLICIES = {
         title: 'Care & Contact',
         intro: 'We are here to help — from selection to sizing to certification.',
         sections: [
-            ['Client care', 'Email care@clavira.in for orders, exchanges, and certification queries. We respond within one business day.'],
+            ['Client care', 'Send us a message through our Contact page (clavira.in/contact) for orders, exchanges and certification queries.'],
             ['Book a consultation', 'Request a virtual or in-atelier consultation through our Contact page — ideal for bridal and bespoke commissions.'],
             ['Certificate verification', 'Verify any IGI or BIS report number instantly on our Verify Certificate page.'],
         ],

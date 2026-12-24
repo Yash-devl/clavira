@@ -15,7 +15,7 @@ return [
         'postal_code' => env('SELLER_POSTAL_CODE', ''),
         'gstin' => env('SELLER_GSTIN', ''),
         'pan' => env('SELLER_PAN', ''),
-        'email' => env('SELLER_EMAIL', 'care@clavira.in'),
+        'email' => env('SELLER_EMAIL'),
         'phone' => env('SELLER_PHONE', ''),
     ],
 

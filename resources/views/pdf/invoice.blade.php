@@ -91,7 +91,7 @@
                     &nbsp; <span class="muted">PAN:</span> {{ $seller['pan'] }}
                 @endif
                 <br>
-                <span class="muted">{{ $seller['email'] }}@if (trim((string) $seller['phone']) !== '') · {{ $seller['phone'] }}@endif</span>
+                <span class="muted">{{ $seller['email'] ?: 'clavira.in/contact' }}@if (trim((string) $seller['phone']) !== '') · {{ $seller['phone'] }}@endif</span>
             </td>
             <td>
                 <div class="label">Billed &amp; Shipped To</div>
@@ -182,8 +182,8 @@
     </div>
 
     <div class="footer">
-        {{ $dash($seller['legal_name']) }} · {{ $seller['email'] }} · BIS Hallmarked · IGI Certified<br>
-        Questions about this invoice? Write to {{ $seller['email'] }} quoting {{ $invoice->invoice_no }}.
+        {{ $dash($seller['legal_name']) }} · {{ $seller['email'] ?: 'clavira.in' }} · BIS Hallmarked · IGI Certified<br>
+        Questions about this invoice? {{ $seller['email'] ? 'Write to '.$seller['email'] : 'Contact us at clavira.in/contact' }} quoting {{ $invoice->invoice_no }}.
     </div>
 </div>
 </body>

@@ -12,7 +12,7 @@ class ContactSettingsController extends Controller
 {
     public function show(): JsonResponse
     {
-        return response()->json(collect(Contact::KEYS)->mapWithKeys(fn ($k) => [$k => Contact::get($k)]));
+        return response()->json(collect(Contact::KEYS)->mapWithKeys(fn ($k) => [$k => $k === 'email' ? Contact::email() : Contact::get($k)]));
     }
 
     public function update(Request $request): JsonResponse
