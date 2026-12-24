@@ -21,6 +21,10 @@ abstract class TestCase extends BaseTestCase
             'data-asg.goldprice.org/*' => Http::response([
                 'items' => [['curr' => 'INR', 'xauPrice' => 385864.05]], // 12405.94/g
             ]),
+            // Stand-in for the subscribed IBJA feed (same single-quote shape).
+            'feed.ibja.test/*' => Http::response([
+                'items' => [['curr' => 'INR', 'xauPrice' => 385864.05]],
+            ]),
             'open.er-api.com/*' => Http::response([
                 'result' => 'success',
                 'rates' => [
