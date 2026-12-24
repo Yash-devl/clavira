@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 class OfferMail extends Mailable
@@ -27,7 +28,13 @@ class OfferMail extends Mailable
     public function content(): Content
     {
         return new Content(view: 'emails.offer', with: [
-            'stopUrl' => url('/gold-rate-alert?stop='.$this->alert->token),
+            'stopUrl' => \App\Support\Unsubscribe::url((string) $this->alert->email),
         ]);
+    }
+
+    /** Lets mail apps show their own unsubscribe button. */
+    public function headers(): Headers
+    {
+        return new Headers(text: ['List-Unsubscribe' => '<'.\App\Support\Unsubscribe::url((string) $this->alert->email).'>']);
     }
 }

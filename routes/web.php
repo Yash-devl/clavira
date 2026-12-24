@@ -85,6 +85,7 @@ Route::prefix('api')->group(function () {
     Route::get('/posts', [\App\Http\Controllers\ContentController::class, 'posts']);
     Route::get('/posts/{slug}', [\App\Http\Controllers\ContentController::class, 'post']);
     Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:10,1');
+    Route::post('/unsubscribe', [\App\Http\Controllers\NewsletterController::class, 'unsubscribe'])->middleware('throttle:20,1');
 
     // ---- Wishlist (works for guests via session, merges on login) ----
     Route::get('/wishlist', [WishlistController::class, 'index']);
