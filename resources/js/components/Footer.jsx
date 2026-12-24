@@ -86,7 +86,6 @@ const LINKS = {
         ['Why Choose Us', '/policies/why-clavira'],
         ['Contact Us', '/contact'],
         ['Help & FAQs', '/faq'],
-        ['Corporate Gifting', '/policies/corporate-gifting'],
         ['Blog', '/journal'],
         ['Offers', '/offers'],
         ['Craftsmanship', '/craftsmanship'],

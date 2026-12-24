@@ -44,7 +44,6 @@ class SitemapController extends Controller
         'policies/cancellation' => 0.3,
         'policies/price-assurance' => 0.3,
         'policies/why-clavira' => 0.4,
-        'policies/corporate-gifting' => 0.4,
         'about' => 0.5,
         'faq' => 0.5,
         'shop' => 0.8,

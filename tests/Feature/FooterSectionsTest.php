@@ -17,10 +17,16 @@ class FooterSectionsTest extends TestCase
     {
         foreach (['international-shipping' => 'International Shipping', 'payment-options' => 'Payment Options',
             'your-rights' => 'Exercise Your Rights', 'disclaimer' => 'Disclaimer', 'cyber-security' => 'Cyber Security Policy',
-            'cancellation' => 'Cancellation Policy', 'price-assurance' => 'Price Assurance', 'why-clavira' => 'Why Choose Clavira', 'corporate-gifting' => 'Corporate Gifting & Orders'] as $slug => $title) {
+            'cancellation' => 'Cancellation Policy', 'price-assurance' => 'Price Assurance', 'why-clavira' => 'Why Choose Clavira'] as $slug => $title) {
             $this->get("/policies/$slug")->assertOk()->assertSee("<title>".e($title)." | Clavira</title>", false);
             $this->get('/sitemap.xml')->assertSee("/policies/$slug", false);
         }
+    }
+
+    public function test_corporate_gifting_page_is_gone(): void
+    {
+        $this->get('/sitemap.xml')->assertDontSee('corporate-gifting', false);
+        $this->get('/policies/corporate-gifting')->assertDontSee('<title>Corporate', false);
     }
 
     public function test_no_social_page_is_invented_and_staff_details_reach_the_site(): void
