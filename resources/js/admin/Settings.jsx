@@ -119,6 +119,8 @@ export default function Settings() {
 
             <SimilarIndex />
 
+            <ContactDetails />
+
             <DeliveryPincodes />
         </div>
     );
@@ -214,6 +216,56 @@ function DeliveryPincodes() {
                 {info?.count > 0 && <button type="button" className="text-sm text-maroon" onClick={async () => { await api.delete('/admin/delivery'); setMsg('Check delivery switched off.'); load(); }}>Remove list</button>}
             </form>
             {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
+        </Card>
+    );
+}
+
+/** Phone, WhatsApp, email, social pages and store address shown in the footer. */
+const CONTACT_FIELDS = [
+    ['phone', 'Phone number', '+91 98xxx xxxxx'],
+    ['whatsapp', 'WhatsApp number', '+91 98xxx xxxxx'],
+    ['email', 'Customer care email', 'care@clavira.in'],
+    ['instagram', 'Instagram page', 'https://www.instagram.com/…'],
+    ['facebook', 'Facebook page', 'https://www.facebook.com/…'],
+    ['youtube', 'YouTube channel', 'https://www.youtube.com/@…'],
+    ['x', 'X (Twitter)', 'https://x.com/…'],
+    ['store_address', 'Store address', 'Shop no., street, city, pincode'],
+];
+function ContactDetails() {
+    const [form, setForm] = useState({});
+    const [msg, setMsg] = useState('');
+    useEffect(() => { api.get('/admin/contact-details').then(({ data }) => setForm(data)); }, []);
+
+    const save = async (e) => {
+        e.preventDefault();
+        setMsg('');
+        try {
+            const { data } = await api.put('/admin/contact-details', form);
+            setForm(data);
+            setMsg('Saved. The footer and contact links now use these details.');
+        } catch (err) {
+            const errors = err.response?.data?.errors;
+            setMsg(errors ? Object.values(errors).flat().join(' ') : 'Could not save.');
+        }
+    };
+
+    return (
+        <Card title="Contact details & social pages">
+            <p className="text-sm text-charcoal/70 mb-4">
+                Shown in the footer and on the site. Anything left blank shows as &ldquo;Coming soon&rdquo;.
+                Social links must start with https://.
+            </p>
+            <form onSubmit={save} className="grid sm:grid-cols-2 gap-4">
+                {CONTACT_FIELDS.map(([key, label, ph]) => (
+                    <Field key={key} label={label}>
+                        <input value={form[key] ?? ''} placeholder={ph} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={inputCls} />
+                    </Field>
+                ))}
+                <div className="sm:col-span-2 flex items-center gap-4">
+                    <button className="btn-gold !py-2.5 !px-6">Save details</button>
+                    {msg && <p className="text-sm text-gold-ink">{msg}</p>}
+                </div>
+            </form>
         </Card>
     );
 }
