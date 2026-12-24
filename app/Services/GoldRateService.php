@@ -239,6 +239,7 @@ class GoldRateService
         // Gold-rate alerts this rate meets go out now (one message each).
         try {
             app(RateAlertService::class)->run($fresh);
+            app(RateAlertService::class)->weekly($fresh);
         } catch (\Throwable $e) {
             Log::warning('Rate alerts failed after publish', ['error' => $e->getMessage()]);
         }

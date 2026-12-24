@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import api from '../api';
 import { diamondLabel, metalLabel } from '../format';
 import { Card, Field, Money, inputCls } from './ui';
+import CodeBuilder from './CodeBuilder';
 
 const EMPTY = {
     category_id: '', name: '', sku: '', description: '', story: '',
@@ -234,6 +235,14 @@ export default function ProductEdit() {
                             </div>
                         </Field>
                     ))}
+                    <CodeBuilder
+                        form={form}
+                        onCode={(code, gender) => setForm((f) => ({
+                            ...f,
+                            product_code: code,
+                            gender: f.gender || ({ Women: 'women', Men: 'men', Unisex: 'unisex', Kids: 'kids' }[gender] ?? ''),
+                        }))}
+                    />
                     {PRICING_FIELDS.map(([k, label, type]) => (
                         <Field key={k} label={label}>
                             <input type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined}

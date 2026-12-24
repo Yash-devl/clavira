@@ -134,6 +134,29 @@ class ProductAdminController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** The owners' code tree (config/product_codes.php, from the master sheet). */
+    public function codes(): JsonResponse
+    {
+        return response()->json(['codes' => config('product_codes')]);
+    }
+
+    /**
+     * Next free serial for a code prefix such as RG-ENG-SOL-18Y: the highest
+     * serial already used under that prefix, plus one.
+     */
+    public function nextCode(Request $request): JsonResponse
+    {
+        $prefix = strtoupper((string) $request->validate([
+            'prefix' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/'],
+        ])['prefix']);
+
+        $max = Product::where('product_code', 'like', $prefix.'-%')->pluck('product_code')
+            ->map(fn ($c) => preg_match('/^'.preg_quote($prefix, '/').'-(\d{4,})$/', $c, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
+
+        return response()->json(['code' => sprintf('%s-%04d', $prefix, $max + 1)]);
+    }
+
     public function deleteImage(Product $product, ProductImage $image): JsonResponse
     {
         abort_unless($image->product_id === $product->id, 404);

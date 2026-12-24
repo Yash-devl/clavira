@@ -266,7 +266,12 @@ export default function ProductPage() {
                     </div>
 
                     <div className="flex items-start justify-between gap-4">
-                        <h1 className="font-display text-3xl md:text-4xl leading-tight">{product.name}</h1>
+                        <div>
+                            <h1 className="font-display text-3xl md:text-4xl leading-tight">{product.name}</h1>
+                            {product.product_code && (
+                                <p className="text-[11px] uppercase tracking-[0.18em] text-charcoal/55 mt-1.5">Design code {product.product_code}</p>
+                            )}
+                        </div>
                         <WishlistButton productId={product.id} className="mt-1 shrink-0 text-charcoal/60 hover:text-gold" />
                     </div>
                     {data.rating?.count > 0 && (

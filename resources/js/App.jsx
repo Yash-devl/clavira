@@ -5,6 +5,7 @@ import { ConsentProvider, usePageViewTracking } from './consent';
 import { CurrencyProvider } from './currency';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import HelpAssistant from './components/HelpAssistant';
 import TrustBar from './components/TrustBar';
 import CartDrawer from './components/CartDrawer';
 import WhatsAppButton from './components/WhatsAppButton';
@@ -81,6 +82,7 @@ function ShopLayout() {
                     </div>
                     <TrustBar />
                     <Footer />
+                    <HelpAssistant />
                     <WhatsAppButton />
                 </ConsentProvider>
                 </CurrencyProvider>
