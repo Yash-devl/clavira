@@ -430,9 +430,26 @@ body {
 
    `clip` rather than `hidden` on purpose: `overflow-x: hidden` turns the root
    into a scroll container and breaks `position: sticky` on the header, which
-   is how this normally gets "fixed" and then quietly regressed. */
-html {
+   is how this normally gets "fixed" and then quietly regressed.
+
+   The root rule alone does not stop phones panning sideways: mobile browsers
+   still widen the layout viewport to fit anything wider than the screen
+   (innerWidth 420 on a 375px phone), so the whole page shifts left and right
+   under a finger. Clipping <body> as well stops the overflow before it reaches
+   the viewport, for every page, the header, footer and portaled drawers
+   included. `clip` again, so the sticky header keeps working. */
+html,
+body {
     overflow-x: clip;
+}
+
+/* Browsers without `clip` (iOS Safari before 16): `hidden` on <body> is
+   propagated to the viewport while <html> stays visible, so it clips without
+   making <body> a scroll container, and sticky still works. */
+@supports not (overflow-x: clip) {
+    body {
+        overflow-x: hidden;
+    }
 }
 
 /* Category showcase: the turning 360° ring of a category's pieces (CategoryShowcase.jsx). */
