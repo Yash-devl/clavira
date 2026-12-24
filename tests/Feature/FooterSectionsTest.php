@@ -16,8 +16,9 @@ class FooterSectionsTest extends TestCase
     public function test_new_footer_pages_are_served_and_in_the_sitemap(): void
     {
         foreach (['international-shipping' => 'International Shipping', 'payment-options' => 'Payment Options',
-            'your-rights' => 'Exercise Your Rights', 'disclaimer' => 'Disclaimer', 'cyber-security' => 'Cyber Security Policy'] as $slug => $title) {
-            $this->get("/policies/$slug")->assertOk()->assertSee("<title>$title | Clavira</title>", false);
+            'your-rights' => 'Exercise Your Rights', 'disclaimer' => 'Disclaimer', 'cyber-security' => 'Cyber Security Policy',
+            'cancellation' => 'Cancellation Policy', 'price-assurance' => 'Price Assurance', 'why-clavira' => 'Why Choose Clavira', 'corporate-gifting' => 'Corporate Gifting & Orders'] as $slug => $title) {
+            $this->get("/policies/$slug")->assertOk()->assertSee("<title>".e($title)." | Clavira</title>", false);
             $this->get('/sitemap.xml')->assertSee("/policies/$slug", false);
         }
     }
