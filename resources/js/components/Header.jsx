@@ -71,7 +71,6 @@ const DIAMOND_OPTS = [
     ['Lab-Grown Diamond', 'diamond_type=lab_grown', '#cfe3ea'],
     ['Natural Diamond', 'diamond_type=natural', '#e7dcf0'],
     ['Uncut Polki', 'diamond_type=polki', '#efe0c8'],
-    ['Pure Gold', 'diamond_type=none', '#e9d9b0'],
 ];
 const PRICE_OPTS = [
     ['Under ₹50,000', 'max_price=50000'],

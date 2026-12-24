@@ -32,7 +32,7 @@ export const PRESETS = {
     range: { eyebrow: 'The Clavira Ranges', title: '', fixed: {} },
 };
 
-const STONES = [['', 'All'], ['lab_grown', 'Lab-Grown'], ['natural', 'Natural'], ['polki', 'Polki'], ['none', 'Plain Gold']];
+const STONES = [['', 'All'], ['lab_grown', 'Lab-Grown'], ['natural', 'Natural'], ['polki', 'Polki']]; // plain gold stays reachable via the footer's Plain Gold link and metal filters
 const METALS = [['', 'Any metal'], ['yellow', 'Yellow gold'], ['white', 'White gold'], ['rose', 'Rose gold'], ['silver', 'Silver']];
 const PURITIES = [['', 'Any purity'], ['14', '14kt'], ['18', '18kt'], ['22', '22kt']];
 const BUDGETS = [
