@@ -134,6 +134,9 @@ class PricingEngineTest extends TestCase
 
     public function test_an_uncleared_range_name_never_reaches_the_storefront(): void
     {
+        // Since 24 Dec Rajvira and Navira are shown; a range switched off in Admin must still stay hidden.
+        \Illuminate\Support\Facades\Storage::fake();
+        \App\Support\Ranges::setVisibility(['rajvira' => false, 'navira' => false]);
         $piece = $this->hemviraPiece(['range' => 'rajvira']);
         $this->getJson('/api/products/'.$piece->slug)->assertOk()->assertJsonPath('product.range', null);
 
