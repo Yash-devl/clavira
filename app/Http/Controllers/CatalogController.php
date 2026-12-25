@@ -104,8 +104,32 @@ class CatalogController extends Controller
                 'video' => $this->showcaseVideo($category->slug),
                 'images' => $this->curatedShowcase($category->slug) ?: $this->showcaseImages($pieces),
             ],
+            'designs' => $this->libraryDesigns($category->slug),
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
+    }
+
+    /**
+     * The category's design library (config/cad_showcase.php): supplier CAD
+     * designs shown on the stage, each with its 3D model when one has been
+     * converted. A design whose picture is missing is left out.
+     */
+    private function libraryDesigns(string $slug): array
+    {
+        $models = config('cad_showcase.models', []);
+
+        return collect(config("cad_showcase.categories.{$slug}", []))
+            ->filter(fn (string $code) => preg_match('/^[A-Za-z0-9_-]{1,60}$/', $code)
+                && is_file(public_path("images/cad-stage/{$code}.jpg")))
+            ->map(fn (string $code) => [
+                'code' => $code,
+                'image' => "images/cad-stage/{$code}.jpg",
+                'model' => isset($models[$code]['model']) && is_file(public_path(ltrim($models[$code]['model'], '/')))
+                    ? $models[$code] + ['metal' => 'yellow']
+                    : null,
+            ])
+            ->values()
+            ->all();
     }
 
     public function product(string $slug): JsonResponse

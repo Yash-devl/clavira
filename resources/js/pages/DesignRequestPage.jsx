@@ -26,7 +26,7 @@ export default function DesignRequestPage({ kind = 'custom' }) {
     const [params] = useSearchParams();
     const design = (params.get('design') ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
     const [form, setForm] = useState(design && kind === 'custom'
-        ? { ...blank, details: `Please quote for design ${design} from your design library (found with Search with a photo).` }
+        ? { ...blank, details: `Please quote for design ${design} from your design library.` }
         : blank);
     const [photos, setPhotos] = useState([]);
     const [busy, setBusy] = useState(false);

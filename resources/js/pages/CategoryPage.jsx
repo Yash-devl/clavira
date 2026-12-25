@@ -4,6 +4,7 @@ import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 import { ShowcaseRing, ShowcaseVideo } from '../components/CategoryShowcase';
+import DesignLibrary from '../components/DesignLibrary';
 
 const SORTS = [
     ['featured', 'Featured'],
@@ -201,6 +202,7 @@ export default function CategoryPage() {
                     </>
                 )}
             </section>
+            <DesignLibrary designs={data?.designs} categoryName={data?.category?.name ?? ''} />
         </main>
     );
 }
