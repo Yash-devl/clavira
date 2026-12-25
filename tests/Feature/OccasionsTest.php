@@ -88,7 +88,7 @@ class OccasionsTest extends TestCase
 
     public function test_homepage_tiles_borrow_a_product_photo_and_skip_categories_with_none(): void
     {
-        $photographed = $this->makeCategory(['name' => 'Rings', 'slug' => 'rings', 'hero_image' => 'images/catalog/rings.jpg']);
+        $photographed = $this->makeCategory(['name' => 'Rings', 'slug' => 'rings-test', 'hero_image' => 'images/catalog/rings.jpg']);
         $borrowing = $this->makeCategory(['name' => 'Mangalsutra', 'slug' => 'mangalsutra-test']);
         $empty = $this->makeCategory(['name' => 'Nose Pins', 'slug' => 'nose-pins-test']);
         $product = $this->makeProduct([], $borrowing);
