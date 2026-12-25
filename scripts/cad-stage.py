@@ -89,6 +89,12 @@ def stage(path, session):
     if len(xs) == 0:
         raise ValueError('nothing cut out')
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    H0, W0 = a.shape
+    edge = max(2, H0 // 400)
+    # A piece the render cuts off (a necklace chain running out of frame) must
+    # run off our picture too, not stop in a hard line in mid-air.
+    top, bottom = y0 <= edge, y1 >= H0 - edge
+    left, right = x0 <= edge, x1 >= W0 - edge
     rgb, a = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
     h, w = a.shape
     s = min(WORK * 0.76 / w, WORK * 0.70 / h)
@@ -97,7 +103,26 @@ def stage(path, session):
     alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
 
     canvas = backdrop(WORK)
+    if top or bottom:
+        s = min(WORK * 0.76 / w, WORK * 0.84 / h)
+        pw, ph = max(1, round(w * s)), max(1, round(h * s))
+        piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
+        alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
     px, py = (WORK - pw) // 2, int(WORK * 0.47 - ph / 2)
+    if top:
+        py = 0
+    elif bottom:
+        py = WORK - ph
+    if left and right:
+        s = WORK / w
+        pw, ph = WORK, max(1, round(h * s))
+        piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
+        alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
+        px, py = 0, (0 if top else WORK - ph if bottom else int(WORK * 0.47 - ph / 2))
+    elif left:
+        px = 0
+    elif right:
+        px = WORK - pw
     # Soft contact shadow under the piece.
     sh = np.zeros((WORK, WORK), np.float32)
     sh_img = Image.fromarray(np.zeros((WORK, WORK), np.uint8))
@@ -115,6 +140,8 @@ def stage(path, session):
     reg = canvas[py:py + ph, px:px + pw]
     pa = np.asarray(alpha, np.float32)[..., None] / 255
     reg[:] = reg * (1 - pa) + np.asarray(piece, np.float32) * pa
+    if top or bottom or left or right:
+        print('  runs off the frame:', ''.join(k for k, v in (('T', top), ('B', bottom), ('L', left), ('R', right)) if v))
     return Image.fromarray(canvas.clip(0, 255).astype(np.uint8))
 
 
