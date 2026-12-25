@@ -9,7 +9,7 @@
 # With no codes it does every file in the folder. For each design it saves:
 #   public/images/cad-stage/<code>.jpg   1000 px: listing cards and the category ring
 #   public/images/cad-hd/<code>.webp     1600 px: the design page
-#   public/images/cad-zoom/<code>.webp   2600 px: the design page's close-up zoom
+#   public/images/cad-zoom/<code>.webp   full size, piece untouched: the close-up zoom
 #   public/images/cad-hd/<code>-render.webp  1600 px: the original render on white, sharper
 #
 # The piece is cut from the white with rembg, the white that bleeds into its edges
@@ -25,8 +25,7 @@ from rembg import remove, new_session
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'images')
 CENTRE, EDGE = (86, 34, 42), (22, 7, 10)   # the 'wine' backdrop
-SIZES = (('cad-stage', 1000, 'jpg'), ('cad-hd', 1600, 'webp'), ('cad-zoom', 2600, 'webp'))
-WORK = 2600                                  # working canvas, px
+SIZES = (('cad-stage', 1000, 'jpg'), ('cad-hd', 1600, 'webp'), ('cad-zoom', None, 'webp'))
 
 
 def backdrop(n):
@@ -59,10 +58,6 @@ def cut(src, session):
         a = a * (1 - soft)
     safe = np.maximum(a, 0.05)[..., None]
     rgb = ((rgb - (1 - a[..., None]) * 255) / safe).clip(0, 255)
-    # Roll off the top highlights so white stones keep their facets.
-    knee = 205.0
-    hi = rgb > knee
-    rgb[hi] = knee + (255 - knee) * np.tanh((rgb[hi] - knee) / (255 - knee) * 1.15) * 0.86
     return rgb, a
 
 
@@ -81,9 +76,6 @@ def stage(path, session):
         pale = (rgb.min(axis=2) > 120) & (rgb.max(axis=2) - rgb.min(axis=2) < 24)
         haze = far & pale & (a < 0.95)
         a = np.where(haze, 0, a)
-        knee = 205.0
-        hi = rgb > knee
-        rgb[hi] = knee + (255 - knee) * np.tanh((rgb[hi] - knee) / (255 - knee) * 1.15) * 0.86
     else:
         rgb, a = cut(im.convert('RGB'), session)
     ys, xs = np.where(a > 0.1)
@@ -98,40 +90,35 @@ def stage(path, session):
     left, right = x0 <= edge, x1 >= W0 - edge
     rgb, a = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
     h, w = a.shape
-    s = min(WORK * 0.86 / w, WORK * 0.80 / h)
-    pw, ph = max(1, round(w * s)), max(1, round(h * s))
-    piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-    alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-
-    canvas = backdrop(WORK)
-    if top or bottom:
-        s = min(WORK * 0.86 / w, WORK * 0.90 / h)
-        pw, ph = max(1, round(w * s)), max(1, round(h * s))
-        piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-        alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-    px, py = (WORK - pw) // 2, int(WORK * 0.47 - ph / 2)
+    # The piece keeps its own pixels at their own size: the canvas is sized
+    # round it (no scaling), so only the backdrop, shadow and reflection are added.
+    if left and right:
+        N = w
+    elif top or bottom:
+        N = int(np.ceil(max(w / 0.86, h / 0.90)))
+    else:
+        N = int(np.ceil(max(w / 0.86, h / 0.80)))
+    piece = Image.fromarray(np.rint(rgb).clip(0, 255).astype(np.uint8))
+    alpha = Image.fromarray(np.rint(a * 255).astype(np.uint8))
+    pw, ph = w, h
+    canvas = backdrop(N)
+    px, py = (N - pw) // 2, int(N * 0.47 - ph / 2)
     if top:
         py = 0
     elif bottom:
-        py = WORK - ph
-    if left and right:
-        s = WORK / w
-        pw, ph = WORK, max(1, round(h * s))
-        piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-        alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
-        px, py = 0, (0 if top else WORK - ph if bottom else int(WORK * 0.47 - ph / 2))
-    elif left:
+        py = N - ph
+    if left and not right:
         px = 0
-    elif right:
-        px = WORK - pw
+    elif right and not left:
+        px = N - pw
+    py = max(0, min(py, N - ph))
     # Soft contact shadow under the piece.
-    sh = np.zeros((WORK, WORK), np.float32)
-    sh_img = Image.fromarray(np.zeros((WORK, WORK), np.uint8))
+    sh_img = Image.fromarray(np.zeros((N, N), np.uint8))
     sh_img.paste(alpha.resize((pw, max(1, ph // 8))), (px, py + ph - ph // 16))
-    sh = np.asarray(sh_img.filter(ImageFilter.GaussianBlur(WORK / 70)), np.float32) / 255 * 0.55
+    sh = np.asarray(sh_img.filter(ImageFilter.GaussianBlur(N / 70)), np.float32) / 255 * 0.55
     canvas *= (1 - sh[..., None])
     # Faint reflection, fading downwards.
-    refl_h = min(ph // 3, WORK - (py + ph))
+    refl_h = min(ph // 3, N - (py + ph))
     if refl_h > 4:
         r = np.asarray(piece.transpose(Image.FLIP_TOP_BOTTOM), np.float32)[:refl_h]
         ra = np.asarray(alpha.transpose(Image.FLIP_TOP_BOTTOM), np.float32)[:refl_h] / 255
@@ -162,7 +149,7 @@ def main():
             print('skip', code, e)
             continue
         for d, n, ext in SIZES:
-            out = img if n == WORK else img.resize((n, n), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=0.8, percent=40, threshold=2))
+            out = img if not n or n >= img.width else img.resize((n, n), Image.LANCZOS)
             out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=92, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
         src = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
         white = Image.new('RGBA', src.size, 'white')
