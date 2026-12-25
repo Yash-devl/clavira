@@ -63,7 +63,7 @@ def cut(src, session):
 
 # Sparkle: the renders are lit for a white page, so on dark maroon the stones go
 # grey and flat. Levels: 0 off, 1 natural, 2 medium, 3 strong.
-SPARKLE = 2
+SPARKLE = 0   # Vikash: the piece stays exactly as in the original
 _LV = {1: (0.5, 1.08, 0.025, 4), 2: (0.85, 1.15, 0.04, 8), 3: (1.25, 1.24, 0.055, 13)}
 
 
