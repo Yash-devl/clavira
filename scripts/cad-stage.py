@@ -4,7 +4,8 @@
 #   pip install "rembg[cpu]" pillow numpy scipy
 #   python3 scripts/cad-stage.py <folder of originals> [CODE ...]
 #
-# The folder holds <code>.jpg renders on white (the originals are 2,600 px).
+# The folder holds <code>.webp/.png renders with a transparent background (the
+# originals are 2,600 px), or <code>.jpg renders on white, which get cut out.
 # With no codes it does every file in the folder. For each design it saves:
 #   public/images/cad-stage/<code>.jpg   800 px: listing cards and the category ring
 #   public/images/cad-hd/<code>.webp     1600 px: the design page and its close-up zoom
@@ -65,8 +66,25 @@ def cut(src, session):
 
 
 def stage(path, session):
-    src = ImageOps.exif_transpose(Image.open(path)).convert('RGB')
-    rgb, a = cut(src, session)
+    im = ImageOps.exif_transpose(Image.open(path))
+    if im.mode in ('RGBA', 'LA', 'PA') or 'transparency' in im.info:
+        # The supplier's own transparent render: its alpha is exact, use it as is.
+        im = im.convert('RGBA')
+        px = np.asarray(im, np.float32)
+        rgb, a = px[..., :3].copy(), px[..., 3] / 255
+        # Most renders carry a soft, see-through white floor shadow that reads as
+        # a pale haze on maroon. It's the pale, colourless, part-transparent area
+        # away from the solid piece: take it out, keep the piece's own soft edges.
+        solid = a > 0.95
+        far = ndimage.distance_transform_edt(~solid) > max(3, a.shape[0] / 600)
+        pale = (rgb.min(axis=2) > 120) & (rgb.max(axis=2) - rgb.min(axis=2) < 24)
+        haze = far & pale & (a < 0.95)
+        a = np.where(haze, 0, a)
+        knee = 205.0
+        hi = rgb > knee
+        rgb[hi] = knee + (255 - knee) * np.tanh((rgb[hi] - knee) / (255 - knee) * 1.15) * 0.86
+    else:
+        rgb, a = cut(im.convert('RGB'), session)
     ys, xs = np.where(a > 0.1)
     if len(xs) == 0:
         raise ValueError('nothing cut out')
@@ -102,7 +120,9 @@ def stage(path, session):
 
 def main():
     folder, codes = sys.argv[1], sys.argv[2:]
-    files = [os.path.join(folder, c + '.jpg') for c in codes] or sorted(glob.glob(os.path.join(folder, '*.jpg')))
+    exts = ('.webp', '.png', '.jpg', '.jpeg')
+    every = sorted(f for f in glob.glob(os.path.join(folder, '*')) if f.lower().endswith(exts))
+    files = [f for f in every if os.path.splitext(os.path.basename(f))[0] in codes] if codes else every
     session = new_session('isnet-general-use')
     for d, _, _ in SIZES:
         os.makedirs(os.path.join(ROOT, d), exist_ok=True)
@@ -116,7 +136,9 @@ def main():
         for d, n, ext in SIZES:
             out = img.resize((n, n), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=2))
             out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=88, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
-        src = ImageOps.exif_transpose(Image.open(f)).convert('RGB')
+        src = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
+        white = Image.new('RGBA', src.size, 'white')
+        src = Image.alpha_composite(white, src).convert('RGB')
         src.thumbnail((1600, 1600), Image.LANCZOS)
         src.save(os.path.join(ROOT, 'cad-hd', f'{code}-render.webp'), quality=88, method=6)
         print('ok', code)
