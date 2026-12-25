@@ -29,7 +29,7 @@ export default function DesignCard({ design }) {
             </Link>
             <div className="px-3 pb-3 xl:px-4 xl:pb-4">
                 <Link
-                    to={design.url}
+                    to={design.model ? `${design.url}?view=3d` : design.url}
                     className="pc-cta block text-center w-full uppercase font-medium text-[10px] xl:text-[11px] tracking-[0.1em] xl:tracking-[0.16em] py-3"
                 >
                     {design.model ? 'View in 3D' : 'View design'}
