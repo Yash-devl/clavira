@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import DesignCard from '../components/DesignCard';
 import Reveal from '../components/Reveal';
@@ -10,6 +10,8 @@ const PieceViewer3D = lazy(() => import('../components/viewer/PieceViewer3D'));
 // of the gold setting where the CAD model is converted, and a quote request.
 export default function DesignPage() {
     const { code } = useParams();
+    const [params] = useSearchParams();
+    const want3d = params.get('view') === '3d';
     const [data, setData] = useState(null);
     const [missing, setMissing] = useState(false);
     const [view, setView] = useState('stage');
@@ -20,11 +22,12 @@ export default function DesignPage() {
         api.get(`/designs/${encodeURIComponent(code)}`)
             .then(({ data }) => {
                 setData(data);
-                setView(data.design.model ? '3d' : 'stage');
+                // The picture first (it shows the stones); the 3D model is the gold setting.
+                setView(data.design.model && want3d ? '3d' : 'stage');
             })
             .catch(() => setMissing(true));
         window.scrollTo(0, 0);
-    }, [code]);
+    }, [code, want3d]);
 
     if (missing) {
         return (
