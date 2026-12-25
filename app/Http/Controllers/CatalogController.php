@@ -26,8 +26,10 @@ class CatalogController extends Controller
         return response()->json([
             'categories' => $this->homeCategories(),
             'collections' => Collection::edits()->where('active', true)->orderBy('sort_order')->get(),
+            // Featured pieces, topped up with made-to-order CAD designs.
             'featured' => Product::with('images')->where('featured', true)->where('active', true)->get()
-                ->map(fn ($p) => $this->card($p)),
+                ->map(fn ($p) => $this->card($p))
+                ->pipe(fn ($c) => $c->concat(\App\Support\CadDesigns::mixed(max(0, 8 - $c->count())))),
             'testimonials' => \App\Models\Review::with('product:id,name,slug')
                 ->where('status', 'approved')->where('rating', '>=', 4)
                 ->latest('approved_at')->limit(8)->get()
@@ -47,8 +49,9 @@ class CatalogController extends Controller
             'ranges' => collect(app(\App\Services\ProductFinder::class)->publicRanges())->reject(fn ($r) => $r['slug'] === 'clavira' && $r['count'] === 0)->values(),
             'new_arrivals' => Product::with(['images', 'category'])->where('active', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(8)->get()
-                ->map(fn ($p) => $this->card($p)),
-            'library' => $this->homeLibrary(),
+                ->map(fn ($p) => $this->card($p))
+                ->pipe(fn ($c) => $c->concat(collect(\App\Support\CadDesigns::mixed(24))->slice(8)->take(max(0, 8 - $c->count()))))
+                ->values(),
             'home_video' => is_file(public_path('images/videos/home.mp4')) ? [
                 'src' => 'images/videos/home.mp4',
                 'poster' => is_file(public_path('images/videos/home.jpg')) ? 'images/videos/home.jpg' : null,
@@ -97,66 +100,39 @@ class CatalogController extends Controller
         };
 
         $pieces = Product::with('images')->where('category_id', $category->id)->where('active', true)->get();
+        $hasDesigns = \App\Support\CadDesigns::count($category->slug) > 0;
+        // Made-to-order CAD designs list after the products. They have no stone
+        // type, Jadau work or price, so those filters leave them out.
+        $designFilter = $request->query('diamond_type') || $request->query('jadau') === '1'
+            || $request->query('min_price') || $request->query('max_price');
 
         return response()->json([
             'category' => $category,
             'hero_images' => $this->heroImages($category->hero_image, $pieces),
             'showcase' => [
                 'video' => $this->showcaseVideo($category->slug),
-                'images' => $this->curatedShowcase($category->slug) ?: $this->showcaseImages($pieces),
+                // Curated cards only while the category has something to buy or order.
+                'images' => ($hasDesigns || $pieces->isNotEmpty() ? $this->curatedShowcase($category->slug) : [])
+                    ?: $this->showcaseImages($pieces),
             ],
-            'designs' => $this->libraryDesigns($category->slug),
+            'designs' => $designFilter ? \App\Support\CadDesigns::paginate([], 1) : \App\Support\CadDesigns::page($category->slug, (int) $request->query('page', 1)),
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
     }
 
-    /**
-     * The home page's design library band: the categories that have a library,
-     * and a mixed turning ring of their stage cards (two per category, then more).
-     */
-    private function homeLibrary(): array
+    /** A made-to-order CAD design's page: the design, and more from its category. */
+    public function design(string $code): JsonResponse
     {
-        $cats = Category::where('active', true)->orderBy('sort_order')->get(['name', 'slug'])
-            ->map(fn (Category $c) => ['name' => $c->name, 'slug' => $c->slug, 'cards' => $this->curatedShowcase($c->slug),
-                'count' => count($this->libraryDesigns($c->slug))])
-            ->filter(fn (array $c) => $c['count'] > 0)
-            ->values();
-        $images = [];
-        for ($i = 0; count($images) < 12 && $i < 10; $i++) {
-            foreach ($cats as $c) {
-                if (isset($c['cards'][$i]) && count($images) < 12) {
-                    $images[] = $c['cards'][$i];
-                }
-            }
-        }
+        $design = \App\Support\CadDesigns::find($code);
+        abort_unless($design, 404);
+        $category = Category::where('slug', $design['category_slug'])->first(['name', 'slug']);
 
-        return [
-            'images' => $images,
-            'categories' => $cats->map(fn (array $c) => ['name' => $c['name'], 'slug' => $c['slug'], 'count' => $c['count']])->all(),
-        ];
-    }
-
-    /**
-     * The category's design library (config/cad_showcase.php): supplier CAD
-     * designs shown on the stage, each with its 3D model when one has been
-     * converted. A design whose picture is missing is left out.
-     */
-    private function libraryDesigns(string $slug): array
-    {
-        $models = config('cad_showcase.models', []);
-
-        return collect(config("cad_showcase.categories.{$slug}", []))
-            ->filter(fn (string $code) => preg_match('/^[A-Za-z0-9_-]{1,60}$/', $code)
-                && is_file(public_path("images/cad-stage/{$code}.jpg")))
-            ->map(fn (string $code) => [
-                'code' => $code,
-                'image' => "images/cad-stage/{$code}.jpg",
-                'model' => isset($models[$code]['model']) && is_file(public_path(ltrim($models[$code]['model'], '/')))
-                    ? $models[$code] + ['metal' => 'yellow']
-                    : null,
-            ])
-            ->values()
-            ->all();
+        return response()->json([
+            'design' => $design,
+            'category' => $category,
+            'more' => collect(\App\Support\CadDesigns::forCategory($design['category_slug'], 9))
+                ->reject(fn (array $d) => $d['code'] === $design['code'])->take(8)->values(),
+        ]);
     }
 
     public function product(string $slug): JsonResponse
@@ -249,7 +225,7 @@ class CatalogController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         if (mb_strlen($q) < 2) {
-            return response()->json(['products' => []]);
+            return response()->json(['products' => [], 'designs' => []]);
         }
 
         // Code, range, metal, stone, purity and category words all filter
@@ -258,7 +234,7 @@ class CatalogController extends Controller
             ->limit(48)->get()
             ->map(fn ($p) => $this->card($p));
 
-        return response()->json(['products' => $products]);
+        return response()->json(['products' => $products, 'designs' => \App\Support\CadDesigns::search($q)]);
     }
 
     /**
@@ -277,6 +253,7 @@ class CatalogController extends Controller
 
         return response()->json([
             'products' => $finder->query($request)->paginate(24)->through(fn ($p) => $this->card($p)),
+            'designs' => $this->shopDesigns($request),
             'range' => $range ? [
                 'slug' => $range,
                 'name' => config("clavira.ranges.{$range}.name"),
@@ -285,6 +262,31 @@ class CatalogController extends Controller
             'ranges' => $finder->publicRanges(),
             'new_days' => \App\Services\ProductFinder::NEW_DAYS,
         ]);
+    }
+
+    /**
+     * Made-to-order CAD designs for a listing page: all of them (mixed), one
+     * category's, or a search's matches. Pages built on a stone, range,
+     * collection, gender or budget have none, since the designs carry no such data.
+     */
+    private function shopDesigns(Request $request): array
+    {
+        $page = (int) $request->query('page', 1);
+        foreach (['stone', 'range', 'collection', 'gender', 'min_price', 'max_price'] as $key) {
+            if ($request->filled($key)) {
+                return \App\Support\CadDesigns::paginate([], 1);
+            }
+        }
+        if ($q = trim((string) $request->query('q', ''))) {
+            $hits = mb_strlen($q) >= 2 ? \App\Support\CadDesigns::search($q, 2000) : [];
+
+            return \App\Support\CadDesigns::paginate(array_map(fn ($d) => [$d['code'], $d['category_slug']], $hits), $page);
+        }
+        if ($category = $request->query('category')) {
+            return \App\Support\CadDesigns::page((string) $category, $page);
+        }
+
+        return \App\Support\CadDesigns::pageAll($page);
     }
 
     public function goldRate(): JsonResponse
@@ -333,10 +335,17 @@ class CatalogController extends Controller
     {
         return Category::where('active', true)->orderBy('sort_order')->get()
             ->each(function (Category $c) {
-                // A category with a design library leads with its first design on the stage.
-                $c->hero_image = $this->curatedShowcase($c->slug)[0] ?? $c->hero_image;
-                $c->hero_image ??= Product::with('images')->where('category_id', $c->id)->where('active', true)
-                    ->orderByDesc('featured')->orderBy('id')->first()?->primaryImage();
+                $first = Product::with('images')->where('category_id', $c->id)->where('active', true)
+                    ->orderByDesc('featured')->orderBy('id')->first();
+                if (\App\Support\CadDesigns::count($c->slug) > 0) {
+                    // Leads with its first made-to-order design on the stage.
+                    $c->hero_image = $this->curatedShowcase($c->slug)[0] ?? \App\Support\CadDesigns::forCategory($c->slug, 1)[0]['image'];
+                } elseif (! $first) {
+                    // Nothing to buy or order: no tile, whatever photo it has.
+                    $c->hero_image = null;
+                } else {
+                    $c->hero_image ??= $first->primaryImage();
+                }
             })
             ->filter(fn (Category $c) => $c->hero_image)
             ->values();

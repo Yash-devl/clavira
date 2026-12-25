@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 import { ShowcaseRing, ShowcaseVideo } from '../components/CategoryShowcase';
-import DesignLibrary from '../components/DesignLibrary';
+import LoadMore, { useLoadMore } from '../components/LoadMore';
 
 const SORTS = [
     ['featured', 'Featured'],
@@ -33,26 +33,26 @@ export default function CategoryPage() {
     const purity = params.get('purity') ?? '';
     const minPrice = params.get('min_price') ?? '';
     const maxPrice = params.get('max_price') ?? '';
-    const page = params.get('page') ?? '1';
+    const query = useCallback((page) => api.get(`/categories/${slug}`, {
+        params: {
+            sort,
+            diamond_type: diamond || undefined,
+            jadau: jadau || undefined,
+            metal: metal || undefined,
+            purity: purity || undefined,
+            min_price: minPrice || undefined,
+            max_price: maxPrice || undefined,
+            page,
+        },
+    }).then(({ data }) => data), [slug, sort, diamond, jadau, metal, purity, minPrice, maxPrice]);
 
     useEffect(() => {
         setLoading(true);
-        api.get(`/categories/${slug}`, {
-            params: {
-                sort,
-                diamond_type: diamond || undefined,
-                jadau: jadau || undefined,
-                metal: metal || undefined,
-                purity: purity || undefined,
-                min_price: minPrice || undefined,
-                max_price: maxPrice || undefined,
-                page,
-            },
-        })
-            .then(({ data }) => setData(data))
+        query(1)
+            .then((d) => setData(d))
             .finally(() => setLoading(false));
         window.scrollTo(0, 0);
-    }, [slug, sort, diamond, jadau, metal, purity, minPrice, maxPrice, page]);
+    }, [query]);
 
     const setParam = (key, value) => {
         const next = new URLSearchParams(params);
@@ -62,6 +62,10 @@ export default function CategoryPage() {
     };
 
     const products = data?.products;
+    // Products first, then every made-to-order CAD design of the category,
+    // 24 more at a time as the shopper scrolls.
+    const list = useLoadMore(data, query);
+    const { items } = list;
     const showcase = data?.showcase ?? {};
     const heading = (
         <div className="relative text-center text-white px-4">
@@ -152,13 +156,13 @@ export default function CategoryPage() {
                 ) : (
                     <>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-                            {(products?.data ?? []).map((p, i) => (
+                            {items.map((p, i) => (
                                 <Reveal key={p.id} delay={(i % 4) * 0.05} variant="zoom">
                                     <ProductCard product={p} />
                                 </Reveal>
                             ))}
                         </div>
-                        {products?.data?.length === 0 && (
+                        {products && items.length === 0 && (
                             filtered ? (
                                 <p className="text-center py-20 font-display text-xl text-charcoal/60">
                                     No pieces match these filters yet.
@@ -173,36 +177,10 @@ export default function CategoryPage() {
                                 </div>
                             )
                         )}
-                        {/* "Showing 24 / 93" (Tanishq-style) */}
-                        {products?.total > 0 && (
-                            <p className="mt-12 flex justify-center">
-                                <span className="rounded-full border border-gold/40 bg-ivory/80 px-5 py-2 text-sm text-charcoal/75">
-                                    Showing <strong className="text-charcoal">{products.to}</strong> / {products.total}
-                                </span>
-                            </p>
-                        )}
-                        {/* Pagination */}
-                        {products && products.last_page > 1 && (
-                            <div className="flex justify-center gap-2 mt-14">
-                                {Array.from({ length: products.last_page }).map((_, i) => (
-                                    <button
-                                        key={i}
-                                        onClick={() => setParam('page', String(i + 1))}
-                                        className={`w-10 h-10 border text-sm ${
-                                            products.current_page === i + 1
-                                                ? 'border-gold bg-gold text-white'
-                                                : 'border-gold/30 hover:border-gold'
-                                        }`}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        <LoadMore state={list} />
                     </>
                 )}
             </section>
-            <DesignLibrary designs={data?.designs} categoryName={data?.category?.name ?? ''} focus={params.get('library') === '1' && !loading} />
         </main>
     );
 }

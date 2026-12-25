@@ -29,7 +29,9 @@ class PieceStageDisplayTest extends TestCase
     public function test_every_stage_cut_out_has_its_original_photo(): void
     {
         foreach (glob(public_path('images/stage/*.jpg')) as $file) {
-            $this->assertFileExists(public_path('images/catalog/'.basename($file)));
+            // Catalog photos, or a CAD design's render (the Oval ring is design SR-61).
+            $name = basename($file);
+            $this->assertTrue(is_file(public_path('images/catalog/'.$name)) || is_file(public_path('images/cad/'.$name)), $name);
         }
     }
 

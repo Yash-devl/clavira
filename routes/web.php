@@ -32,6 +32,7 @@ Route::prefix('api')->group(function () {
     Route::get('/home', [CatalogController::class, 'home']);
     Route::get('/categories/{slug}', [CatalogController::class, 'category']);
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
+    Route::get('/designs/{code}', [CatalogController::class, 'design'])->where('code', '[A-Za-z0-9_-]{1,60}');
     Route::get('/collections', [CatalogController::class, 'collections']);
     Route::get('/collections/{slug}', [CatalogController::class, 'collection']);
     Route::get('/search', [CatalogController::class, 'search']);
