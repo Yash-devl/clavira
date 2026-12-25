@@ -103,20 +103,31 @@ export function ShowcaseRing({ images }) {
         return () => ro.disconnect();
     }, []);
     const radius = Math.max(Math.round(stageW * 0.56), cardW * 2);
-    // A whole number of rounds of the photos, so the same photo never sits
-    // next to itself where the circle closes.
-    const rounds = Math.max(1, Math.ceil((2 * Math.PI * radius) / (cardW + gap) / images.length));
-    const n = rounds * images.length;
+    // Only as many cards as fit round the circle with a gap between them.
+    // Rounding up crammed the cards together, so each one hid the edge of the
+    // piece next to it. Prefer whole rounds of the photos, so the circle closes
+    // without the same photos repeating side by side; if that leaves the ring
+    // too sparse, fill every slot but never close on a run of one or two.
+    const slots = Math.max(3, Math.floor((2 * Math.PI * radius) / (cardW + gap)));
+    const whole = Math.floor(slots / images.length) * images.length;
+    let n = whole >= slots * 0.75 ? whole : slots;
+    if (n > images.length && n % images.length > 0 && n % images.length < 3) n -= n % images.length;
     const cards = Array.from({ length: n }, (_, i) => images[i % images.length]);
-    const perspective = radius * 3.2;
+    const perspective = radius * 4;
+    // The front card is drawn larger than its box (perspective / (perspective
+    // - radius) = 4/3). Leave room above and below it, and under it for the
+    // reflection, so no piece is cut off at the top or bottom of the stage.
+    const grow = Math.ceil(cardH / 6);
+    const top = grow + 10;
+    const stageH = top + cardH + grow + Math.round(cardH * 0.36);
 
     return (
         <>
             <div
                 ref={stage}
                 aria-hidden="true"
-                className="relative w-full flex items-center justify-center overflow-hidden"
-                style={{ height: cardH + 90, perspective }}
+                className="relative w-full flex items-start justify-center overflow-hidden"
+                style={{ height: stageH, paddingTop: top, perspective, perspectiveOrigin: `50% ${top + cardH / 2}px` }}
             >
                 {/* Soft gold light under the turntable. */}
                 <div className="absolute left-1/2 bottom-2 -translate-x-1/2 w-[90%] h-10 rounded-[50%] bg-gold/20 blur-2xl" />
