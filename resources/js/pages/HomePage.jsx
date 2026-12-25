@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../api';
 import Reveal from '../components/Reveal';
+import { ShowcaseRing } from '../components/CategoryShowcase';
 import ProductCard from '../components/ProductCard';
 import TestimonialBand from '../components/TestimonialBand';
 import Counter from '../components/Counter';
@@ -173,6 +174,33 @@ export default function HomePage() {
                     </Reveal>
                 </div>
             </section>
+
+            {/* ---------- THE DESIGN LIBRARY (CAD designs, made to order) ---------- */}
+            {data?.library?.images?.length > 2 && (
+                <section className="bg-gradient-to-b from-[#6b2a34] via-[#2e1016] to-[#16070a] text-white pt-16 md:pt-20 pb-12 md:pb-16 overflow-hidden" data-testid="home-design-library">
+                    <Reveal className="text-center px-4">
+                        <p className="eyebrow text-gold-light mb-3">Made to order</p>
+                        <h2 className="font-display text-3xl md:text-5xl">The Design Library</h2>
+                        <p className="text-white/60 text-sm mt-3 max-w-xl mx-auto">
+                            Hundreds of designs, each made for you in BIS-hallmarked gold. Turn them in 3D on every category page.
+                        </p>
+                    </Reveal>
+                    <div className="relative mt-8 md:mt-10">
+                        <ShowcaseRing images={data.library.images} />
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2 md:gap-3 mt-8 px-4">
+                        {data.library.categories.map((c) => (
+                            <Link
+                                key={c.slug}
+                                to={`/category/${c.slug}?library=1`}
+                                className="border border-gold/50 text-gold-light text-[11px] uppercase tracking-[0.18em] px-4 py-2 hover:bg-gold hover:text-white transition-colors"
+                            >
+                                {c.name}
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {/* ---------- OLD GOLD EXCHANGE (Tanishq-style: photo panel + calculator) ---------- */}
             <section id="gold-exchange" className="max-w-6xl mx-auto px-4 lg:px-8 pb-24">

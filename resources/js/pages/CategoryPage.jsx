@@ -202,7 +202,7 @@ export default function CategoryPage() {
                     </>
                 )}
             </section>
-            <DesignLibrary designs={data?.designs} categoryName={data?.category?.name ?? ''} />
+            <DesignLibrary designs={data?.designs} categoryName={data?.category?.name ?? ''} focus={params.get('library') === '1' && !loading} />
         </main>
     );
 }

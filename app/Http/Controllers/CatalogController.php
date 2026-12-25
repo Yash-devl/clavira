@@ -48,6 +48,7 @@ class CatalogController extends Controller
             'new_arrivals' => Product::with(['images', 'category'])->where('active', true)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(8)->get()
                 ->map(fn ($p) => $this->card($p)),
+            'library' => $this->homeLibrary(),
             'home_video' => is_file(public_path('images/videos/home.mp4')) ? [
                 'src' => 'images/videos/home.mp4',
                 'poster' => is_file(public_path('images/videos/home.jpg')) ? 'images/videos/home.jpg' : null,
@@ -107,6 +108,32 @@ class CatalogController extends Controller
             'designs' => $this->libraryDesigns($category->slug),
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
         ]);
+    }
+
+    /**
+     * The home page's design library band: the categories that have a library,
+     * and a mixed turning ring of their stage cards (two per category, then more).
+     */
+    private function homeLibrary(): array
+    {
+        $cats = Category::where('active', true)->orderBy('sort_order')->get(['name', 'slug'])
+            ->map(fn (Category $c) => ['name' => $c->name, 'slug' => $c->slug, 'cards' => $this->curatedShowcase($c->slug),
+                'count' => count($this->libraryDesigns($c->slug))])
+            ->filter(fn (array $c) => $c['count'] > 0)
+            ->values();
+        $images = [];
+        for ($i = 0; count($images) < 12 && $i < 10; $i++) {
+            foreach ($cats as $c) {
+                if (isset($c['cards'][$i]) && count($images) < 12) {
+                    $images[] = $c['cards'][$i];
+                }
+            }
+        }
+
+        return [
+            'images' => $images,
+            'categories' => $cats->map(fn (array $c) => ['name' => $c['name'], 'slug' => $c['slug'], 'count' => $c['count']])->all(),
+        ];
     }
 
     /**
@@ -306,6 +333,8 @@ class CatalogController extends Controller
     {
         return Category::where('active', true)->orderBy('sort_order')->get()
             ->each(function (Category $c) {
+                // A category with a design library leads with its first design on the stage.
+                $c->hero_image = $this->curatedShowcase($c->slug)[0] ?? $c->hero_image;
                 $c->hero_image ??= Product::with('images')->where('category_id', $c->id)->where('active', true)
                     ->orderByDesc('featured')->orderBy('id')->first()?->primaryImage();
             })

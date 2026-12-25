@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Reveal from './Reveal';
 
@@ -7,8 +7,14 @@ const PieceViewer3D = lazy(() => import('./viewer/PieceViewer3D'));
 // The category's design library: hand-picked CAD designs on the stage, each
 // made to order. "View in 3D" turns the design's own CAD model; "Get this made"
 // opens a quote request with the design code filled in.
-export default function DesignLibrary({ designs, categoryName }) {
+export default function DesignLibrary({ designs, categoryName, focus = false }) {
     const [open, setOpen] = useState(null);
+    const ref = useRef(null);
+
+    // Arriving from the home page's library band: go straight to the designs.
+    useEffect(() => {
+        if (focus && designs?.length) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [focus, designs]);
 
     useEffect(() => {
         if (!open) return undefined;
@@ -24,7 +30,7 @@ export default function DesignLibrary({ designs, categoryName }) {
     if (!designs?.length) return null;
 
     return (
-        <section className="bg-gradient-to-b from-[#2e1016] to-[#16070a] py-14 md:py-20" data-testid="design-library">
+        <section ref={ref} id="design-library" className="scroll-mt-28 bg-gradient-to-b from-[#2e1016] to-[#16070a] py-14 md:py-20" data-testid="design-library">
             <div className="max-w-7xl mx-auto px-4 lg:px-8">
                 <div className="text-center text-white mb-10 md:mb-12">
                     <p className="eyebrow text-gold-light mb-3">Made to order</p>

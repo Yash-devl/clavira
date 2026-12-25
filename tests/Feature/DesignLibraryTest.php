@@ -46,4 +46,15 @@ class DesignLibraryTest extends TestCase
 
         $this->getJson('/api/categories/bangles')->assertOk()->assertJsonPath('designs', []);
     }
+
+    public function test_the_home_page_shows_the_library_band_and_leads_categories_with_a_design(): void
+    {
+        Category::create(['name' => 'Rings', 'slug' => 'rings', 'active' => true, 'sort_order' => 1]);
+
+        $home = $this->getJson('/api/home')->assertOk();
+
+        $this->assertSame([['name' => 'Rings', 'slug' => 'rings', 'count' => 12]], $home->json('library.categories'));
+        $this->assertStringStartsWith('images/showcase/categories/rings/', $home->json('library.images.0'));
+        $this->assertStringStartsWith('images/showcase/categories/rings/', $home->json('categories.0.hero_image'));
+    }
 }
