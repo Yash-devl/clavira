@@ -92,17 +92,17 @@ export default function FeaturedCarousel({ products = [], eyebrow = 'Signature P
 function BigCard({ product }) {
     return (
         <div className="relative group">
-            <WishlistButton productId={product.id} productName={product.name} floating />
-            <Link to={`/product/${product.slug}`} className="block img-zoom aspect-[4/5] stage-bg relative shadow-2xl">
+            {product.kind !== 'design' && <WishlistButton productId={product.id} productName={product.name} floating />}
+            <Link to={product.kind === 'design' ? product.url : `/product/${product.slug}`} className="block img-zoom aspect-[4/5] stage-bg relative shadow-2xl">
                 {product.image && <img src={`/${product.image}`} alt={product.name} className="w-full h-full object-cover" />}
                 {product.is_jadau && (
                     <span className="absolute top-3 left-3 bg-maroon text-white text-[10px] uppercase tracking-[0.2em] px-3 py-1">Jadau</span>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/10 to-transparent" />
                 <div className="absolute bottom-0 inset-x-0 p-6 text-white">
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-gold-light">{diamondLabel[product.diamond_type]}</p>
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-gold-light">{product.kind === 'design' ? 'Made to order' : diamondLabel[product.diamond_type]}</p>
                     <h3 className="font-display text-2xl md:text-3xl leading-tight mt-1">{product.name}</h3>
-                    <p className="text-gold-light mt-1.5">{formatPrice(product.price)}</p>
+                    <p className="text-gold-light mt-1.5">{product.on_request ? 'Price on request' : formatPrice(product.price)}</p>
                     <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-gold-light mt-3 group-hover:gap-3 transition-all">
                         View Piece <span>→</span>
                     </span>

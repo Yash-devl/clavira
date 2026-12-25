@@ -4,8 +4,14 @@ import { formatPrice, diamondLabel } from '../format';
 import WishlistButton from './WishlistButton';
 import QuickViewModal from './QuickViewModal';
 import { useCurrentOffer } from '../offer';
+import DesignCard from './DesignCard';
 
+// Made-to-order CAD designs ride along in product lists; they get their own tile.
 export default function ProductCard({ product }) {
+    return product.kind === 'design' ? <DesignCard design={product} /> : <ProductTile product={product} />;
+}
+
+function ProductTile({ product }) {
     const [quickView, setQuickView] = useState(false);
     const offer = useCurrentOffer();
     const [playing, setPlaying] = useState(false);

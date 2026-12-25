@@ -104,6 +104,7 @@ class Seo
             $path === '' => static::home($meta),
             $segments[0] === 'product' && isset($segments[1]) => static::product($meta, $segments[1]),
             $segments[0] === 'category' && isset($segments[1]) => static::category($meta, $segments[1]),
+            $segments[0] === 'design' && isset($segments[1]) => static::design($meta, $segments[1]),
             $segments[0] === 'collections' && isset($segments[1]) => static::edit($meta, $segments[1]),
             $segments[0] === 'policies' && isset($segments[1]) => static::policy($meta, $segments[1]),
             isset(static::STATIC_PAGES[$path]) => static::staticPage($meta, $path),
@@ -223,6 +224,21 @@ class Seo
             ['Home', static::base()],
             [$category->name, static::base().'/category/'.$category->slug],
         ]);
+
+        return $meta;
+    }
+
+    private static function design(array $meta, string $code): ?array
+    {
+        $design = CadDesigns::find($code);
+
+        if (! $design) {
+            return null;
+        }
+
+        $meta['title'] = $design['name'].' — Made to Order | Clavira';
+        $meta['description'] = 'Made to order for you in BIS-hallmarked gold. Turn the design, then ask Clavira for a quote.';
+        $meta['image'] = static::absoluteImage($design['image']);
 
         return $meta;
     }

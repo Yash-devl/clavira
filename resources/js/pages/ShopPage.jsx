@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
+import LoadMore, { useLoadMore } from '../components/LoadMore';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 
@@ -55,10 +56,22 @@ export default function ShopPage({ preset = 'all' }) {
     const purity = params.get('purity') ?? '';
     const budget = params.get('budget') ?? '';
     const sort = params.get('sort') ?? (preset === 'new' ? 'newest' : 'featured');
-    const page = params.get('page') ?? '1';
     // Category comes from links (footer "Popular collections", guides); the
     // page has no category picker of its own.
     const category = params.get('category') ?? '';
+
+    const query = useCallback((pageNo) => {
+        const [min, max] = budget.split('-');
+        return api.get('/shop', {
+            params: {
+                ...conf.fixed,
+                ...(preset === 'range' ? { range: slug } : {}),
+                q: q || undefined, stone: stone || undefined, metal: metal || undefined,
+                purity: purity || undefined, category: category || undefined, min_price: min || undefined, max_price: max || undefined,
+                sort, page: pageNo,
+            },
+        }).then(({ data }) => data);
+    }, [preset, slug, q, stone, metal, purity, category, budget, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         if (preset === 'search' && q.trim().length < 2) {
@@ -66,23 +79,14 @@ export default function ShopPage({ preset = 'all' }) {
             setLoading(false);
             return;
         }
-        const [min, max] = budget.split('-');
         setLoading(true);
         setMissing(false);
-        api.get('/shop', {
-            params: {
-                ...conf.fixed,
-                ...(preset === 'range' ? { range: slug } : {}),
-                q: q || undefined, stone: stone || undefined, metal: metal || undefined,
-                purity: purity || undefined, category: category || undefined, min_price: min || undefined, max_price: max || undefined,
-                sort, page,
-            },
-        })
-            .then(({ data }) => setData(data))
+        query(1)
+            .then((d) => setData(d))
             .catch((err) => err.response?.status === 404 && setMissing(true))
             .finally(() => setLoading(false));
         window.scrollTo(0, 0);
-    }, [preset, slug, q, stone, metal, purity, category, budget, sort, page]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const setParam = (key, value) => {
         const next = new URLSearchParams(params);
@@ -90,6 +94,9 @@ export default function ShopPage({ preset = 'all' }) {
         next.delete('page');
         setParams(next);
     };
+
+    // Products first, then made-to-order CAD designs, 24 more at a time.
+    const list = useLoadMore(data, query);
 
     if (missing) {
         return (
@@ -101,7 +108,7 @@ export default function ShopPage({ preset = 'all' }) {
     }
 
     const products = data?.products;
-    const total = products?.total ?? 0;
+    const { items, total } = list;
     const title = preset === 'range' ? (data?.range?.name ?? '') : conf.title;
     const intro = preset === 'range' ? data?.range?.holds : conf.intro;
     const filtered = Boolean(stone || metal || purity || budget);
@@ -172,14 +179,14 @@ export default function ShopPage({ preset = 'all' }) {
                 ) : (
                     <>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-                            {(products?.data ?? []).map((p, i) => (
+                            {items.map((p, i) => (
                                 <Reveal key={p.id} delay={(i % 4) * 0.05} variant="zoom">
                                     <ProductCard product={p} />
                                 </Reveal>
                             ))}
                         </div>
 
-                        {products && products.data.length === 0 && (
+                        {products && items.length === 0 && (
                             <div className="text-center py-16">
                                 <p className="font-display text-xl text-charcoal/60">
                                     {filtered || preset === 'search'
@@ -195,16 +202,7 @@ export default function ShopPage({ preset = 'all' }) {
                             </p>
                         )}
 
-                        {products?.last_page > 1 && (
-                            <div className="flex justify-center gap-2 mt-12">
-                                {Array.from({ length: products.last_page }).map((_, i) => (
-                                    <button key={i} onClick={() => { const n = new URLSearchParams(params); n.set('page', String(i + 1)); setParams(n); }}
-                                        className={`w-10 h-10 border text-sm ${products.current_page === i + 1 ? 'border-gold bg-gold text-white' : 'border-gold/30'}`}>
-                                        {i + 1}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        <LoadMore state={list} />
 
                         {preset === 'search' && products && (
                             <p className="text-center text-sm text-charcoal/60 mt-12">

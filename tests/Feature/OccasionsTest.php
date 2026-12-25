@@ -93,6 +93,8 @@ class OccasionsTest extends TestCase
         $empty = $this->makeCategory(['name' => 'Nose Pins', 'slug' => 'nose-pins-test']);
         $product = $this->makeProduct([], $borrowing);
         $product->images()->create(['path' => 'images/catalog/mangalsutra-1.jpg', 'is_primary' => true]);
+        // A tile shows only while there is something to buy (or a CAD design to order).
+        $this->makeProduct(['slug' => 'ring-test-piece', 'sku' => 'RING-TEST'], $photographed);
 
         $tiles = collect($this->getJson('/api/home')->assertOk()->json('categories'))->keyBy('slug');
 

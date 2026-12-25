@@ -12,6 +12,7 @@ import WhatsAppButton from './components/WhatsAppButton';
 import HomePage from './pages/HomePage';
 import CategoryPage from './pages/CategoryPage';
 import ProductPage from './pages/ProductPage';
+import DesignPage from './pages/DesignPage';
 import CollectionsPage from './pages/CollectionsPage';
 import CollectionPage from './pages/CollectionPage';
 import CraftsmanshipPage from './pages/CraftsmanshipPage';
@@ -105,6 +106,7 @@ export default function App() {
                     <Route path="/" element={<HomePage />} />
                     <Route path="/category/:slug" element={<CategoryPage />} />
                     <Route path="/product/:slug" element={<ProductPage />} />
+                    <Route path="/design/:code" element={<DesignPage />} />
                     <Route path="/collections" element={<CollectionsPage />} />
                     <Route path="/collections/:slug" element={<CollectionPage />} />
                     <Route path="/craftsmanship" element={<CraftsmanshipPage />} />
