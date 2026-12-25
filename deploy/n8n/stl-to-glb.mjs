@@ -3,6 +3,15 @@
  *
  *   node stl-to-glb.mjs <input.stl> <output.glb> [--budget 120000]
  *                       [--metal yellow|white|rose] [--crease 25] [--json]
+ *                       [--gems <design.3dm>]
+ *
+ * (--gems needs `npm install rhino3dm@8` beside this script.)
+ *
+ * --gems adds the stones: the supplier's .stl is the metal only, but the .3dm
+ * keeps every stone as a block instance of a cut (Diamond_Round, _Oval, ...).
+ * Each placed stone becomes the convex hull of its cut's corner points, which
+ * for a faceted gem is the gem itself, written as a second, transmissive
+ * "diamond" primitive in the same coordinates as the metal.
  *
  * The supplier ships a Rhino .3dm plus an .stl per design. The .stl is already
  * a mesh, which is why it is the input here — but it arrives as a raw triangle
@@ -73,6 +82,7 @@ const budget = Number(flag('budget', 25000));
 const creaseDeg = Number(flag('crease', 25));
 const metal = String(flag('metal', 'yellow')).toLowerCase();
 const asJson = args.includes('--json');
+const gemsFile = flag('gems', null);
 
 /**
  * Measured off the supplier's own @Y/@W/@R renders rather than picked by eye,
@@ -143,9 +153,16 @@ geometry = BufferGeometryUtils.mergeVertices(geometry, 1e-5);
 // 60 mm across is a bangle, and no human has to say which.
 const shape = analyse(geometry);
 
+// ------------------------------------------------------------------ stones
+const gems = gemsFile ? await readGems(gemsFile) : null;
+
 // -------------------------------------------------------------- normalise
 geometry.computeBoundingBox();
-const box = geometry.boundingBox;
+const box = geometry.boundingBox.clone();
+if (gems) {
+    gems.computeBoundingBox();
+    box.union(gems.boundingBox);
+}
 const size = new THREE.Vector3();
 const centre = new THREE.Vector3();
 box.getSize(size);
@@ -154,9 +171,13 @@ box.getCenter(centre);
 const longest = Math.max(size.x, size.y, size.z) || 1;
 geometry.translate(-centre.x, -centre.y, -centre.z);
 geometry.scale(1 / longest, 1 / longest, 1 / longest);
+if (gems) {
+    gems.translate(-centre.x, -centre.y, -centre.z);
+    gems.scale(1 / longest, 1 / longest, 1 / longest);
+}
 
 // ------------------------------------------------------------------ write
-const glb = buildGlb(geometry, METALS[metal], basename(output, '.glb'));
+const glb = buildGlb(geometry, METALS[metal], basename(output, '.glb'), gems);
 writeFileSync(output, glb);
 
 const trianglesOut = geometry.getIndex().count / 3;
@@ -166,6 +187,7 @@ const report = {
     metal,
     trianglesIn,
     trianglesOut,
+    stones: gems ? gems.userData.stones : null,
     verticesWelded,
     verticesOut: geometry.getAttribute('position').count,
     simplifyError: Number(simplifyError.toFixed(5)),
@@ -394,7 +416,7 @@ function compact(geo) {
  * them in Node is more code than the container format, which is a 12-byte
  * header followed by a JSON chunk and a binary chunk.
  */
-function buildGlb(geo, material, name) {
+function buildGlb(geo, material, name, gems = null) {
     const position = geo.getAttribute('position').array;
     const normal = geo.getAttribute('normal').array;
     const indexArray = geo.getIndex().array;
@@ -426,6 +448,12 @@ function buildGlb(geo, material, name) {
     const positionView = push(position);
     const normalView = push(normal);
     const indexView = push(indices);
+    const gemViews = gems ? {
+        position: push(gems.getAttribute('position').array),
+        normal: push(gems.getAttribute('normal').array),
+        count: gems.getAttribute('position').count,
+    } : null;
+    if (gems) gems.computeBoundingBox();
 
     geo.computeBoundingBox();
     const { min, max } = geo.boundingBox;
@@ -437,8 +465,12 @@ function buildGlb(geo, material, name) {
         nodes: [{ mesh: 0, name }],
         meshes: [{
             name,
-            primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 }],
+            primitives: [
+                { attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 },
+                ...(gems ? [{ attributes: { POSITION: 3, NORMAL: 4 }, material: 1 }] : []),
+            ],
         }],
+        ...(gems ? { extensionsUsed: ['KHR_materials_transmission', 'KHR_materials_ior'] } : {}),
         materials: [{
             name: `${name}-metal`,
             pbrMetallicRoughness: {
@@ -447,7 +479,13 @@ function buildGlb(geo, material, name) {
                 roughnessFactor: material.roughness,
             },
             doubleSided: false,
-        }],
+        }, ...(gems ? [{
+            // A diamond: clear, glassy, high index. Viewers that know the
+            // extensions render it see-through; the rest show bright silver.
+            name: `${name}-diamond`,
+            pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0 },
+            extensions: { KHR_materials_transmission: { transmissionFactor: 1 }, KHR_materials_ior: { ior: 2.42 } },
+        }] : [])],
         accessors: [
             {
                 bufferView: 0, componentType: 5126, count: vertexCount, type: 'VEC3',
@@ -457,11 +495,22 @@ function buildGlb(geo, material, name) {
             },
             { bufferView: 1, componentType: 5126, count: vertexCount, type: 'VEC3' },
             { bufferView: 2, componentType: useShort ? 5123 : 5125, count: indices.length, type: 'SCALAR' },
+            ...(gems ? [
+                {
+                    bufferView: 3, componentType: 5126, count: gemViews.count, type: 'VEC3',
+                    min: gems.boundingBox.min.toArray(), max: gems.boundingBox.max.toArray(),
+                },
+                { bufferView: 4, componentType: 5126, count: gemViews.count, type: 'VEC3' },
+            ] : []),
         ],
         bufferViews: [
             { buffer: 0, byteOffset: positionView.byteOffset, byteLength: positionView.byteLength, target: 34962 },
             { buffer: 0, byteOffset: normalView.byteOffset, byteLength: normalView.byteLength, target: 34962 },
             { buffer: 0, byteOffset: indexView.byteOffset, byteLength: indexView.byteLength, target: 34963 },
+            ...(gems ? [
+                { buffer: 0, byteOffset: gemViews.position.byteOffset, byteLength: gemViews.position.byteLength, target: 34962 },
+                { buffer: 0, byteOffset: gemViews.normal.byteOffset, byteLength: gemViews.normal.byteLength, target: 34962 },
+            ] : []),
         ],
         buffers: [{ byteLength: offset }],
     };
@@ -487,6 +536,72 @@ function buildGlb(geo, material, name) {
     binHeader.write('BIN\0', 4, 'ascii');
 
     return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, bin]);
+}
+
+/**
+ * The stones of a design, from its .3dm, in the CAD's own millimetres (the
+ * .stl shares them). Stones are block instances of a cut; a stone placed as a
+ * plain object on a "Gem" layer counts too. Templates (the block definitions'
+ * own geometry) are skipped. Returns one flat-shaded, non-indexed geometry,
+ * or null when the file has no stones.
+ */
+async function readGems(file) {
+    const { default: rhino3dmInit } = await import('rhino3dm');
+    const { ConvexGeometry } = await import('three/examples/jsm/geometries/ConvexGeometry.js');
+    const rhino = await rhino3dmInit();
+    const doc = rhino.File3dm.fromByteArray(new Uint8Array(readFileSync(file)));
+    const layers = doc.layers();
+    const objects = doc.objects();
+
+    const corners = (geo) => {
+        const pts = [];
+        if (geo && geo.vertices && typeof geo.vertices === 'function') {
+            const list = geo.vertices();
+            for (let i = 0; i < list.count; i++) {
+                const v = list.get(i);
+                const p = v.location ?? v;
+                if (Array.isArray(p) || p.length === 3) pts.push(new THREE.Vector3(p[0], p[1], p[2]));
+            }
+        }
+
+        return pts;
+    };
+    const cutCorners = new Map();
+    const cut = (idefId) => {
+        if (!cutCorners.has(idefId)) {
+            const def = doc.instanceDefinitions().findId(idefId);
+            const pts = def ? def.getObjectIds().flatMap((id) => corners(objects.findId(id)?.geometry())) : [];
+            cutCorners.set(idefId, pts);
+        }
+
+        return cutCorners.get(idefId);
+    };
+
+    const hulls = [];
+    for (let i = 0; i < objects.count; i++) {
+        const o = objects.get(i);
+        const a = o.attributes();
+        const g = o.geometry();
+        const mode = a.mode?.value ?? a.mode;
+        if (mode === 3 || mode === 1) continue; // block template, or hidden
+        const layer = layers.get(a.layerIndex)?.name ?? '';
+        let pts = [];
+        if (g.parentIdefId) {
+            const m = new THREE.Matrix4().fromArray(g.xform.toFloatArray(true)).transpose();
+            pts = cut(g.parentIdefId).map((p) => p.clone().applyMatrix4(m));
+        } else if (/gem|diamond|stone/i.test(layer) || /^diamond/i.test(a.name ?? '')) {
+            pts = corners(g);
+        }
+        if (pts.length >= 4) {
+            try { hulls.push(new ConvexGeometry(pts)); } catch { /* degenerate */ }
+        }
+    }
+    if (!hulls.length) return null;
+
+    const merged = BufferGeometryUtils.mergeGeometries(hulls.map((h) => { h.deleteAttribute('uv'); return h; }));
+    merged.userData.stones = hulls.length;
+
+    return merged;
 }
 
 function format(r) {
