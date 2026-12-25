@@ -61,7 +61,79 @@ def cut(src, session):
     return rgb, a
 
 
-def stage(path, session):
+# Sparkle: the renders are lit for a white page, so on dark maroon the stones go
+# grey and flat. Levels: 0 off, 1 natural, 2 medium, 3 strong.
+SPARKLE = 2
+_LV = {1: (0.5, 1.08, 0.025, 4), 2: (0.85, 1.15, 0.04, 8), 3: (1.25, 1.24, 0.055, 13)}
+
+
+def sparkle(rgb, a, level):
+    """Deeper facets, whiter stones and richer gold, then a few star glints on
+    the brightest facets. Returns new rgb and a list of glint points."""
+    if not level:
+        return rgb, []
+    clar, gold_sat, cool, n_glint = _LV[level]
+    sc = a.shape[0] / 2600
+    lum = rgb.mean(axis=2)
+    sat = rgb.max(axis=2) - rgb.min(axis=2)
+    solid = a > 0.5
+    stone = solid & (sat < 22)
+    # Local contrast between facets (a wide unsharp on luminance), stones most.
+    blur = ndimage.gaussian_filter(lum, 4 * sc + 1)
+    detail = lum - blur
+    w = np.where(stone, 1.0, 0.45)[..., None] * solid[..., None]
+    out = rgb + clar * detail[..., None] * w
+    # Stones: cooler, whiter, darker darks and brighter lights (soft S-curve).
+    x = (out / 255).clip(0, 1)
+    curve = x + clar * 0.35 * (x - 0.5) * (1 - np.abs(2 * x - 1))
+    out = np.where(stone[..., None], curve * 255, out)
+    out[..., 2] = np.where(stone, out[..., 2] + cool * 255 * x[..., 2] ** 2, out[..., 2])
+    out[..., 0] = np.where(stone, out[..., 0] - cool * 0.4 * 255 * x[..., 0] ** 2, out[..., 0])
+    # Gold: richer colour, deeper shading.
+    gold = solid & ~stone
+    g = out.mean(axis=2, keepdims=True)
+    out = np.where(gold[..., None], g + (out - g) * gold_sat, out)
+    out = out.clip(0, 255)
+    # Glints: the brightest, well-separated points on the stones.
+    pts = []
+    inner = ndimage.binary_erosion(stone, iterations=int(8 * sc) + 2) & ndimage.binary_erosion(solid, iterations=int(14 * sc) + 3)
+    L = ndimage.gaussian_filter(out.mean(axis=2), 1.5 * sc + 0.5) * inner
+    peak = (L == ndimage.maximum_filter(L, size=int(60 * sc) + 5)) & (L > np.percentile(L[inner], 99.0) if inner.any() else False)
+    ys, xs = np.nonzero(peak)
+    order = np.argsort(-L[ys, xs])
+    for i in order:
+        if len(pts) >= n_glint:
+            break
+        y, x = ys[i], xs[i]
+        if all((y - py) ** 2 + (x - px) ** 2 > (150 * sc) ** 2 for py, px in pts):
+            pts.append((y, x))
+    return out, pts
+
+
+def draw_glints(canvas, pts, ox, oy, level, sc):
+    """Small four-point stars, added as light (no haze around them)."""
+    if not pts:
+        return
+    size = int((34 + 16 * level) * sc) + 8
+    yy, xx = np.mgrid[-size:size + 1, -size:size + 1].astype(np.float32)
+    r = np.sqrt(xx ** 2 + yy ** 2) + 1e-3
+    thin = 1.6 * sc + 0.7
+    rays = np.exp(-(xx / thin) ** 2) * np.exp(-np.abs(yy) / (size * 0.35)) + np.exp(-(yy / thin) ** 2) * np.exp(-np.abs(xx) / (size * 0.35))
+    diag = (np.exp(-((xx - yy) / (thin * 1.4)) ** 2) + np.exp(-((xx + yy) / (thin * 1.4)) ** 2)) * np.exp(-r / (size * 0.18)) * 0.45
+    core = np.exp(-(r / (4.0 * sc + 1.0)) ** 2)
+    star = ((rays + diag) * 0.9 + core).clip(0, 1) * (0.7 + 0.1 * level)
+    H, W = canvas.shape[:2]
+    for y, x in pts:
+        cy, cx = oy + y, ox + x
+        y0, y1, x0, x1 = max(0, cy - size), min(H, cy + size + 1), max(0, cx - size), min(W, cx + size + 1)
+        st = star[y0 - (cy - size):y1 - (cy - size), x0 - (cx - size):x1 - (cx - size)]
+        tint = np.array([250, 252, 255], np.float32)
+        reg = canvas[y0:y1, x0:x1]
+        reg[:] = reg + (tint - reg) * st[..., None]
+
+
+def stage(path, session, level=None):
+    level = SPARKLE if level is None else level
     im = ImageOps.exif_transpose(Image.open(path))
     if im.mode in ('RGBA', 'LA', 'PA') or 'transparency' in im.info:
         # The supplier's own transparent render: its alpha is exact, use it as is.
@@ -99,6 +171,7 @@ def stage(path, session):
     top, bottom = y0 <= edge, y1 >= H0 - edge
     left, right = x0 <= edge, x1 >= W0 - edge
     rgb, a = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
+    rgb, glints = sparkle(rgb, a, level)
     h, w = a.shape
     # The piece keeps its own pixels at their own size: the canvas is sized
     # round it (no scaling), so only the backdrop, shadow and reflection are added.
@@ -138,6 +211,7 @@ def stage(path, session):
     reg = canvas[py:py + ph, px:px + pw]
     pa = np.asarray(alpha, np.float32)[..., None] / 255
     reg[:] = reg * (1 - pa) + np.asarray(piece, np.float32) * pa
+    draw_glints(canvas, glints, px, py, level, max(N, 1) / 2600)
     if top or bottom or left or right:
         print('  runs off the frame:', ''.join(k for k, v in (('T', top), ('B', bottom), ('L', left), ('R', right)) if v))
     return Image.fromarray(canvas.clip(0, 255).astype(np.uint8))
