@@ -72,9 +72,19 @@ def stage(path, session):
         # a pale haze on maroon. It's the pale, colourless, part-transparent area
         # away from the solid piece: take it out, keep the piece's own soft edges.
         solid = a > 0.95
+        sat = rgb.max(axis=2) - rgb.min(axis=2)
         far = ndimage.distance_transform_edt(~solid) > max(3, a.shape[0] / 600)
-        pale = (rgb.min(axis=2) > 120) & (rgb.max(axis=2) - rgb.min(axis=2) < 24)
+        pale = (rgb.min(axis=2) > 120) & (sat < 24)
         haze = far & pale & (a < 0.95)
+        # The darker contact shadow hugging the underside: see-through, colourless
+        # and open to the empty background (a stone's own see-through pixels are
+        # walled in by metal). Keep the piece's 2 px anti-aliased edge.
+        semi = (a > 0) & (a < 0.95) & (sat < 24) & (ndimage.distance_transform_edt(~solid) > 2)
+        lab, n = ndimage.label(semi)
+        if n:
+            open_bg = ndimage.binary_dilation(a == 0)
+            touching = np.unique(lab[open_bg & semi])
+            haze |= np.isin(lab, touching[touching > 0])
         a = np.where(haze, 0, a)
     else:
         rgb, a = cut(im.convert('RGB'), session)
