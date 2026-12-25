@@ -148,11 +148,11 @@ export default function HomePage() {
                                 {cat.hero_image && (
                                     <img src={`/${cat.hero_image}`} alt={cat.name} loading="lazy" className="w-full h-full object-cover" />
                                 )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-transparent to-transparent" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/10 sm:from-charcoal/80 sm:via-transparent to-transparent" />
                                 <div className="absolute inset-0 border border-gold/0 group-hover:border-gold/40 transition-colors duration-700 pointer-events-none" />
-                                <div className="absolute bottom-0 inset-x-0 p-5 text-white">
-                                    <h3 className="font-display text-xl md:text-2xl">{cat.name}</h3>
-                                    <p className="text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-white/70 mt-1">{cat.tagline}</p>
+                                <div className="absolute bottom-0 inset-x-0 p-3 sm:p-5 text-white">
+                                    <h3 className="font-display text-lg sm:text-xl md:text-2xl leading-tight">{cat.name}</h3>
+                                    <p className="text-[9px] sm:text-[10px] md:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-white/70 mt-1 line-clamp-2">{cat.tagline}</p>
                                     <span className="block h-px w-0 group-hover:w-12 bg-gold-light transition-all duration-700 mt-3" />
                                 </div>
                             </Link>
@@ -164,8 +164,8 @@ export default function HomePage() {
                             <img src="/images/catalog/p49_00.jpg" alt="Clavira craftsmanship" loading="lazy" className="w-full h-full object-cover opacity-80" />
                             <div className="absolute inset-0 bg-gradient-to-t from-charcoal/90 via-transparent to-transparent" />
                             <div className="absolute inset-0 border border-gold/0 group-hover:border-gold/40 transition-colors duration-700 pointer-events-none" />
-                            <div className="absolute bottom-0 inset-x-0 p-5 text-white">
-                                <h3 className="font-display text-xl md:text-2xl">Craftsmanship</h3>
+                            <div className="absolute bottom-0 inset-x-0 p-3 sm:p-5 text-white">
+                                <h3 className="font-display text-lg sm:text-xl md:text-2xl leading-tight">Craftsmanship</h3>
                                 <p className="text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-gold-light mt-1">From furnace to forever</p>
                                 <span className="block h-px w-0 group-hover:w-12 bg-gold-light transition-all duration-700 mt-3" />
                             </div>

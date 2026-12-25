@@ -91,12 +91,13 @@ export default function HelpAssistant() {
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 aria-controls="help-assistant"
-                className={`fixed right-5 z-40 flex items-center gap-2 rounded-full bg-maroon text-ivory shadow-lg px-4 h-12 text-sm hover:brightness-110 transition ${whatsapp ? 'bottom-[5.5rem]' : 'bottom-5'}`}
+                aria-label={open ? 'Close help' : 'Help'}
+                className={`fixed right-5 z-40 flex items-center justify-center gap-2 rounded-full bg-maroon text-ivory shadow-lg w-12 sm:w-auto sm:px-4 h-12 text-sm hover:brightness-110 transition ${whatsapp ? 'bottom-[5.5rem]' : 'bottom-4 sm:bottom-5'}`}
             >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3M12 16.5h0" />
                 </svg>
-                {open ? 'Close' : 'Help'}
+                <span className="hidden sm:inline">{open ? 'Close' : 'Help'}</span>
             </button>
 
             {open && (

@@ -90,6 +90,24 @@ export function ShowcaseRing({ images }) {
     const gap = Math.round(cardW * 0.12);
     const spinning = !reduceMotion;
 
+    // Bring the ring in only once its photos are loaded and decoded, so it
+    // never turns with empty cards while they arrive. Give up waiting after
+    // a few seconds on a slow connection; the rest fill in as they land.
+    const key = images.join('|');
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        let live = true;
+        setReady(false);
+        const done = () => live && setReady(true);
+        const timer = setTimeout(done, 4000);
+        Promise.all(images.map((src) => {
+            const img = new Image();
+            img.src = `/${src}`;
+            return img.decode().catch(() => {});
+        })).then(done);
+        return () => { live = false; clearTimeout(timer); };
+    }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // The ring is as wide as the header: its front half reaches from the left
     // edge to the right edge. Measure the stage, size the ring to it, then put
     // enough cards round it to close the circle (repeating the photos).
@@ -132,9 +150,9 @@ export function ShowcaseRing({ images }) {
                 {/* Soft gold light under the turntable. */}
                 <div className="absolute left-1/2 bottom-2 -translate-x-1/2 w-[90%] h-10 rounded-[50%] bg-gold/20 blur-2xl" />
                 <motion.div
-                    key={images.join('|')}
+                    key={key}
                     initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                    animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.85 }}
                     transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
                     style={{ transformStyle: 'preserve-3d' }}
                 >
