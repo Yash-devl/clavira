@@ -15,9 +15,18 @@
 //       'metal'    => 'yellow',    // tint for untextured CAD meshes: yellow | white | rose
 //   ],
 //
-// public/models/tryon holds 44 converted CAD models (design-64-cad, lr-00xx,
-// 20-10002l). None has been matched to a Clavira SKU yet, so this is empty.
+// public/models/tryon holds converted CAD models. Only pieces the owner has
+// confirmed are the same design are listed here (see docs/cad/).
 
 return [
-    'pieces' => [],
+    'pieces' => [
+        // Supplier design SR-61 (SOLITER RINGS), confirmed the same ring by the
+        // owner on 25 Dec 2026. The CAD ships the mounting only; the 10 x 7 mm
+        // oval stone was added to fit its four prongs. CAD is Z-up, so -90 on X.
+        'oval-lab-grown-ring' => [
+            'model' => '/models/tryon/sr-61.glb',
+            'rotation' => [-90, 0, 0],
+            'metal' => 'rose',
+        ],
+    ],
 ];
