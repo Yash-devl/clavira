@@ -91,6 +91,9 @@ class CadDesignsTest extends TestCase
             ->assertJsonPath('category.slug', 'rings')
             ->assertJsonPath('more.0.code', 'SR-21');
         $this->getJson('/api/designs/NOPE-1')->assertNotFound();
+        // The large close-up picture is offered only once it has been made.
+        $hd = is_file(public_path('images/cad-hd/SR-01.webp')) ? 'images/cad-hd/SR-01.webp' : null;
+        $res->assertJsonPath('design.image_hd', $hd);
 
         $page = $this->get('/design/SR-01')->assertOk()->getContent();
         $this->assertStringContainsString('Ring Design SR-01', $page);

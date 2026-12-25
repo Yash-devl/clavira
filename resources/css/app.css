@@ -190,6 +190,12 @@ body {
 .live-light img { filter: brightness(0.84) saturate(1.04); }
 
 .img-zoom { overflow: hidden; }
+/* Design page close-up (DesignPage.jsx): a click or tap magnifies the
+   picture 2.5x around the pointer; moving looks around. */
+.piece-closeup { cursor: zoom-in; }
+.piece-closeup.is-zoomed { cursor: zoom-out; touch-action: none; }
+.piece-closeup.is-zoomed img { transform: scale(2.5) !important; transition: transform 0.3s ease, transform-origin 0.08s linear; }
+.piece-closeup.is-zoomed::before { opacity: 0; }
 .img-zoom img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (hover: hover) and (pointer: fine) {
     .img-zoom:hover img { transform: scale(1.06); }

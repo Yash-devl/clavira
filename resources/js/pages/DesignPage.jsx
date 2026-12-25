@@ -15,6 +15,8 @@ export default function DesignPage() {
     const [data, setData] = useState(null);
     const [missing, setMissing] = useState(false);
     const [view, setView] = useState('stage');
+    // Close-up: click or tap the picture to magnify it, move to look around.
+    const [zoom, setZoom] = useState(null);
 
     useEffect(() => {
         setData(null);
@@ -54,9 +56,14 @@ export default function DesignPage() {
 
     const { design, category, more } = data;
     const views = [
-        ['stage', design.image],
-        ...(design.image_alt ? [['render', design.image_alt]] : []),
+        ['stage', design.image, design.image_hd],
+        ...(design.image_alt ? [['render', design.image_alt, design.image_alt_hd]] : []),
     ];
+    const current = views.find(([k]) => k === view) ?? views[0];
+    const aim = (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+    };
     const quote = `/custom-design?design=${encodeURIComponent(design.code)}`;
 
     return (
@@ -81,11 +88,18 @@ export default function DesignPage() {
                                 <PieceViewer3D piece={design.model} name={design.name} />
                             </Suspense>
                         ) : (
-                            <div className={`${view === 'stage' ? 'piece-stage__full' : 'piece-stage__photo'} img-zoom live-light`}>
+                            <div
+                                className={`${view === 'stage' ? 'piece-stage__full' : 'piece-stage__photo'} img-zoom live-light piece-closeup ${zoom ? 'is-zoomed' : ''}`}
+                                onClick={(e) => (zoom ? setZoom(null) : aim(e))}
+                                onPointerMove={(e) => zoom && aim(e)}
+                                onPointerLeave={(e) => e.pointerType === 'mouse' && setZoom(null)}
+                                data-testid="design-closeup"
+                            >
                                 <img
-                                    src={`/${views.find(([k]) => k === view)?.[1] ?? design.image}`}
+                                    src={`/${current[2] ?? current[1]}`}
                                     alt={design.name}
                                     className="w-full h-full object-cover"
+                                    style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
                                 />
                             </div>
                         )}
@@ -111,7 +125,7 @@ export default function DesignPage() {
                             <button
                                 key={key}
                                 type="button"
-                                onClick={() => setView(key)}
+                                onClick={() => { setView(key); setZoom(null); }}
                                 className={`w-20 h-20 border-2 ${key === 'stage' ? 'stage-bg' : 'piece-thumb'} ${view === key ? 'border-gold' : 'border-gold/25'}`}
                                 aria-label={`View picture ${i + 1}`}
                             >
@@ -121,6 +135,9 @@ export default function DesignPage() {
                     </div>
                     {design.model && view === '3d' && (
                         <p className="text-xs text-charcoal/60 mt-3">The gold setting from the design&apos;s CAD model. Drag to turn.</p>
+                    )}
+                    {view !== '3d' && (
+                        <p className="text-xs text-charcoal/60 mt-3">{zoom ? 'Move to look around. Tap again to zoom out.' : 'Tap the picture for a close-up.'}</p>
                     )}
                 </div>
 
