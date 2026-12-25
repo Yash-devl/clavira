@@ -181,12 +181,13 @@ body {
     z-index: 2;
     pointer-events: none;
     mix-blend-mode: screen;
-    background:
-        radial-gradient(ellipse 30% 8% at 50% 0%, rgba(255, 244, 224, 0.38) 0%, rgba(255, 236, 205, 0.12) 60%, transparent 100%),
-        radial-gradient(ellipse 40% 90% at 50% -6%, rgba(255, 238, 208, 0.16) 0%, rgba(255, 226, 186, 0.07) 45%, transparent 80%),
-        radial-gradient(ellipse 40% 26% at 50% 56%, rgba(255, 236, 205, 0.05) 0%, transparent 74%);
+    /* Only a small lamp glow along the top edge, clear of the piece: nothing
+       is drawn over the metal or stones (Vikash: too bright to see the piece). */
+    background: radial-gradient(ellipse 30% 6% at 50% 0%, rgba(255, 240, 215, 0.28) 0%, rgba(255, 230, 200, 0.08) 60%, transparent 100%);
 }
-.live-light img { filter: brightness(0.9) contrast(1.14) saturate(1.06); }
+/* Tone the renders down so white metal and diamonds don't glare on the dark
+   stage; no contrast boost, which pushes the stones to flat white. */
+.live-light img { filter: brightness(0.84) saturate(1.04); }
 
 .img-zoom { overflow: hidden; }
 .img-zoom img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
