@@ -7,7 +7,7 @@ export default function DesignCard({ design }) {
         <div className="pc group relative h-full flex flex-col bg-white border border-gold/15 hover:border-gold/45 card-lift pc-tile" data-testid="design-card">
             <Link to={design.url} className="flex flex-col flex-1">
                 <div className="img-zoom live-light relative aspect-square stage-bg">
-                    <img src={`/${design.image}`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <img src={`/${design.image}`} data-hd={design.image_hd ? '' : undefined} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-maroon text-white text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.2em] px-2 sm:px-3 py-1">
                         Made to order
                     </span>

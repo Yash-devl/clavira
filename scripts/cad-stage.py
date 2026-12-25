@@ -7,8 +7,9 @@
 # The folder holds <code>.webp/.png renders with a transparent background (the
 # originals are 2,600 px), or <code>.jpg renders on white, which get cut out.
 # With no codes it does every file in the folder. For each design it saves:
-#   public/images/cad-stage/<code>.jpg   800 px: listing cards and the category ring
-#   public/images/cad-hd/<code>.webp     1600 px: the design page and its close-up zoom
+#   public/images/cad-stage/<code>.jpg   1000 px: listing cards and the category ring
+#   public/images/cad-hd/<code>.webp     1600 px: the design page
+#   public/images/cad-zoom/<code>.webp   2600 px: the design page's close-up zoom
 #   public/images/cad-hd/<code>-render.webp  1600 px: the original render on white, sharper
 #
 # The piece is cut from the white with rembg, the white that bleeds into its edges
@@ -24,8 +25,8 @@ from rembg import remove, new_session
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'images')
 CENTRE, EDGE = (86, 34, 42), (22, 7, 10)   # the 'wine' backdrop
-SIZES = (('cad-stage', 800, 'jpg'), ('cad-hd', 1600, 'webp'))
-WORK = 2000                                  # working canvas, px
+SIZES = (('cad-stage', 1000, 'jpg'), ('cad-hd', 1600, 'webp'), ('cad-zoom', 2600, 'webp'))
+WORK = 2600                                  # working canvas, px
 
 
 def backdrop(n):
@@ -97,14 +98,14 @@ def stage(path, session):
     left, right = x0 <= edge, x1 >= W0 - edge
     rgb, a = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
     h, w = a.shape
-    s = min(WORK * 0.76 / w, WORK * 0.70 / h)
+    s = min(WORK * 0.86 / w, WORK * 0.80 / h)
     pw, ph = max(1, round(w * s)), max(1, round(h * s))
     piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
     alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
 
     canvas = backdrop(WORK)
     if top or bottom:
-        s = min(WORK * 0.76 / w, WORK * 0.84 / h)
+        s = min(WORK * 0.86 / w, WORK * 0.90 / h)
         pw, ph = max(1, round(w * s)), max(1, round(h * s))
         piece = Image.fromarray(rgb.astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
         alpha = Image.fromarray((a * 255).astype(np.uint8)).resize((pw, ph), Image.LANCZOS)
@@ -161,8 +162,8 @@ def main():
             print('skip', code, e)
             continue
         for d, n, ext in SIZES:
-            out = img.resize((n, n), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=2))
-            out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=88, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
+            out = img if n == WORK else img.resize((n, n), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=0.8, percent=40, threshold=2))
+            out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=92, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
         src = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
         white = Image.new('RGBA', src.size, 'white')
         src = Image.alpha_composite(white, src).convert('RGB')

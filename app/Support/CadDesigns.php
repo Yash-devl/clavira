@@ -197,6 +197,7 @@ class CadDesigns
             // 1600 px versions made from the supplier's large originals (scripts/cad-stage.py),
             // for the design page and its close-up zoom; null until a design has them.
             'image_hd' => is_file(public_path("images/cad-hd/{$code}.webp")) ? "images/cad-hd/{$code}.webp" : null,
+            'image_zoom' => is_file(public_path("images/cad-zoom/{$code}.webp")) ? "images/cad-zoom/{$code}.webp" : null,
             'image_alt_hd' => is_file(public_path("images/cad-hd/{$code}-render.webp")) ? "images/cad-hd/{$code}-render.webp" : null,
             'model' => $hasModel ? $model + ['metal' => 'yellow'] : null,
             'price' => null,

@@ -188,6 +188,9 @@ body {
 /* Tone the renders down so white metal and diamonds don't glare on the dark
    stage; no contrast boost, which pushes the stones to flat white. */
 .live-light img { filter: brightness(0.84) saturate(1.04); }
+/* Pictures remade from the large originals (scripts/cad-stage.py) are toned
+   already: show them exactly as made. */
+.live-light img[data-hd] { filter: none; }
 
 .img-zoom { overflow: hidden; }
 /* Design page close-up (DesignPage.jsx): a click or tap magnifies the

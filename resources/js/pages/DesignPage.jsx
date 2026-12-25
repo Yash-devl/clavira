@@ -56,7 +56,7 @@ export default function DesignPage() {
 
     const { design, category, more } = data;
     const views = [
-        ['stage', design.image, design.image_hd],
+        ['stage', design.image, design.image_hd, design.image_zoom],
         ...(design.image_alt ? [['render', design.image_alt, design.image_alt_hd]] : []),
     ];
     const current = views.find(([k]) => k === view) ?? views[0];
@@ -96,7 +96,8 @@ export default function DesignPage() {
                                 data-testid="design-closeup"
                             >
                                 <img
-                                    src={`/${current[2] ?? current[1]}`}
+                                    src={`/${(zoom && current[3]) || current[2] || current[1]}`}
+                                    data-hd={current[2] ? '' : undefined}
                                     alt={design.name}
                                     className="w-full h-full object-cover"
                                     style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
