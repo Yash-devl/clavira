@@ -8,11 +8,11 @@ export default function DesignCard({ design }) {
             <Link to={design.url} className="flex flex-col flex-1">
                 <div className="img-zoom live-light relative aspect-square stage-bg">
                     <img src={`/${design.image}`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                    <span className="absolute top-3 left-3 bg-maroon text-white text-[10px] uppercase tracking-[0.2em] px-3 py-1">
+                    <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-maroon text-white text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.2em] px-2 sm:px-3 py-1">
                         Made to order
                     </span>
                     {design.model && (
-                        <span className="absolute top-3 right-3 rounded-full border border-gold/60 bg-black/40 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-gold-light">
+                        <span className="absolute bottom-2 right-2 sm:bottom-auto sm:top-3 sm:right-3 rounded-full border border-gold/60 bg-black/40 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-gold-light">
                             3D
                         </span>
                     )}
