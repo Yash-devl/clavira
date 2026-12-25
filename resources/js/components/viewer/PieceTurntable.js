@@ -63,13 +63,15 @@ export class PieceTurntable {
         model.updateMatrixWorld(true);
 
         // Normalise: fit in a 0.8 box, centred on the turn axis, resting on the floor.
+        // Height is held to 0.6, which the camera shows whole: a ring standing
+        // upright is its tallest, and at 0.8 its head ran off the top.
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
         const centre = box.getCenter(new THREE.Vector3());
         model.position.sub(new THREE.Vector3(centre.x, box.min.y, centre.z));
         const holder = new THREE.Group();
         holder.add(model);
-        holder.scale.setScalar(0.8 / Math.max(size.x, size.y, size.z, 1e-6));
+        holder.scale.setScalar(Math.min(0.8 / Math.max(size.x, size.z, 1e-6), 0.6 / Math.max(size.y, 1e-6)));
 
         // CAD conversions arrive untextured and matte; give bare metal its gold.
         const gold = new THREE.MeshStandardMaterial({
