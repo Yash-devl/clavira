@@ -43,6 +43,9 @@
         // Server-rendered SEO for a client-rendered site: without this every URL
         // served crawlers the same title, description and (absent) image.
         $seo = $seo ?? \App\Support\Seo::forPath('');
+        // A category page's ring photos, so CategoryPage can draw the ring
+        // before its API call returns.
+        $claviraConfig['showcase'] = $seo['showcase'] ?? null;
     @endphp
     <script>
         window.__CLAVIRA = {!! json_encode($claviraConfig) !!};
@@ -82,6 +85,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Clavira">
 
+    @if (! empty($seo['preload_image']))
+        {{-- The category ring's front photo: fetch it now, not after the app and its data load. --}}
+        <link rel="preload" as="image" href="/{{ $seo['preload_image'] }}" fetchpriority="high">
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">

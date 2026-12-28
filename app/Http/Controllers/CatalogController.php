@@ -110,9 +110,9 @@ class CatalogController extends Controller
             'category' => $category,
             'hero_images' => $this->heroImages($category->hero_image, $pieces),
             'showcase' => [
-                'video' => $this->showcaseVideo($category->slug),
+                'video' => \App\Support\Showcase::video($category->slug),
                 // Curated cards only while the category has something to buy or order.
-                'images' => ($hasDesigns || $pieces->isNotEmpty() ? $this->curatedShowcase($category->slug) : [])
+                'images' => ($hasDesigns || $pieces->isNotEmpty() ? \App\Support\Showcase::curated($category->slug) : [])
                     ?: $this->showcaseImages($pieces),
             ],
             'designs' => $designFilter ? \App\Support\CadDesigns::paginate([], 1) : \App\Support\CadDesigns::page($category->slug, (int) $request->query('page', 1)),
@@ -339,7 +339,7 @@ class CatalogController extends Controller
                     ->orderByDesc('featured')->orderBy('id')->first();
                 if (\App\Support\CadDesigns::count($c->slug) > 0) {
                     // Leads with its first made-to-order design on the stage.
-                    $c->hero_image = $this->curatedShowcase($c->slug)[0] ?? \App\Support\CadDesigns::forCategory($c->slug, 1)[0]['image'];
+                    $c->hero_image = \App\Support\Showcase::curated($c->slug)[0] ?? \App\Support\CadDesigns::forCategory($c->slug, 1)[0]['image'];
                 } elseif (! $first) {
                     // Nothing to buy or order: no tile, whatever photo it has.
                     $c->hero_image = null;
@@ -370,41 +370,6 @@ class CatalogController extends Controller
             ->pluck('path')
             ->values()
             ->all();
-    }
-
-    /**
-     * A real video for the category's header, when one has been uploaded as
-     * public/images/videos/categories/{slug}.mp4 (public/images is served
-     * straight from the web root, so no route is needed). Optional poster:
-     * the same name with .jpg.
-     */
-    private function showcaseVideo(string $slug): ?array
-    {
-        $base = "images/videos/categories/{$slug}";
-        if (! is_file(public_path("{$base}.mp4"))) {
-            return null;
-        }
-
-        return [
-            'src' => "{$base}.mp4",
-            'poster' => is_file(public_path("{$base}.jpg")) ? "{$base}.jpg" : null,
-        ];
-    }
-
-    /**
-     * The hand-picked photos for a category's ring, when there are any:
-     * public/images/showcase/categories/{slug}/*.jpg, in file-name order, at
-     * most ten. These are the sharpest studio shots of the category, picked
-     * by eye, so they win over the per-piece cards below. Fewer than three:
-     * none, and the per-piece cards are used.
-     */
-    private function curatedShowcase(string $slug): array
-    {
-        $files = glob(public_path("images/showcase/categories/{$slug}/*.jpg")) ?: [];
-        sort($files);
-        $paths = array_map(fn (string $f) => "images/showcase/categories/{$slug}/".basename($f), array_slice($files, 0, 10));
-
-        return count($paths) >= 3 ? $paths : [];
     }
 
     /**

@@ -103,21 +103,23 @@ export function ShowcaseRing({ images }) {
     const gap = Math.round(cardW * 0.12);
     const spinning = !reduceMotion;
 
-    // Bring the ring in only once its photos are loaded and decoded, so it
-    // never turns with empty cards while they arrive. Give up waiting after
-    // a few seconds on a slow connection; the rest fill in as they land.
+    // Bring the ring in as soon as the photo at the front is decoded (the
+    // page's <head> preloads it), so the header shows quickly; the photos
+    // further round the ring, at the back, fill in while it turns. Waiting
+    // for every photo held the header back by about a second on a phone
+    // (Vikash, 28 Dec: category pages under 2.3 s). Give up waiting after a
+    // couple of seconds on a slow connection.
     const key = images.join('|');
     const [ready, setReady] = useState(false);
     useEffect(() => {
         let live = true;
         setReady(false);
         const done = () => live && setReady(true);
-        const timer = setTimeout(done, 4000);
-        Promise.all(images.map((src) => {
-            const img = new Image();
-            img.src = `/${src}`;
-            return img.decode().catch(() => {});
-        })).then(done);
+        const timer = setTimeout(done, 2500);
+        const front = new Image();
+        front.fetchPriority = 'high';
+        front.src = `/${images[0]}`;
+        front.decode().catch(() => {}).then(done);
         return () => { live = false; clearTimeout(timer); };
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -166,7 +168,7 @@ export function ShowcaseRing({ images }) {
                     key={key}
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     style={{ transformStyle: 'preserve-3d' }}
                 >
                     <div
@@ -185,7 +187,7 @@ export function ShowcaseRing({ images }) {
                                 className="showcase-card live-light absolute inset-0 border border-gold/40 stage-bg shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
                                 style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)`, '--glint-delay': `${(i * 0.45).toFixed(2)}s` }}
                             >
-                                <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
+                                <img src={`/${src}`} alt="" loading="eager" decoding="async" fetchPriority={i === 0 ? 'high' : undefined} className="w-full h-full object-cover" />
                             </div>
                         ))}
                     </div>

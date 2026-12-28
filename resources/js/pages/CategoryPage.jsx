@@ -66,13 +66,20 @@ export default function CategoryPage() {
     // 24 more at a time as the shopper scrolls.
     const list = useLoadMore(data, query);
     const { items } = list;
-    const showcase = data?.showcase ?? {};
+    // On a category opened straight from a link, the page itself carries the
+    // ring's photos (window.__CLAVIRA.showcase), so the ring draws while the
+    // category's data is still on its way.
+    // Its name and tagline come with them, so the title doesn't push the ring
+    // down when the data lands.
+    const early = window.__CLAVIRA?.showcase?.slug === slug ? window.__CLAVIRA.showcase : null;
+    const showcase = data?.showcase ?? (early ? { images: early.images } : {});
+    const category = data?.category ?? early;
     const heading = (
         <div className="relative text-center text-white px-4">
             <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
-            <h1 className="font-display text-4xl md:text-5xl min-h-[1.2em]">{data?.category?.name ?? ''}</h1>
-            {data?.category?.tagline && (
-                <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
+            <h1 className="font-display text-4xl md:text-5xl min-h-[1.2em]">{category?.name ?? ''}</h1>
+            {category?.tagline && (
+                <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{category.tagline}</p>
             )}
         </div>
     );
@@ -94,7 +101,7 @@ export default function CategoryPage() {
                 <section className={`relative bg-gradient-to-b from-[#6b2a34] via-[#2e1016] to-[#16070a] overflow-hidden ${!data || showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
                     <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
                     {heading}
-                    {!data && (
+                    {!data && !showcase.images?.length && (
                         <div className="relative mt-6 md:mt-8"><ShowcaseRingSpace /></div>
                     )}
                     {showcase.images?.length > 0 && (
