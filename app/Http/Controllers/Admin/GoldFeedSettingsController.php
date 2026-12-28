@@ -19,7 +19,9 @@ class GoldFeedSettingsController extends Controller
     {
         return response()->json([
             'enabled' => GoldFeed::enabled(),
-            'url' => GoldFeed::url(),
+            'url' => GoldFeed::licensedUrl(),
+            'indicative' => GoldFeed::isIndicative(),
+            'import_duty' => (float) config('clavira.gold_rate.import_duty'),
             'has_key' => GoldFeed::hasKey(),
             'active' => $service->autoFetchEnabled(),
             'run_at' => GoldFeed::RUN_AT.' IST',

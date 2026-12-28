@@ -40,6 +40,19 @@ return [
         // {key} in the URL). Admin > Settings can store one instead.
         'api_key' => env('GOLD_RATE_API_KEY', ''),
 
+        // Vikash, 28 Dec 2026: "use closest benchmark from free sites". With no
+        // licensed feed set, the daily run uses xaus.com's free international
+        // spot price in rupees (commercial use allowed; it asks for a link) plus
+        // India's import duty, labelled "indicative". Checked 18-24 Dec 2026
+        // against IBJA's published 999 rate: within about 1%, typically 0.4%.
+        'indicative' => (bool) env('GOLD_RATE_INDICATIVE', true),
+        'indicative_url' => 'https://xaus.com/api/v1/spot?currency=INR&unit=gram',
+
+        // Customs duty on gold: 10% basic + 5% AIDC = 15% from 13 May 2026
+        // (Notifications 15/2026 and 16/2026-Customs). Change it here if the
+        // government changes the duty; it is applied to the indicative rate only.
+        'import_duty' => (float) env('GOLD_RATE_IMPORT_DUTY', 0.15),
+
         // Label written to gold_rates.source so a fetched row is distinguishable
         // from a staff-entered one ("manual").
         'source' => env('GOLD_RATE_SOURCE', 'ibja'),

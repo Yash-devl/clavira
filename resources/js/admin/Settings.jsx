@@ -354,7 +354,12 @@ function GoldFeedSettings({ onPublished }) {
             <p className="text-sm text-charcoal/70 mb-4 leading-relaxed">
                 When on, the site fetches the day&rsquo;s rate every day at {feed.run_at} (or on the first visit after that), and keeps
                 the last good rate if the feed fails or is closed. A rate more than 20% a day away from the last one is refused and shown
-                below. Use a licensed Indian (IBJA) feed only; goldprice.org is blocked.
+                below. goldprice.org is blocked.
+            </p>
+            <p className="text-sm text-charcoal/70 mb-4 leading-relaxed">
+                {feed.indicative
+                    ? <>Source now: <strong>free indicative rate</strong> (xaus.com international price + {Math.round(feed.import_duty * 100)}% import duty), shown to customers as &ldquo;Indicative&rdquo;. Paste a licensed IBJA feed address to use that instead.</>
+                    : <>Source now: <strong>the feed address below</strong>. Clear it to go back to the free indicative rate.</>}
             </p>
             <form onSubmit={save} className="grid gap-3 md:grid-cols-[auto_1fr_1fr_auto] items-end">
                 <label className="flex items-center gap-2 text-sm pb-2.5">

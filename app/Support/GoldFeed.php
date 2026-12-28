@@ -35,16 +35,40 @@ class GoldFeed
     {
         $saved = self::saved();
 
-        return array_key_exists('enabled', $saved)
-            ? (bool) $saved['enabled']
-            : (bool) config('clavira.gold_rate.auto_fetch', false);
+        if (array_key_exists('enabled', $saved)) {
+            return (bool) $saved['enabled'];
+        }
+
+        // No choice saved in Admin: the licensed feed if the .env switches one
+        // on, otherwise the free indicative benchmark (on by default).
+        return (bool) config('clavira.gold_rate.auto_fetch', false) || self::indicativeAllowed();
     }
 
-    public static function url(): string
+    /** The licensed feed address saved in Admin or the .env ('' if none). */
+    public static function licensedUrl(): string
     {
         $url = trim((string) (self::saved()['url'] ?? ''));
 
         return $url !== '' ? $url : trim((string) config('clavira.gold_rate.source_url', ''));
+    }
+
+    /** The address fetched: the licensed feed, else the indicative benchmark. */
+    public static function url(): string
+    {
+        $url = self::licensedUrl();
+
+        return $url !== '' ? $url : (self::indicativeAllowed() ? (string) config('clavira.gold_rate.indicative_url') : '');
+    }
+
+    public static function indicativeAllowed(): bool
+    {
+        return (bool) config('clavira.gold_rate.indicative', true);
+    }
+
+    /** Whether today's fetch uses the free indicative benchmark. */
+    public static function isIndicative(): bool
+    {
+        return self::licensedUrl() === '' && self::indicativeAllowed();
     }
 
     public static function apiKey(): string

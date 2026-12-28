@@ -120,6 +120,50 @@ class GoldFeedTest extends TestCase
         $this->assertSame(1, GoldRate::count());
     }
 
+    public function test_with_no_licensed_feed_the_indicative_benchmark_runs_by_default(): void
+    {
+        config(['clavira.gold_rate.indicative' => true]);
+        Carbon::setTestNow(Carbon::parse('2026-12-28 09:00:00', 'UTC'));
+        $this->rate(10752.14, 'goldprice', Carbon::parse('2026-12-22 03:15:45', 'UTC'));
+
+        $this->assertTrue(GoldFeed::enabled());
+        $this->assertTrue(GoldFeed::isIndicative());
+
+        // 10,775.45 international + 15% import duty = 12,391.77; 22K at 91.6%.
+        $this->getJson('/api/gold-rate')->assertOk()
+            ->assertJsonPath('gold_rate.source', 'indicative')
+            ->assertJsonPath('gold_rate.rate_24k', 12391.77);
+
+        $this->assertEquals(GoldRate::fromPure(12391.77)['rate_22k'], GoldRate::latest_rate()->rate_22k);
+        $this->assertSame('2026-12-28', GoldRate::latest_rate()->rate_date->toDateString());
+    }
+
+    public function test_a_stale_indicative_price_is_refused(): void
+    {
+        config(['clavira.gold_rate.indicative' => true]);
+        $this->rate(12300, 'manual', now()->subDay());
+        // The TestCase fake answers first; swap in this one.
+        $this->app->forgetInstance(\Illuminate\Http\Client\Factory::class);
+        Http::clearResolvedInstances();
+        Http::fake(['xaus.com/*' => Http::response([
+            'xau' => ['price' => 10775.45, 'currency' => 'INR', 'unit' => 'gram'],
+            'data_state' => ['status' => 'stale'],
+        ])]);
+
+        $this->artisan('clavira:gold-rate-fetch')->assertFailed();
+        $this->assertSame(1, GoldRate::count());
+    }
+
+    public function test_admin_can_switch_the_indicative_rate_off(): void
+    {
+        config(['clavira.gold_rate.indicative' => true]);
+        $this->actingAs($this->makeAdmin());
+
+        $this->getJson('/api/admin/gold-feed')->assertJsonPath('indicative', true)->assertJsonPath('active', true);
+        $this->putJson('/api/admin/gold-feed', ['enabled' => false, 'url' => ''])->assertJsonPath('active', false);
+        $this->assertFalse(app(GoldRateService::class)->autoFetchEnabled());
+    }
+
     public function test_admin_saves_the_feed_without_ever_showing_the_key(): void
     {
         $this->actingAs($this->makeAdmin());

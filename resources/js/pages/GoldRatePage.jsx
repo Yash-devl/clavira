@@ -33,7 +33,9 @@ export default function GoldRatePage() {
     }, [data, days]);
 
     const rateDay = rateDateLabel(rate, true);
-    const source = rate?.source === 'ibja' ? 'IBJA' : rate?.source === 'manual' ? 'Entered by Clavira' : null;
+    const source = rate?.source === 'ibja' ? 'IBJA'
+        : rate?.source === 'manual' ? 'Entered by Clavira'
+        : rate?.source === 'indicative' ? 'Indicative' : null;
 
     return (
         <main>
@@ -47,6 +49,13 @@ export default function GoldRatePage() {
                 {rateDay && (
                     <p className="text-[11px] uppercase tracking-[0.2em] text-white/55 mt-6">
                         Rate for {rateDay}{source ? ` · ${source}` : ''}
+                    </p>
+                )}
+                {rate?.source === 'indicative' && (
+                    <p className="text-xs text-white/55 mt-3 max-w-xl mx-auto leading-relaxed">
+                        Indicative rate: the international gold price in rupees plus India&rsquo;s import duty, before GST.
+                        It follows the Indian market rate closely but is not IBJA&rsquo;s published rate. Price data:{' '}
+                        <a href="https://xaus.com" target="_blank" rel="noopener noreferrer" className="underline">xaus.com</a>.
                     </p>
                 )}
             </section>
