@@ -17,10 +17,17 @@ export default function DesignPage() {
     const [view, setView] = useState('stage');
     // Close-up: click or tap the picture to magnify it, move to look around.
     const [zoom, setZoom] = useState(null);
+    // The full-size picture is fetched only when a close-up is wanted, and shown
+    // once it has loaded, so the page never waits on it or flickers.
+    const [bigReady, setBigReady] = useState(false);
+    const [wantBig, setWantBig] = useState(false);
 
     useEffect(() => {
         setData(null);
         setMissing(false);
+        setZoom(null);
+        setBigReady(false);
+        setWantBig(false);
         api.get(`/designs/${encodeURIComponent(code)}`)
             .then(({ data }) => {
                 setData(data);
@@ -90,18 +97,35 @@ export default function DesignPage() {
                         ) : (
                             <div
                                 className={`${view === 'stage' ? 'piece-stage__full' : 'piece-stage__photo'} img-zoom live-light piece-closeup ${zoom ? 'is-zoomed' : ''}`}
-                                onClick={(e) => (zoom ? setZoom(null) : aim(e))}
+                                onClick={(e) => { setWantBig(true); if (zoom) setZoom(null); else aim(e); }}
+                                onPointerEnter={(e) => e.pointerType === 'mouse' && setWantBig(true)}
                                 onPointerMove={(e) => zoom && aim(e)}
                                 onPointerLeave={(e) => e.pointerType === 'mouse' && setZoom(null)}
                                 data-testid="design-closeup"
                             >
                                 <img
-                                    src={`/${(zoom && current[3]) || current[2] || current[1]}`}
+                                    src={`/${current[2] || current[1]}`}
                                     data-hd={current[2] ? '' : undefined}
                                     alt={design.name}
+                                    width="1600"
+                                    height="1600"
+                                    fetchPriority="high"
+                                    decoding="async"
                                     className="w-full h-full object-cover"
                                     style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
                                 />
+                                {current[3] && wantBig && (
+                                    <img
+                                        src={`/${current[3]}`}
+                                        data-hd=""
+                                        alt=""
+                                        aria-hidden="true"
+                                        decoding="async"
+                                        onLoad={() => setBigReady(true)}
+                                        className="absolute inset-0 w-full h-full object-cover"
+                                        style={{ opacity: zoom && bigReady ? 1 : 0, ...(zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : {}) }}
+                                    />
+                                )}
                             </div>
                         )}
                     </div>
@@ -126,7 +150,7 @@ export default function DesignPage() {
                             <button
                                 key={key}
                                 type="button"
-                                onClick={() => { setView(key); setZoom(null); }}
+                                onClick={() => { setView(key); setZoom(null); setBigReady(false); setWantBig(false); }}
                                 className={`w-20 h-20 border-2 ${key === 'stage' ? 'stage-bg' : 'piece-thumb'} ${view === key ? 'border-gold' : 'border-gold/25'}`}
                                 aria-label={`View picture ${i + 1}`}
                             >

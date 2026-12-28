@@ -82,6 +82,19 @@ export function ShowcaseVideo({ video }) {
     );
 }
 
+// The ring's height for a card width (kept in step with ShowcaseRing below).
+function ringHeight(cardW) {
+    const cardH = Math.round(cardW * 1.3);
+    const grow = Math.ceil(cardH / 6);
+    return grow + 10 + cardH + grow + Math.round(cardH * 0.36);
+}
+
+// Holds the ring's space while the category loads, so the page below doesn't
+// jump down when the ring arrives.
+export function ShowcaseRingSpace() {
+    return <div aria-hidden="true" style={{ height: ringHeight(useCardWidth()) }} />;
+}
+
 export function ShowcaseRing({ images }) {
     const reduceMotion = useReducedMotion();
     const [paused, setPaused] = useState(false);

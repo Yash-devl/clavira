@@ -7,14 +7,15 @@
 # The folder holds <code>.webp/.png renders with a transparent background (the
 # originals are 2,600 px), or <code>.jpg renders on white, which get cut out.
 # With no codes it does every file in the folder. For each design it saves:
-#   public/images/cad-stage/<code>.jpg   1000 px: listing cards and the category ring
+#   public/images/cad-stage/<code>.jpg   800 px: the category ring, link previews
+#   public/images/cad-card/<code>.webp   800 px: listing cards
 #   public/images/cad-hd/<code>.webp     1600 px: the design page
 #   public/images/cad-zoom/<code>.webp   full size, piece untouched: the close-up zoom
 #   public/images/cad-hd/<code>-render.webp  1600 px: the original render on white, sharper
 #
 # The piece is cut from the white with rembg, the white that bleeds into its edges
-# is taken back out (so there's no pale fringe on the dark stage), the brightest
-# highlights are rolled off a little so stones keep their facets, and the piece
+# is taken back out (so there's no pale fringe on the dark stage), the render's
+# pale floor shadow is removed, and the piece, otherwise exactly as rendered,
 # sits in a soft pool of light with a faint reflection, matching
 # --stage-backdrop in resources/css/app.css and scripts/piece-stage.py.
 import os, sys, glob
@@ -25,7 +26,14 @@ from rembg import remove, new_session
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'images')
 CENTRE, EDGE = (86, 34, 42), (22, 7, 10)   # the 'wine' backdrop
-SIZES = (('cad-stage', 1000, 'jpg'), ('cad-hd', 1600, 'webp'), ('cad-zoom', None, 'webp'))
+# (folder, long side or None for full size, format, quality). Only the size
+# changes between them: the piece itself is never retouched.
+SIZES = (
+    ('cad-stage', 800, 'jpg', 85),   # JPEG copy for the category ring and link previews
+    ('cad-card', 800, 'webp', 85),   # listing cards (~20-70 KB)
+    ('cad-hd', 1600, 'webp', 88),    # design page (~95-245 KB)
+    ('cad-zoom', None, 'webp', 90),  # full original size, loaded only for the close-up
+)
 
 
 def backdrop(n):
@@ -223,7 +231,7 @@ def main():
     every = sorted(f for f in glob.glob(os.path.join(folder, '*')) if f.lower().endswith(exts))
     files = [f for f in every if os.path.splitext(os.path.basename(f))[0] in codes] if codes else every
     session = new_session('isnet-general-use')
-    for d, _, _ in SIZES:
+    for d, *_ in SIZES:
         os.makedirs(os.path.join(ROOT, d), exist_ok=True)
     for f in files:
         code = os.path.splitext(os.path.basename(f))[0]
@@ -232,9 +240,9 @@ def main():
         except Exception as e:
             print('skip', code, e)
             continue
-        for d, n, ext in SIZES:
+        for d, n, ext, q in SIZES:
             out = img if not n or n >= img.width else img.resize((n, n), Image.LANCZOS)
-            out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=92, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
+            out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=q, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
         src = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
         white = Image.new('RGBA', src.size, 'white')
         src = Image.alpha_composite(white, src).convert('RGB')

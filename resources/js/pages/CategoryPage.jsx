@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
-import { ShowcaseRing, ShowcaseVideo } from '../components/CategoryShowcase';
+import { ShowcaseRing, ShowcaseRingSpace, ShowcaseVideo } from '../components/CategoryShowcase';
 import LoadMore, { useLoadMore } from '../components/LoadMore';
 
 const SORTS = [
@@ -70,7 +70,7 @@ export default function CategoryPage() {
     const heading = (
         <div className="relative text-center text-white px-4">
             <p className="eyebrow text-gold-light mb-3">Clavira Collections</p>
-            <h1 className="font-display text-4xl md:text-5xl">{data?.category?.name ?? ''}</h1>
+            <h1 className="font-display text-4xl md:text-5xl min-h-[1.2em]">{data?.category?.name ?? ''}</h1>
             {data?.category?.tagline && (
                 <p className="text-white/60 text-sm tracking-[0.15em] uppercase mt-3">{data.category.tagline}</p>
             )}
@@ -91,9 +91,12 @@ export default function CategoryPage() {
                     {heading}
                 </section>
             ) : (
-                <section className={`relative bg-gradient-to-b from-[#6b2a34] via-[#2e1016] to-[#16070a] overflow-hidden ${showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
+                <section className={`relative bg-gradient-to-b from-[#6b2a34] via-[#2e1016] to-[#16070a] overflow-hidden ${!data || showcase.images?.length ? 'pt-10 md:pt-14 pb-6 md:pb-8' : 'py-20 md:py-24'}`}>
                     <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_70%,rgba(184,150,90,0.18)_0%,rgba(26,23,20,0)_60%)]" />
                     {heading}
+                    {!data && (
+                        <div className="relative mt-6 md:mt-8"><ShowcaseRingSpace /></div>
+                    )}
                     {showcase.images?.length > 0 && (
                         <div className="relative mt-6 md:mt-8">
                             <ShowcaseRing images={showcase.images} />
