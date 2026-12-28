@@ -132,7 +132,7 @@ php artisan clavira:price-compare              # CSV: current vs pricing-engine 
 
 **A fresh local database does not look like live.** The migration that hides the older
 products runs before the seeder, so locally all ~93 seeded products show next to the CAD
-designs. On live they are meant to be hidden (see §8).
+designs. On live they are hidden (see §8).
 
 `php artisan test` needs an `APP_KEY`; without one nearly every test fails with
 `MissingAppKeyException`. Copy `.env.example` to `.env` and run `php artisan key:generate`.
@@ -226,6 +226,11 @@ in whole or in part. Read those as history and take §8 of this file as current.
 `main` is at pull request #67. The test suite is **156 tests**, all passing, on sqlite
 `:memory:` — `php artisan test` (never `config:cache` first).
 
+**Seen on the live site, 2026-12-28 08:14 UTC** (public pages only): the CAD designs and
+#67's new pictures are live; one product is active; the newest backup is from 25 December
+(37 tables, complete); the gold rate shown is still an old goldprice.org figure dated
+22 December; no phone, WhatsApp or email is set.
+
 **What changed since the 14 December release (pull requests #7–#67)**
 - **The shop now shows CAD designs instead of the older products** (#57–#59). Migration
   `2026_12_25_000001` switched off every product except the Oval Lab Grown Ring (CAD
@@ -266,8 +271,8 @@ in whole or in part. Read those as history and take §8 of this file as current.
 
 **Easy to trip over**
 - `/api/health` returns 503 when there are no active products. With the older products
-  hidden, the Oval Lab Grown Ring may be the only active one: switching it off would make
-  the site report itself as down.
+  hidden, the Oval Lab Grown Ring is the only active one: switching it off would make the
+  site report itself as down.
 - The products set up for try-on in `config/tryon.php` are among the hidden ones, so
   try-on does not appear until one is switched back on.
 - The comments in `routes/console.php` saying `clavira:backup` cannot work on live are
@@ -285,6 +290,8 @@ in whole or in part. Read those as history and take §8 of this file as current.
   same pass as the Razorpay keys, before the first real order.
 - SMTP mailbox password in the server `.env`. Order confirmations, admin invites, login
   alerts, rate alerts and offers are built and will not send until it is there.
+- **Today's gold rate.** Nobody has entered one since automatic fetch was turned off, so
+  live still shows goldprice.org's figure from 22 December. Admin > Settings.
 - Real contact details, company details and social links (Admin > Settings).
 - Diamond rate chart and product weights, before the pricing engine can be approved.
 - BVC's pincode list (CSV, Admin > Settings) and shipping charges.
@@ -293,9 +300,9 @@ in whole or in part. Read those as history and take §8 of this file as current.
 
 **Open — ours:**
 - **The scheduler cron.** Scheduled jobs (nightly backup, rate alerts, currency rates) run
-  only if hPanel runs `php artisan schedule:run` every minute. On 14 December that entry
-  had never been added. Until someone confirms it, assume there are **no nightly backups**:
-  backups happen only when a migration takes one.
+  only if hPanel runs `php artisan schedule:run` every minute. It does not appear to be
+  running: on 28 December the newest live backup was three days old, taken by a migration.
+  So there are **no nightly backups** until this is added. The backup itself works on live.
 - `php artisan clavira:demo-audit` (read-only) had not been run on live as of 14 December.
   It counts leftover demo orders. What to do about any is the owners' decision.
 - Cross-browser QA, Safari/iOS in particular. The last unticked item in phase 14.
