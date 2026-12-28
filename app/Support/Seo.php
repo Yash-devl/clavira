@@ -220,6 +220,23 @@ class Seo
         $meta['description'] = Str::limit(strip_tags((string) ($category->tagline ?: $category->description))
             ?: 'Explore Clavira '.strtolower($category->name).' in BIS-hallmarked gold with IGI-certified diamonds.', 155);
         $meta['image'] = static::absoluteImage($category->hero_image);
+        // The ring's photos ride along in the page, so the ring can draw
+        // as soon as the app starts instead of after the category's data
+        // arrives, and its front photo is preloaded (Vikash, 28 Dec 2026:
+        // category pages under 2.3 s on a normal phone).
+        // Same rule as the category API: curated photos only while the
+        // category has something to buy or order.
+        $front = Showcase::frontPhoto($category->slug);
+        if ($front && (Product::where('category_id', $category->id)->where('active', true)->exists()
+            || CadDesigns::count($category->slug) > 0)) {
+            $meta['preload_image'] = $front;
+            $meta['showcase'] = [
+                'slug' => $category->slug,
+                'name' => $category->name,
+                'tagline' => $category->tagline,
+                'images' => Showcase::curated($category->slug),
+            ];
+        }
         $meta['jsonld'][] = static::breadcrumbs([
             ['Home', static::base()],
             [$category->name, static::base().'/category/'.$category->slug],
