@@ -3,7 +3,7 @@
 _This file is read automatically by Claude Code at the start of every session in this
 repo. It is the single source of truth for how to work on Clavira. Written 2026-08-19
 during handover from the original developer to a new two-person team. Sections 2 and 4–8
-last checked against the code on 2026-12-28 (`main` at pull request #67)._
+last checked against the code on 2026-12-28 (`main` at pull request #79)._
 
 ---
 
@@ -223,15 +223,14 @@ in whole or in part. Read those as history and take §8 of this file as current.
 
 ## 8. Current state & pending work (as of 2026-12-28)
 
-`main` is at pull request #67. The test suite is **156 tests**, all passing, on sqlite
+`main` is at pull request #79. The test suite is **167 tests**, all passing, on sqlite
 `:memory:` — `php artisan test` (never `config:cache` first).
 
-**Seen on the live site, 2026-12-28 08:14 UTC** (public pages only): the CAD designs and
-#67's new pictures are live; one product is active; the newest backup is from 25 December
-(37 tables, complete); the gold rate shown is still an old goldprice.org figure dated
-22 December; no phone, WhatsApp or email is set.
+**Seen on the live site, 2026-12-28 10:50 UTC** (public pages only): the gold rate is
+today's, from the automatic daily feed; one product is active; the newest backup is from
+25 December (37 tables, complete); no phone, WhatsApp or email is set.
 
-**What changed since the 14 December release (pull requests #7–#67)**
+**What changed since the 14 December release (pull requests #7–#79)**
 - **The shop now shows CAD designs instead of the older products** (#57–#59). Migration
   `2026_12_25_000001` switched off every product except the Oval Lab Grown Ring (CAD
   design SR-61). Nothing was deleted: `down()` restores them, or switch single products
@@ -242,23 +241,28 @@ in whole or in part. Read those as history and take §8 of this file as current.
 - Sub-brands: Noorvira, Hemvira, Taravira, Rajvira, Navira, Powermark. Admin > Settings >
   Brand ranges shows or hides each one.
 - Backups rewritten in plain PHP (#35), so they no longer need a shell.
+- The gold rate updates itself once a day (#73, #79). See the decisions below.
+- All 1,631 design pictures remade from the supplier's large originals (#67–#78).
 
-**In progress**
-- **Remaking the design pictures from the supplier's large originals: 20 of 1,631 done**
-  (#67), in batches as Vikash copies the originals over. To avoid clashes, check with the
-  other developer before changing `scripts/cad-stage.py`, `CadDesigns.php`,
-  `public/images/cad-*`, `DesignPage.jsx`, `DesignCard.jsx`, `CategoryPage.jsx` or
-  `CategoryShowcase.jsx`.
-- The first 20 designs' WebP files add about 8 MB. At that rate the full set adds roughly
-  650 MB to git, and so to every clone and the server. Agree a plan before it all goes in.
-- Pull request #28 (draft): Vikash's Jewelry Services photos. It conflicts with `main` and
-  targets products that may now be hidden. Ask whether it is still wanted before reviving it.
+**In progress:** no pull requests were open on 28 December. The other developer has been
+working on the CAD designs and the gold rate feed, so ask before changing
+`scripts/cad-stage.py`, `CadDesigns.php`, `public/images/cad-*`, the design and category
+pages, `GoldRateService.php` or `GoldFeed.php`.
 
 **Decisions already made — don't undo them without asking**
 (Reasons are in the pull requests and code comments, usually marked "Vikash, <date>".)
-- **Gold rate is entered by staff** in Admin > Settings. Automatic fetch is off and
-  goldprice.org must never be used: it ran about 13% below the Indian benchmark (IBJA).
-  The manual path has no sanity check, so a typo publishes instantly.
+- **The gold rate comes from a free daily feed**, set in Admin > Settings > "Daily gold rate
+  feed". It is xaus.com's international price plus 15% import duty, labelled "Indicative" on
+  `/gold-rate` because it is not IBJA's published rate.
+  - The rate day starts at 2:00 am IST. While the scheduler cron is off, the first visit
+    after that triggers the fetch.
+  - A rate typed in by staff wins for that day. It has **no sanity check**, so a typo
+    publishes instantly. Fetched rates are checked and refused if they look wrong.
+  - If the government changes the import duty, update `GOLD_RATE_IMPORT_DUTY`
+    (`config/clavira.php`), or every rate will be off by the difference.
+  - goldprice.org is blocked and must stay so: it ran about 13% below IBJA. IBJA's own rates
+    need a paid subscription and its written consent to show them. A licensed feed can be
+    pasted into the same settings card.
 - **The pricing engine is off** (`PRICING_ENGINE=false`) until the owners compare prices
   and approve it.
 - No cancellation once paid. No cash on delivery; full payment in advance.
@@ -275,6 +279,9 @@ in whole or in part. Read those as history and take §8 of this file as current.
   site report itself as down.
 - The products set up for try-on in `config/tryon.php` are among the hidden ones, so
   try-on does not appear until one is switched back on.
+- The repo is large: the design pictures added about 650 MB, so `git clone` and the next
+  `git pull` are slow. Remaking them again would add a similar amount to the history for
+  good, so agree it first.
 - The comments in `routes/console.php` saying `clavira:backup` cannot work on live are
   older than #35.
 - A migration that changes live data can take its own backup first and stop if that fails.
@@ -290,12 +297,11 @@ in whole or in part. Read those as history and take §8 of this file as current.
   same pass as the Razorpay keys, before the first real order.
 - SMTP mailbox password in the server `.env`. Order confirmations, admin invites, login
   alerts, rate alerts and offers are built and will not send until it is there.
-- **Today's gold rate.** Nobody has entered one since automatic fetch was turned off, so
-  live still shows goldprice.org's figure from 22 December. Admin > Settings.
 - Real contact details, company details and social links (Admin > Settings).
 - Diamond rate chart and product weights, before the pricing engine can be approved.
 - BVC's pincode list (CSV, Admin > Settings) and shipping charges.
-- IBJA rate subscription, if the gold rate is to update by itself.
+- IBJA subscription and consent, only if they want its official rate instead of the
+  indicative one.
 - Final prices/SKUs, real product photography, legal review of policy copy.
 
 **Open — ours:**
