@@ -171,9 +171,34 @@ def stage(path, session, level=None):
             haze |= np.isin(lab, touching[touching > 0])
         if BACKGROUND != 'white':
             a = np.where(haze, 0, a)
+        else:
+            # The render's floor shadow has stair-stepped edges that show on
+            # white. Soften the shadow alone; the piece is left as it is.
+            near = ndimage.distance_transform_edt(~solid) <= 2
+            shadow = (a > 0) & (a < 0.95) & (sat < 24) & ~near
+            sig = max(2.0, a.shape[0] / 300)
+            wgt = ndimage.gaussian_filter(shadow.astype(np.float32), sig)
+            sa = ndimage.gaussian_filter(np.where(shadow, a, 0), sig)
+            sp = ndimage.gaussian_filter(np.where(shadow, a, 0)[..., None] * rgb, (sig, sig, 0))
+            soft = ~near & ~solid & (wgt > 0.001)
+            a_new = np.where(soft, sa, a)
+            col = np.where(soft[..., None], sp / np.maximum(sa, 1e-4)[..., None], rgb)
+            rgb, a = np.where(soft[..., None], col, rgb), a_new
+            # Where the render's frame cut its shadow off, fade the shadow out
+            # before that edge instead of stopping in a straight line.
+            H, W = a.shape
+            yy, xx = np.mgrid[0:H, 0:W]
+            dist = np.minimum.reduce([yy, H - 1 - yy, xx, W - 1 - xx]).astype(np.float32)
+            ramp = (dist / (0.16 * H)).clip(0, 1) ** 1.5
+            a = np.where(~solid & ~near, a * ramp, a)
+            # The faintest wash of the render's floor plane has a square edge of
+            # its own; below about 5% it adds nothing but that edge.
+            a = np.where(~solid & ~near, ((a - 0.05) / 0.95).clip(0, 1), a)
     else:
         rgb, a = cut(im.convert('RGB'), session)
-    ys, xs = np.where(a > 0.1)
+    # On white the render's own soft shadow stays, so keep all of it (cropping at
+    # a threshold would leave the faint edge of its box showing).
+    ys, xs = np.where(a > (0 if BACKGROUND == 'white' else 0.1))
     if len(xs) == 0:
         raise ValueError('nothing cut out')
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
@@ -195,13 +220,15 @@ def stage(path, session, level=None):
     elif top or bottom:
         N = int(np.ceil(max(w / 0.86, h / 0.90)))
     else:
-        N = int(np.ceil(max(w / 0.86, h / 0.80)))
+        N = int(np.ceil(max(w / 0.84, h / 0.72)))
     piece = Image.fromarray(np.rint(rgb).clip(0, 255).astype(np.uint8))
     alpha = Image.fromarray(np.rint(a * 255).astype(np.uint8))
     pw, ph = w, h
     white = BACKGROUND == 'white'
     canvas = np.full((N, N, 3), 255, np.float32) if white else backdrop(N)
-    px, py = (N - pw) // 2, int(N * 0.47 - ph / 2)
+    # A little low of centre, leaving room over the piece for the card's
+    # "Made to order" label.
+    px, py = (N - pw) // 2, int(N * 0.55 - ph / 2)
     if top:
         py = 0
     elif bottom:

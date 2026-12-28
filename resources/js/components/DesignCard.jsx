@@ -12,7 +12,7 @@ export default function DesignCard({ design }) {
                         Made to order
                     </span>
                     {design.model && (
-                        <span className="absolute bottom-2 right-2 sm:bottom-auto sm:top-3 sm:right-3 rounded-full border border-gold/60 bg-black/40 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-gold-light">
+                        <span className="absolute bottom-2 right-2 sm:bottom-auto sm:top-3 sm:right-3 rounded-full border border-gold/60 bg-[#22090e]/85 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-gold-light">
                             3D
                         </span>
                     )}
