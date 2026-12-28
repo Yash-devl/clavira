@@ -7,12 +7,11 @@
 # The folder holds <code>.webp/.png renders with a transparent background (the
 # originals are 2,600 px), or <code>.jpg renders on white, which get cut out.
 # With no codes it does every file in the folder. For each design it saves:
-#   public/images/cad-stage/<code>.jpg   800 px: the category ring, link previews
+#   public/images/cad-stage/<code>.jpg   600 px: the category ring, link previews
 #   public/images/cad-card/<code>.webp   1200 px: category and shop lists
 #   public/images/cad-hd/<code>.webp     1800 px: the design page
 #   public/images/cad-zoom/<code>.webp   2600 px: the close-up zoom
 # (sizes Vikash chose, 28 Dec). CAD_BACKGROUND=white puts them on white instead.
-#   public/images/cad-hd/<code>-render.webp  1600 px: the original render on white, sharper
 #
 # The piece is cut from the white with rembg, the white that bleeds into its edges
 # is taken back out (so there's no pale fringe on the dark stage), the render's
@@ -30,7 +29,7 @@ CENTRE, EDGE = (86, 34, 42), (22, 7, 10)   # the 'wine' backdrop
 # (folder, long side or None for full size, format, quality). Only the size
 # changes between them: the piece itself is never retouched.
 SIZES = (
-    ('cad-stage', 800, 'jpg', 85),    # JPEG copy for the category ring and link previews
+    ('cad-stage', 600, 'jpg', 82),    # small JPEG for the category ring and link previews
     ('cad-card', 1200, 'webp', 85),   # category and shop lists
     ('cad-hd', 1800, 'webp', 88),     # design page
     ('cad-zoom', 2600, 'webp', 90),   # close-up zoom, loaded only on tap
@@ -279,11 +278,6 @@ def main():
         for d, n, ext, q in SIZES:
             out = img if not n or n >= img.width else img.resize((n, n), Image.LANCZOS)
             out.save(os.path.join(ROOT, d, f'{code}.{ext}'), quality=q, **({'method': 6} if ext == 'webp' else {'optimize': True, 'progressive': True}))
-        src = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
-        white = Image.new('RGBA', src.size, 'white')
-        src = Image.alpha_composite(white, src).convert('RGB')
-        src.thumbnail((1600, 1600), Image.LANCZOS)
-        src.save(os.path.join(ROOT, 'cad-hd', f'{code}-render.webp'), quality=88, method=6)
         print('ok', code)
 
 
