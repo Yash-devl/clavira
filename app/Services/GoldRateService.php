@@ -102,7 +102,11 @@ class GoldRateService
 
         $json = $response->json();
 
-        if (is_array($json) && ($byPurity = $this->extractPurities($json)) !== null) {
+        if (is_array($json) && ($spot = $this->extractIndicative($json)) !== null) {
+            $rates = GoldRate::fromPure($spot) + ['source' => 'indicative'];
+        } elseif (is_array($json) && isset($json['xau'])) {
+            $rates = null; // an xaus.com reply that is stale or not in INR per gram
+        } elseif (is_array($json) && ($byPurity = $this->extractPurities($json)) !== null) {
             $rates = $byPurity;
         } elseif (is_array($json) && ($perGram = $this->extractMetalsDev($json)) !== null) {
             $rates = GoldRate::fromPure($perGram);
@@ -128,6 +132,32 @@ class GoldRateService
         }
 
         return $rates;
+    }
+
+    /**
+     * xaus.com spot ({"xau":{"price":…,"currency":"INR","unit":"gram"},
+     * "data_state":{"status":"fresh"}}) is the international price. The Indian
+     * benchmark (IBJA) is that price plus import duty, before GST, so the
+     * duty is added and nothing else: 18-24 Dec 2026 it matched IBJA's 999
+     * rate within about 1%. Refuses a stale or non-INR-per-gram reply.
+     */
+    private function extractIndicative(array $json): ?float
+    {
+        $price = data_get($json, 'xau.price');
+        if (! is_numeric($price) || $price <= 0
+            || strtoupper((string) data_get($json, 'xau.currency')) !== 'INR'
+            || strtolower((string) data_get($json, 'xau.unit')) !== 'gram') {
+            return null;
+        }
+
+        $state = data_get($json, 'data_state.status');
+        if ($state !== null && $state !== 'fresh') {
+            Log::warning('Indicative gold price is stale', ['status' => $state]);
+
+            return null;
+        }
+
+        return round((float) $price * (1 + (float) config('clavira.gold_rate.import_duty', 0.15)), 2);
     }
 
     /**
@@ -208,9 +238,7 @@ class GoldRateService
                 ->retry(2, 300, throw: false)
                 ->withHeaders([
                 'Accept' => 'application/json, text/html',
-                // goldprice.org rejects non-browser clients outright.
-                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36',
-                'Referer' => 'https://goldprice.org/',
+                'User-Agent' => 'ClaviraGoldRate/1.0 (+https://clavira.in)',
             ])
             ->get(GoldFeed::requestUrl());
         } catch (\Throwable $e) {
@@ -326,7 +354,7 @@ class GoldRateService
             array_intersect_key($rates, array_flip(['rate_22k', 'rate_18k', 'rate_14k'])),
             fn ($v) => is_numeric($v) && $v > 0,
         )) + [
-            'source' => config('clavira.gold_rate.source', 'goldprice'),
+            'source' => $rates['source'] ?? config('clavira.gold_rate.source', 'ibja'),
             'rate_date' => $today->toDateString(),
             // Always set explicitly. effective_at is the table's first TIMESTAMP
             // column, so it carries ON UPDATE current_timestamp() — leaving it
