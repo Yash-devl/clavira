@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\GoldRate;
+use App\Support\GoldFeed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -24,6 +25,11 @@ class GoldRateService
     /** How long a failed/successful lazy attempt suppresses the next one. */
     private const ATTEMPT_COOLDOWN_MINUTES = 60;
 
+    /** 24kt per gram, INR: outside this a fetched figure is a mistake. */
+    private const MIN_PLAUSIBLE_24K = 4000;
+
+    private const MAX_PLAUSIBLE_24K = 40000;
+
     /**
      * The storefront's guarantee: called on gold-rate reads, publishes today's
      * rate if the latest row is from an earlier day. Never throws, never takes
@@ -38,9 +44,12 @@ class GoldRateService
             return;
         }
 
+        // The rate day starts at 2:00 am IST (the scheduled run). A rate
+        // published since then, fetched or entered by staff, is today's: staff
+        // entries are never overwritten by the feed on the same rate day.
         $latest = GoldRate::latest_rate();
 
-        if ($latest && $this->rateDay($latest)->isToday()) {
+        if ($latest && $latest->effective_at && $latest->effective_at->gte(GoldFeed::dayStart())) {
             return;
         }
 
@@ -64,12 +73,12 @@ class GoldRateService
     /** Whether the scheduled job and the storefront may fetch a rate at all. */
     public function autoFetchEnabled(): bool
     {
-        $url = trim((string) config('clavira.gold_rate.source_url', ''));
+        $url = GoldFeed::url();
 
         // goldprice.org's international spot ran ~13-14% below the Indian
         // (IBJA) benchmark, so it may never feed the site again, whatever the
         // .env says (Vikash, 24 Dec 2026: IBJA only).
-        return (bool) config('clavira.gold_rate.auto_fetch', false)
+        return GoldFeed::enabled()
             && $url !== ''
             && ! str_contains(strtolower($url), 'goldprice.org');
     }
@@ -94,12 +103,80 @@ class GoldRateService
         $json = $response->json();
 
         if (is_array($json) && ($byPurity = $this->extractPurities($json)) !== null) {
-            return $byPurity;
+            $rates = $byPurity;
+        } elseif (is_array($json) && ($perGram = $this->extractMetalsDev($json)) !== null) {
+            $rates = GoldRate::fromPure($perGram);
+        } else {
+            $rate24k = $this->parseSingle($response);
+            $rates = $rate24k === null ? null : GoldRate::fromPure($rate24k);
         }
 
-        $rate24k = $this->parseSingle($response);
+        if ($rates === null) {
+            GoldFeed::record('failed', 'The feed answered, but no gold rate could be read from it.');
 
-        return $rate24k === null ? null : GoldRate::fromPure($rate24k);
+            return null;
+        }
+
+        // Absolute plausibility: 24kt gold per gram in rupees. Anything outside
+        // this band is a unit or parsing mistake, never a real Indian rate.
+        $r24 = (float) ($rates['rate_24k'] ?? 0);
+        if ($r24 < self::MIN_PLAUSIBLE_24K || $r24 > self::MAX_PLAUSIBLE_24K) {
+            Log::warning('Gold rate fetch implausible', ['rate_24k' => $r24]);
+            GoldFeed::record('rejected', 'The feed gave 24kt at Rs '.$r24.' per gram, which is not a plausible Indian rate, so it was not used.', $r24);
+
+            return null;
+        }
+
+        return $rates;
+    }
+
+    /**
+     * metals.dev (latest or authority endpoint, asked for currency=INR):
+     * {"status":"success","currency":"INR","unit":"g","metals"|"rates":{"ibja_gold":…}}.
+     * Prefers the IBJA figure (PM, then AM), then a plain gold figure. Returns
+     * 24kt per gram, or null when the shape, currency or unit is not usable.
+     */
+    private function extractMetalsDev(array $json): ?float
+    {
+        $map = $json['metals'] ?? $json['rates'] ?? null;
+        if (! is_array($map)) {
+            return null;
+        }
+
+        $currency = strtoupper((string) ($json['currency'] ?? 'INR'));
+        if ($currency !== 'INR') {
+            Log::warning('Gold rate feed not in INR', ['currency' => $currency]);
+
+            return null;
+        }
+
+        $ibja = strtolower((string) ($json['authority'] ?? '')) === 'ibja';
+        $order = $ibja ? ['gold_pm', 'gold_am', 'gold', 'ibja_gold'] : ['ibja_gold_pm', 'ibja_gold_am', 'ibja_gold'];
+        $value = null;
+        foreach ($order as $key) {
+            if (is_numeric($map[$key] ?? null) && $map[$key] > 0) {
+                $value = (float) $map[$key];
+                break;
+            }
+        }
+        if ($value === null) {
+            return null;
+        }
+
+        $unit = strtolower((string) ($json['unit'] ?? $json['units'] ?? ''));
+        $perGram = match (true) {
+            in_array($unit, ['g', 'gram', 'grams'], true) => $value,
+            in_array($unit, ['kg', 'kilogram'], true) => $value / 1000,
+            in_array($unit, ['toz', 'oz', 'ounce', 'troy_ounce'], true) => $value / self::GRAMS_PER_TROY_OUNCE,
+            in_array($unit, ['10g', '10 g', 'tola'], true) => $unit === 'tola' ? $value / 11.6638 : $value / 10,
+            // Unit not stated: accept per gram or per 10 g only when one of them
+            // is plainly an Indian 24kt rate; otherwise refuse rather than guess.
+            $value >= self::MIN_PLAUSIBLE_24K && $value <= self::MAX_PLAUSIBLE_24K => $value,
+            $value / 10 >= self::MIN_PLAUSIBLE_24K && $value / 10 <= self::MAX_PLAUSIBLE_24K => $value / 10,
+            default => null,
+        };
+
+        return $perGram === null ? null : round($perGram, 2);
     }
 
     /**
@@ -120,24 +197,33 @@ class GoldRateService
 
     private function request(int $timeout): ?\Illuminate\Http\Client\Response
     {
-        $url = trim((string) config('clavira.gold_rate.source_url', ''));
+        $url = GoldFeed::url();
 
         if ($url === '' || str_contains(strtolower($url), 'goldprice.org')) {
             return null;
         }
 
-        $response = Http::timeout($timeout)
-            ->retry(2, 300)
-            ->withHeaders([
+        try {
+            $response = Http::timeout($timeout)
+                ->retry(2, 300, throw: false)
+                ->withHeaders([
                 'Accept' => 'application/json, text/html',
                 // goldprice.org rejects non-browser clients outright.
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36',
                 'Referer' => 'https://goldprice.org/',
             ])
-            ->get($url);
+            ->get(GoldFeed::requestUrl());
+        } catch (\Throwable $e) {
+            // Never log the request URL: it can carry the API key.
+            Log::error('Gold rate fetch failed', ['url' => $url, 'error' => class_basename($e)]);
+            GoldFeed::record('failed', 'The feed could not be reached.');
+
+            return null;
+        }
 
         if (! $response->successful()) {
             Log::error('Gold rate fetch bad status', ['url' => $url, 'status' => $response->status()]);
+            GoldFeed::record('failed', 'The feed answered with error '.$response->status().'.');
 
             return null;
         }
@@ -211,6 +297,10 @@ class GoldRateService
             $max = (float) config('clavira.gold_rate.max_move', 0.20) * $days;
 
             if ($move > $max) {
+                GoldFeed::record('rejected', sprintf(
+                    'The feed gave 24kt at Rs %s per gram, %.0f%% away from the last rate (Rs %s); the limit is %.0f%%. Not used. Check it and enter the rate by hand if it is right.',
+                    $rate24k, $move * 100, $last->rate_24k, $max * 100,
+                ), $rate24k);
                 Log::warning('Gold rate publish rejected by sanity check', [
                     'fetched' => $rate24k,
                     'last' => $last->rate_24k,
@@ -223,8 +313,14 @@ class GoldRateService
             }
         }
 
-        $today = Carbon::today();
-        $existing = GoldRate::whereDate('rate_date', $today)->orderByDesc('id')->first();
+        // The rate's day is India's calendar day (the 2:00 am IST run would
+        // otherwise be dated the day before, in UTC).
+        $today = Carbon::today(GoldFeed::TIMEZONE);
+        // A staff-entered row is never overwritten: a fetched rate becomes a
+        // new row instead, and the staff figure stays in the history.
+        $existing = GoldRate::whereDate('rate_date', $today->toDateString())
+            ->where('source', '!=', 'manual')
+            ->orderByDesc('id')->first();
 
         $payload = array_merge(GoldRate::fromPure($rate24k), array_filter(
             array_intersect_key($rates, array_flip(['rate_22k', 'rate_18k', 'rate_14k'])),
@@ -241,6 +337,8 @@ class GoldRateService
         $existing ? $existing->update($payload) : $existing = GoldRate::create($payload);
 
         $fresh = $existing->fresh();
+
+        GoldFeed::record('published', 'Published 24kt at Rs '.$rate24k.' per gram for '.$today->toDateString().'.', $rate24k);
 
         // Gold-rate alerts this rate meets go out now (one message each).
         try {

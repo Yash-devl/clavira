@@ -162,6 +162,9 @@ Route::prefix('api')->group(function () {
 
             Route::get('/gold-rates', [SettingsAdminController::class, 'goldRates']);
             Route::post('/gold-rates', [SettingsAdminController::class, 'storeGoldRate']);
+            Route::get('/gold-feed', [\App\Http\Controllers\Admin\GoldFeedSettingsController::class, 'show']);
+            Route::put('/gold-feed', [\App\Http\Controllers\Admin\GoldFeedSettingsController::class, 'update']);
+            Route::post('/gold-feed/run', [\App\Http\Controllers\Admin\GoldFeedSettingsController::class, 'run'])->middleware('throttle:6,1');
             Route::get('/certificates', [SettingsAdminController::class, 'certificates']);
             Route::post('/certificates', [SettingsAdminController::class, 'storeCertificate']);
             Route::delete('/certificates/{certificate}', [SettingsAdminController::class, 'destroyCertificate']);

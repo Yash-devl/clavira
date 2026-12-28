@@ -39,14 +39,17 @@ Artisan::command('inspire', function () {
 
 // Publish the day's gold rate before the storefront's first Indian visitors.
 //
-// Since Dec 2026 this is a no-op until the IBJA subscription is active: the old
-// goldprice.org source ran ~13% below the Indian benchmark, so automatic fetch
-// is off (config clavira.gold_rate.auto_fetch) and staff enter the rate in
-// Admin → Settings. Set GOLD_RATE_SOURCE_URL + GOLD_RATE_AUTO_FETCH=true on the
-// server to switch the feed on; this job then publishes daily.
+// A no-op until a licensed Indian feed is switched on in Admin → Settings →
+// "Daily gold rate feed" (or GOLD_RATE_SOURCE_URL + GOLD_RATE_AUTO_FETCH in the
+// .env). goldprice.org is refused: it ran ~13% below the Indian benchmark.
+// Vikash, 28 Dec 2026: update the rate every day at 2:00 am IST. The server
+// has no scheduler cron (the 02:30 backup has never run on its own), so the
+// storefront also refreshes on the first visit after 2:00 am IST
+// (GoldRateService::ensureFresh); whichever comes first publishes the day's rate.
 Schedule::call(fn () => Artisan::call('clavira:gold-rate-fetch') === 0)
     ->name('clavira:gold-rate-fetch')
-    ->dailyAt('09:15')
+    ->dailyAt(\App\Support\GoldFeed::RUN_AT)
+    ->timezone(\App\Support\GoldFeed::TIMEZONE)
     ->withoutOverlapping();
 
 // Nightly database backup, in the quiet hours for Indian traffic.
