@@ -8,9 +8,10 @@
 # originals are 2,600 px), or <code>.jpg renders on white, which get cut out.
 # With no codes it does every file in the folder. For each design it saves:
 #   public/images/cad-stage/<code>.jpg   800 px: the category ring, link previews
-#   public/images/cad-card/<code>.webp   800 px: listing cards
-#   public/images/cad-hd/<code>.webp     1600 px: the design page
-#   public/images/cad-zoom/<code>.webp   full size, piece untouched: the close-up zoom
+#   public/images/cad-card/<code>.webp   1200 px: category and shop lists
+#   public/images/cad-hd/<code>.webp     1800 px: the design page
+#   public/images/cad-zoom/<code>.webp   2600 px: the close-up zoom
+# (sizes Vikash chose, 28 Dec). CAD_BACKGROUND=white puts them on white instead.
 #   public/images/cad-hd/<code>-render.webp  1600 px: the original render on white, sharper
 #
 # The piece is cut from the white with rembg, the white that bleeds into its edges
@@ -29,11 +30,14 @@ CENTRE, EDGE = (86, 34, 42), (22, 7, 10)   # the 'wine' backdrop
 # (folder, long side or None for full size, format, quality). Only the size
 # changes between them: the piece itself is never retouched.
 SIZES = (
-    ('cad-stage', 800, 'jpg', 85),   # JPEG copy for the category ring and link previews
-    ('cad-card', 800, 'webp', 85),   # listing cards (~20-70 KB)
-    ('cad-hd', 1600, 'webp', 88),    # design page (~95-245 KB)
-    ('cad-zoom', None, 'webp', 90),  # full original size, loaded only for the close-up
+    ('cad-stage', 800, 'jpg', 85),    # JPEG copy for the category ring and link previews
+    ('cad-card', 1200, 'webp', 85),   # category and shop lists
+    ('cad-hd', 1800, 'webp', 88),     # design page
+    ('cad-zoom', 2600, 'webp', 90),   # close-up zoom, loaded only on tap
 )
+# 'maroon' (the site's stage) or 'white': plain white, keeping the render's own
+# soft floor shadow, as the renders were lit for.
+BACKGROUND = os.environ.get('CAD_BACKGROUND', 'maroon')
 
 
 def backdrop(n):
@@ -165,7 +169,8 @@ def stage(path, session, level=None):
             open_bg = ndimage.binary_dilation(a == 0)
             touching = np.unique(lab[open_bg & semi])
             haze |= np.isin(lab, touching[touching > 0])
-        a = np.where(haze, 0, a)
+        if BACKGROUND != 'white':
+            a = np.where(haze, 0, a)
     else:
         rgb, a = cut(im.convert('RGB'), session)
     ys, xs = np.where(a > 0.1)
@@ -176,8 +181,10 @@ def stage(path, session, level=None):
     edge = max(2, H0 // 400)
     # A piece the render cuts off (a necklace chain running out of frame) must
     # run off our picture too, not stop in a hard line in mid-air.
-    top, bottom = y0 <= edge, y1 >= H0 - edge
-    left, right = x0 <= edge, x1 >= W0 - edge
+    # Judge that on the solid piece, not on a soft shadow reaching the edge.
+    sy, sx = np.where(a > 0.6)
+    top, bottom = sy.min() <= edge, sy.max() + 1 >= H0 - edge
+    left, right = sx.min() <= edge, sx.max() + 1 >= W0 - edge
     rgb, a = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
     rgb, glints = sparkle(rgb, a, level)
     h, w = a.shape
@@ -192,7 +199,8 @@ def stage(path, session, level=None):
     piece = Image.fromarray(np.rint(rgb).clip(0, 255).astype(np.uint8))
     alpha = Image.fromarray(np.rint(a * 255).astype(np.uint8))
     pw, ph = w, h
-    canvas = backdrop(N)
+    white = BACKGROUND == 'white'
+    canvas = np.full((N, N, 3), 255, np.float32) if white else backdrop(N)
     px, py = (N - pw) // 2, int(N * 0.47 - ph / 2)
     if top:
         py = 0
@@ -203,13 +211,14 @@ def stage(path, session, level=None):
     elif right and not left:
         px = N - pw
     py = max(0, min(py, N - ph))
-    # Soft contact shadow under the piece.
+    # Soft contact shadow under the piece (on white the render's own stays).
     sh_img = Image.fromarray(np.zeros((N, N), np.uint8))
     sh_img.paste(alpha.resize((pw, max(1, ph // 8))), (px, py + ph - ph // 16))
     sh = np.asarray(sh_img.filter(ImageFilter.GaussianBlur(N / 70)), np.float32) / 255 * 0.55
-    canvas *= (1 - sh[..., None])
-    # Faint reflection, fading downwards.
-    refl_h = min(ph // 3, N - (py + ph))
+    if not white:
+        canvas *= (1 - sh[..., None])
+    # Faint reflection, fading downwards (maroon only).
+    refl_h = 0 if white else min(ph // 3, N - (py + ph))
     if refl_h > 4:
         r = np.asarray(piece.transpose(Image.FLIP_TOP_BOTTOM), np.float32)[:refl_h]
         ra = np.asarray(alpha.transpose(Image.FLIP_TOP_BOTTOM), np.float32)[:refl_h] / 255

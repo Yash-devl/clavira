@@ -107,8 +107,8 @@ export default function DesignPage() {
                                     src={`/${current[2] || current[1]}`}
                                     data-hd={current[2] ? '' : undefined}
                                     alt={design.name}
-                                    width="1600"
-                                    height="1600"
+                                    width="1800"
+                                    height="1800"
                                     fetchPriority="high"
                                     decoding="async"
                                     className="w-full h-full object-cover"
