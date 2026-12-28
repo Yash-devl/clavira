@@ -2,7 +2,8 @@
 
 _This file is read automatically by Claude Code at the start of every session in this
 repo. It is the single source of truth for how to work on Clavira. Written 2026-08-19
-during handover from the original developer to a new two-person team._
+during handover from the original developer to a new two-person team. Sections 2 and 4–8
+last checked against the code on 2026-12-28 (`main` at pull request #67)._
 
 ---
 
@@ -36,8 +37,10 @@ Developer PC (XAMPP)  →  GitHub (Yash-devl/clavira)  →  Hostinger Cloud (LIV
 - The server runs **no Composer and no npm**. Commit `vendor/` after composer changes
   and commit `public/build/` after `npm run build`. Only `node_modules/` is git-ignored.
 - The server runs **PHP 8.5 with shell functions disabled for artisan**: no
-  `exec`/`shell_exec`/`proc_open`. Anything built on Symfony `Process` (for example
-  `clavira:backup`) cannot run there.
+  `exec`/`shell_exec`/`proc_open`. Anything built on Symfony `Process` cannot run there,
+  including `Schedule::command()` — `routes/console.php` uses `Schedule::call()` instead,
+  and `tests/Feature/ScheduleTest.php` guards it. (`clavira:backup` is plain PHP since
+  pull request #35, so it no longer has this problem.)
 - **Do not add `.htaccess` or `hostinger` at the repo root.** The server already has
   them, and the deploy would fail.
 - **The web root publishes only `/build` and `/images` from `public/`.** Everything else
@@ -99,8 +102,10 @@ Then check **https://clavira.in** straight away. The server's deploy log can't b
 from the repo; if anything looks wrong, tell the developer immediately (the owner holds the
 hosting account).
 
-The December 2026 release (pull requests #2 schema, #3 code) is live, and `dev` contains
-`main`'s history, so a normal pull request from `dev` carries only new work.
+**Start new branches from `main`, not `dev`.** All work since 15 December went straight from
+feature branches into `main`; `dev` has not moved since 14 December and is far behind.
+Two people release to `main`, so `git fetch` and merge `origin/main` into your branch before
+building. If `public/build` conflicts, re-run `npm run build`; never merge it by hand.
 
 ## 5. Running locally
 
@@ -121,7 +126,16 @@ php artisan migrate --seed                     # full schema + ~93-product catal
 php artisan db:seed --class=D2ImageSeeder      # promote curated photography
 php artisan db:seed --class=AdminSeeder --force  # (re)prints owner set-password links
 php artisan clavira:mail-test                  # test the mail pipeline
+php artisan clavira:backup                     # dump the database to storage/backups
+php artisan clavira:price-compare              # CSV: current vs pricing-engine prices
 ```
+
+**A fresh local database does not look like live.** The migration that hides the older
+products runs before the seeder, so locally all ~93 seeded products show next to the CAD
+designs. On live they are hidden (see §8).
+
+`php artisan test` needs an `APP_KEY`; without one nearly every test fails with
+`MissingAppKeyException`. Copy `.env.example` to `.env` and run `php artisan key:generate`.
 
 Local `.env`: `DB_HOST=127.0.0.1`, `DB_DATABASE=clavira`, `DB_USERNAME=root`, empty
 password (default XAMPP). `MAIL_MAILER=log` locally — emails land in
@@ -130,29 +144,65 @@ password (default XAMPP). `MAIL_MAILER=log` locally — emails land in
 ## 6. Codebase map
 
 - `routes/web.php` — all routes (single file; API-ish endpoints included).
+  `routes/console.php` — scheduled jobs.
 - `app/Http/Controllers/` — Catalog, Cart, Checkout, CustomerAuth, Account, Wishlist,
-  Review, Consultation, Enquiry, Newsletter, Certificate (IGI/BIS verification),
-  Repair, Sitemap, Health; `Admin/` subfolder holds the whole admin panel.
+  Review, Consultation, Enquiry, Newsletter, Certificate (IGI/BIS verification), Repair,
+  DesignRequest, RateAlert, Content (offers + journal), Similar (photo search), Delivery,
+  PhotoIngest, Sitemap, Health; `Admin/` subfolder holds the whole admin panel.
 - `app/Models/` — Product / ProductVariant / ProductImage / Category / Collection
   (the "Edits"), Cart / CartItem, Order / OrderItem / Payment / Refund / Invoice,
   User / Address / WishlistItem, Review, Consultation, Enquiry, Certificate,
-  GoldRate / FxRate, NewsletterSubscriber, AdminInvitation, RepairRequest.
-- `resources/js/` — React SPA: `App.jsx`, `pages/`, `components/`, `admin/` (admin
-  UI), `store.jsx` (state), `api.js`, `currency.jsx` (NRI multi-currency display),
-  `consent.jsx` (GA4/Pixel consent gate), `sw-register.js` (PWA).
+  GoldRate / FxRate / RateAlert, DesignRequest, Offer, Post, NewsletterSubscriber,
+  AdminInvitation, RepairRequest.
+- `app/Services/` — PricingService (the pricing engine, switched off), GoldRateService,
+  RateAlertService, FxService, DatabaseDumper (backups), InvoiceService, RazorpayGateway.
+- `app/Support/` — CadDesigns (the made-to-order designs), Ranges (sub-brands), Contact
+  (footer contact details), Seo, Unsubscribe.
+- `config/` — `cad_showcase.php` (hand-picked designs and their 3D models), `clavira.php`
+  (contact, gold rate, pricing, sub-brands), `countries.php` (shipping), `viewer3d.php`
+  and `tryon.php` (which products get a 3D view / try-on).
+- `resources/js/` — React SPA: `App.jsx` (page routes), `pages/`, `components/`, `admin/`
+  (admin UI), `store.jsx` (state), `api.js`, `currency.jsx` (NRI multi-currency display),
+  `policies.js` (policy, FAQ and Help-assistant text), `consent.jsx` (GA4/Pixel consent
+  gate), `sw-register.js` (PWA).
+- `resources/data/` — `cad-catalog.json` (design code → category), `cad-index.json` and
+  `similar-index.json` (photo-search fingerprints).
 - `public/images/` — catalog + uploaded imagery (the SOURCE; served on prod via an
   `images` symlink so admin uploads appear instantly).
+- `scripts/` — `cad-stage.py` (CAD design pictures), `piece-stage.py` (product photos),
+  `generate-guides.py` (jewellery guide data from the owners' workbook).
 - `deploy/` — `hostinger-setup.sh` (one-time, DESTRUCTIVE — see rule 5),
-  `hostinger-deploy.sh` (the OLD server's cron script, no longer used), `set-domain.sh` (safe domain switch).
+  `hostinger-deploy.sh` (the OLD server's cron script, no longer used), `set-domain.sh`
+  (safe domain switch), `n8n/` (photo ingest, and `stl-to-glb.mjs` for CAD → 3D).
 - `docs/` — see index below.
 
-Key behaviors already built: Angara-style product configurator (metal/purity/diamond
-type/size → 1,296 variants), live gold-rate ticker (auto-fetched), GST for India +
-zero-rated exports with duties note, 7-market indicative currency display (charging
-stays INR), moderated reviews, consultation booking, wishlist with guest→login merge,
-invite-only admin (@winquestonline.com only, owner allowlist, optional secret-URL
-gate via `ADMIN_GATE_KEY`), nightly `clavira:backup` with 14-day retention,
-`/api/health` for uptime pingers, installable PWA, JSON-LD SEO.
+**How the CAD designs work.** The storefront's main catalogue is 1,631 supplier CAD
+designs (rings, earrings, pendants, bracelets, necklaces), each with a page at
+`/design/{CODE}`. They are **not database products**: no price, no stock, no cart. A
+shopper asks for a quote ("Get this made"). `app/Support/CadDesigns.php` lists every code
+in `cad-catalog.json` that has a `public/images/cad-stage/{CODE}.jpg`. Each picture has
+four sizes, made by `scripts/cad-stage.py`:
+
+| Folder in `public/images/` | Size | Used for |
+|---|---|---|
+| `cad-stage/` | 600 px JPG | category ring, link previews (required: no file, no listing) |
+| `cad-card/` | 1200 px WebP | category and shop lists |
+| `cad-hd/` | 1800 px WebP | design page |
+| `cad-zoom/` | 2600 px WebP | close-up, loaded only on tap |
+
+The three WebP sizes are optional and are used only where the file exists. Vikash's
+instruction is that the jewellery itself is never retouched, only the background.
+
+Also built: Angara-style product configurator (metal/purity/diamond type/size),
+product and design search with filters, search with a photo (runs in the shopper's
+browser), 3D view for 39 designs, six named sub-brands plus Clavira itself, old-gold
+exchange calculator, gold-rate alerts, custom design / makeover / repair requests, offers,
+journal, help assistant (answers from `policies.js` only), signed unsubscribe links, GST
+for India + zero-rated exports with duties note, 7-market indicative currency display
+(charging stays INR), moderated reviews, consultation booking, wishlist with guest→login
+merge, invite-only admin (@winquestonline.com only, owner allowlist, optional secret-URL
+gate via `ADMIN_GATE_KEY`), admin CSV product upload, `/api/health` for uptime pingers,
+installable PWA, JSON-LD SEO.
 
 ## 7. Documentation index (`docs/`)
 
@@ -162,67 +212,109 @@ in whole or in part. Read those as history and take §8 of this file as current.
 | File | What it holds |
 |---|---|
 | `LOCALHOST-SETUP.md` | New-PC setup, step by step with screenshot checkpoints. Current — and its "repoint your remote off `marketing-ankan`" step is about **your clone**, which is still right. |
-| `HANDOVER-NEW-TEAM.md` | The Aug 2026 handover: system overview and boss checklist. ⚠️ **Stale (24 Aug).** Part A2's "live is running pre-upgrade code" and Part C's server repoint both describe the decommissioned server — ignore them, see §8. |
+| `HANDOVER-NEW-TEAM.md` | The Aug 2026 handover: system overview and boss checklist. ⚠️ **Partly stale.** Part A2's "live is running pre-upgrade code" and Part C's server repoint both describe the decommissioned server, and it says backups cannot work, which pull request #35 changed. Its 14 Dec notes on the cron, demo-order audit and gold rate are still useful background. `dev` has a longer runbook version that never reached `main`. |
 | `ADMIN-ACCESS-AND-DEPLOY.md` | Admin panel access, owner sign-in, invites, security features, production `.env` reference — all still accurate. ⚠️ Its **deploy (§6) and cron (§8) sections are stale (5 Aug)**: they describe `deploy/hostinger-deploy.sh` on the old server. How deploys work now is §2 above. |
 | `ROADMAP.md` | Phase status and what's blocked on whom. ⚠️ **Stale (5 Aug):** predates try-on shipping and the December release, and its test count (39/169) is long overdue. |
 | `BUILD-LOG.md` | History of completed work. ⚠️ **Stale (15 Jul):** nothing since is recorded. |
+| `cad/` | CSV indexes of the supplier CAD files (which code came from which file) |
+| `Jewellery_Master_Classification.xlsx` | Owners' master workbook: product codes and the jewellery guide data |
 | `CREDENTIALS.local.md` | **Git-ignored; NOT in the repo.** Owner credentials — must be handed over privately |
 | `TRYON-MODELS.md` | 3D try-on asset notes (the CAD-to-GLB pipeline and the converted ring lot) |
 
-## 8. Current state & pending work (as of 2026-12-14)
+## 8. Current state & pending work (as of 2026-12-28)
 
-**Done:** phases 1–9, 11, 12 (SEO/PWA/analytics), 13 (NRI), 14 except cross-browser QA,
-15 (live deploy), 16 monitoring (`/api/health`, automated gold-rate fetch),
-17 (GST invoice PDF); admin hardening; accessibility AA pass; virtual try-on;
-repair requests. The test suite is **54 tests / 245 assertions** on sqlite `:memory:`
-— `php artisan test` (never `config:cache` first).
+`main` is at pull request #67. The test suite is **156 tests**, all passing, on sqlite
+`:memory:` — `php artisan test` (never `config:cache` first).
 
-**The December 2026 release is out.** Four pull requests merged on 2026-12-14: #2
-(database schema) and #3 (the code) split the release so the schema landed first,
-then #4 fixed try-on on live by serving the public files the Cloud web root does not
-publish (see §2), and #5 turned off Navratna's try-on, which was showing a ring the
-customer could not buy. `dev` and `main` are level.
+**Seen on the live site, 2026-12-28 08:14 UTC** (public pages only): the CAD designs and
+#67's new pictures are live; one product is active; the newest backup is from 25 December
+(37 tables, complete); the gold rate shown is still an old goldprice.org figure dated
+22 December; no phone, WhatsApp or email is set.
 
-**The server-remote handover task is DONE — do not re-open it.** Earlier versions of
-this section told you to repoint the live server's git remote away from the abandoned
-`marketing-ankan` account before anything else. The move to Hostinger Cloud on
-2026-11-22 replaced that server outright, and the December release proves the current
-pipeline works end to end: `Yash-devl/clavira` → `main` → the Cloud cron. `Part C` of
-`docs/HANDOVER-NEW-TEAM.md` describes the old server and no longer applies.
+**What changed since the 14 December release (pull requests #7–#67)**
+- **The shop now shows CAD designs instead of the older products** (#57–#59). Migration
+  `2026_12_25_000001` switched off every product except the Oval Lab Grown Ring (CAD
+  design SR-61). Nothing was deleted: `down()` restores them, or switch single products
+  back on in Admin > Products.
+- Maroon/navy redesign, category rings, new header and footer, phone layout fixes.
+- Website plan: `/shop`, search, new arrivals, bridal, men, offers, journal, gold-rate
+  alerts, design and makeover requests, CSV product upload, search with a photo.
+- Sub-brands: Noorvira, Hemvira, Taravira, Rajvira, Navira, Powermark. Admin > Settings >
+  Brand ranges shows or hides each one.
+- Backups rewritten in plain PHP (#35), so they no longer need a shell.
+
+**In progress**
+- **Remaking the design pictures from the supplier's large originals: 20 of 1,631 done**
+  (#67), in batches as Vikash copies the originals over. To avoid clashes, check with the
+  other developer before changing `scripts/cad-stage.py`, `CadDesigns.php`,
+  `public/images/cad-*`, `DesignPage.jsx`, `DesignCard.jsx`, `CategoryPage.jsx` or
+  `CategoryShowcase.jsx`.
+- The first 20 designs' WebP files add about 8 MB. At that rate the full set adds roughly
+  650 MB to git, and so to every clone and the server. Agree a plan before it all goes in.
+- Pull request #28 (draft): Vikash's Jewelry Services photos. It conflicts with `main` and
+  targets products that may now be hidden. Ask whether it is still wanted before reviving it.
+
+**Decisions already made — don't undo them without asking**
+(Reasons are in the pull requests and code comments, usually marked "Vikash, <date>".)
+- **Gold rate is entered by staff** in Admin > Settings. Automatic fetch is off and
+  goldprice.org must never be used: it ran about 13% below the Indian benchmark (IBJA).
+  The manual path has no sanity check, so a typo publishes instantly.
+- **The pricing engine is off** (`PRICING_ENGINE=false`) until the owners compare prices
+  and approve it.
+- No cancellation once paid. No cash on delivery; full payment in advance.
+- Shipping is by BVC at BVC's rates. No charge is made at checkout until `SHIPPING_<CODE>`
+  is set in the server `.env`.
+- Customer email, phone and WhatsApp stay hidden until real ones are entered in
+  Admin > Settings > Contact details.
+- No Corporate Gifting page.
+- A product gets a 3D view or try-on only if the model is that exact piece.
+
+**Easy to trip over**
+- `/api/health` returns 503 when there are no active products. With the older products
+  hidden, the Oval Lab Grown Ring is the only active one: switching it off would make the
+  site report itself as down.
+- The products set up for try-on in `config/tryon.php` are among the hidden ones, so
+  try-on does not appear until one is switched back on.
+- The comments in `routes/console.php` saying `clavira:backup` cannot work on live are
+  older than #35.
+- A migration that changes live data can take its own backup first and stop if that fails.
+  `2026_12_25_000001` is the pattern to copy. This is an extra safety net and does not
+  replace rule 7.
 
 **Open — blocked on the owners (not on you):**
 - Phase 10 payments go-live: live Razorpay keys in the server `.env`, webhook secret
   in the Razorpay dashboard, then `RAZORPAY_ENABLED=true` and real payment tests.
-  Until then the site cannot take money — everything else about checkout is built.
+  Until then the site cannot take money.
 - `SELLER_GSTIN` and the other `SELLER_*` vars in the server `.env`. Until they are
   set every tax invoice prints watermarked **PROVISIONAL**, so this wants doing in the
   same pass as the Razorpay keys, before the first real order.
-- SMTP mailbox password in the server `.env`. Order confirmations, admin invites and
-  login alerts are built and will silently not send until it is there.
-- Phase 7: real product photography, final prices/SKUs, legal review of policy copy.
-- International shipping figures in `config/countries.php` are placeholders pending
-  courier quotes.
+- SMTP mailbox password in the server `.env`. Order confirmations, admin invites, login
+  alerts, rate alerts and offers are built and will not send until it is there.
+- **Today's gold rate.** Nobody has entered one since automatic fetch was turned off, so
+  live still shows goldprice.org's figure from 22 December. Admin > Settings.
+- Real contact details, company details and social links (Admin > Settings).
+- Diamond rate chart and product weights, before the pricing engine can be approved.
+- BVC's pincode list (CSV, Admin > Settings) and shipping charges.
+- IBJA rate subscription, if the gold rate is to update by itself.
+- Final prices/SKUs, real product photography, legal review of policy copy.
 
 **Open — ours:**
-- **Nightly database backups do not run on live.** `clavira:backup` dumps via
-  `mysqldump` through Symfony `Process`, and this server disables `exec`/`shell_exec`/
-  `proc_open` for artisan (§2), so the scheduled job cannot work there — phase 16
-  shipped its monitoring half only. Meanwhile every deploy runs `migrate --force`
-  against the live database, so rule 7's "the owner takes a backup first" is currently
-  the only safety net, and it is manual. Fixing it means a PHP-only dump (PDO, no
-  shelling out) or leaning on hPanel's own backups instead.
+- **The scheduler cron.** Scheduled jobs (nightly backup, rate alerts, currency rates) run
+  only if hPanel runs `php artisan schedule:run` every minute. It does not appear to be
+  running: on 28 December the newest live backup was three days old, taken by a migration.
+  So there are **no nightly backups** until this is added. The backup itself works on live.
+- `php artisan clavira:demo-audit` (read-only) had not been run on live as of 14 December.
+  It counts leftover demo orders. What to do about any is the owners' decision.
 - Cross-browser QA, Safari/iOS in particular. The last unticked item in phase 14.
-- `docs/ROADMAP.md` (29 Jul), `docs/BUILD-LOG.md` (15 Jul) and
-  `docs/HANDOVER-NEW-TEAM.md` (24 Aug) all predate the Cloud move and the December
-  release. Treat this section as the current picture and those three as history until
-  someone refreshes them.
+- Refresh `docs/ROADMAP.md`, `docs/BUILD-LOG.md` and `docs/HANDOVER-NEW-TEAM.md`. Treat
+  this section as the current picture until then.
 - Obtain `docs/CREDENTIALS.local.md` and hPanel access from the boss if you do not
   have them.
 
-**What no session can check from here:** the live server, its `.env` and its deploy
-log are all outside this repo, and the owners hold the hosting account. Anything about
-what is actually running on clavira.in has to come from opening the site or from
-whoever holds hPanel — never assume it from the repo.
+**The repo cannot tell you what is running on live.** This section describes the code on
+`main`. The server, its `.env` and its deploy log are outside the repo, and the owners hold
+the hosting account. Confirm live facts by opening https://clavira.in or
+https://clavira.in/api/health (which reports the newest backup), or with whoever holds hPanel.
 
 ## 9. Working with this team (beginner protocol)
 
