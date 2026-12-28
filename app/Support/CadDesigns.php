@@ -194,6 +194,12 @@ class CadDesigns
             'image' => "images/cad-stage/{$code}.jpg",
             // The supplier's own render, shown as the second picture on the design page.
             'image_alt' => is_file(public_path("images/cad/{$code}.jpg")) ? "images/cad/{$code}.jpg" : null,
+            // 1600 px versions made from the supplier's large originals (scripts/cad-stage.py),
+            // for the design page and its close-up zoom; null until a design has them.
+            'image_hd' => is_file(public_path("images/cad-hd/{$code}.webp")) ? "images/cad-hd/{$code}.webp" : null,
+            'image_card' => is_file(public_path("images/cad-card/{$code}.webp")) ? "images/cad-card/{$code}.webp" : null,
+            'image_zoom' => is_file(public_path("images/cad-zoom/{$code}.webp")) ? "images/cad-zoom/{$code}.webp" : null,
+            'image_alt_hd' => is_file(public_path("images/cad-hd/{$code}-render.webp")) ? "images/cad-hd/{$code}-render.webp" : null,
             'model' => $hasModel ? $model + ['metal' => 'yellow'] : null,
             'price' => null,
             'on_request' => true,

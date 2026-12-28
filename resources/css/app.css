@@ -188,8 +188,17 @@ body {
 /* Tone the renders down so white metal and diamonds don't glare on the dark
    stage; no contrast boost, which pushes the stones to flat white. */
 .live-light img { filter: brightness(0.84) saturate(1.04); }
+/* Pictures remade from the large originals (scripts/cad-stage.py) are toned
+   already: show them exactly as made. */
+.live-light img[data-hd], .live-light img[src*="/images/cad-"] { filter: none; }
 
 .img-zoom { overflow: hidden; }
+/* Design page close-up (DesignPage.jsx): a click or tap magnifies the
+   picture 2.5x around the pointer; moving looks around. */
+.piece-closeup { cursor: zoom-in; }
+.piece-closeup.is-zoomed { cursor: zoom-out; touch-action: none; }
+.piece-closeup.is-zoomed img { transform: scale(2.5) !important; transition: transform 0.3s ease, transform-origin 0.08s linear; }
+.piece-closeup.is-zoomed::before { opacity: 0; }
 .img-zoom img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (hover: hover) and (pointer: fine) {
     .img-zoom:hover img { transform: scale(1.06); }
