@@ -64,8 +64,8 @@ export default function Settings() {
                     </p>
                 )}
                 <p className="text-xs text-charcoal/60 mb-4 leading-relaxed">
-                    Automatic fetching is off until the IBJA subscription is active. Enter the day&rsquo;s IBJA rate per gram
-                    here; customers see it with the date below. On weekends and holidays the last rate stays, with its date.
+                    Enter the day&rsquo;s IBJA rate per gram here; customers see it with its date straight away. A rate entered
+                    here is never overwritten by the daily feed on the same day. On weekends and holidays the last rate stays, with its date.
                 </p>
                 <form onSubmit={saveRate} className="grid grid-cols-2 md:grid-cols-7 gap-3 items-end">
                     <Field label="Rate date"><input required type="date" max={today} value={rateDate} onChange={(e) => setRateDate(e.target.value)} className={inputCls} /></Field>
@@ -78,6 +78,8 @@ export default function Settings() {
                 </form>
                 {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
             </Card>
+
+            <GoldFeedSettings onPublished={loadRates} />
 
             <Card title="Certificates (Verify Report)">
                 <form onSubmit={addCert} className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end mb-5">
@@ -306,6 +308,74 @@ function RangeVisibility() {
                 ))}
             </ul>
             {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
+        </Card>
+    );
+}
+
+function GoldFeedSettings({ onPublished }) {
+    const [feed, setFeed] = useState(null);
+    const [form, setForm] = useState({ enabled: false, url: '', api_key: '' });
+    const [msg, setMsg] = useState('');
+    const [err, setErr] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    const apply = (data) => { setFeed(data); setForm({ enabled: data.enabled, url: data.url || '', api_key: '' }); };
+    useEffect(() => { api.get('/admin/gold-feed').then(({ data }) => apply(data)); }, []);
+
+    const save = async (e, extra = {}) => {
+        e?.preventDefault();
+        setMsg(''); setErr('');
+        try {
+            const { data } = await api.put('/admin/gold-feed', { ...form, api_key: form.api_key || null, ...extra });
+            apply(data);
+            setMsg('Saved.');
+        } catch (x) {
+            setErr(Object.values(x.response?.data?.errors ?? {}).flat()[0] ?? 'Could not save.');
+        }
+    };
+
+    const runNow = async () => {
+        setMsg(''); setErr(''); setBusy(true);
+        try {
+            const { data } = await api.post('/admin/gold-feed/run');
+            apply(data);
+            if (data.published) onPublished?.();
+        } catch (x) {
+            setErr(x.response?.data?.message ?? 'Could not fetch.');
+        } finally { setBusy(false); }
+    };
+
+    if (!feed) return null;
+    const last = feed.last_attempt;
+    const tone = { published: 'text-emerald-700', rejected: 'text-maroon', failed: 'text-maroon' }[last?.outcome] ?? 'text-charcoal/70';
+
+    return (
+        <Card title="Daily gold rate feed">
+            <p className="text-sm text-charcoal/70 mb-4 leading-relaxed">
+                When on, the site fetches the day&rsquo;s rate every day at {feed.run_at} (or on the first visit after that), and keeps
+                the last good rate if the feed fails or is closed. A rate more than 20% a day away from the last one is refused and shown
+                below. Use a licensed Indian (IBJA) feed only; goldprice.org is blocked.
+            </p>
+            <form onSubmit={save} className="grid gap-3 md:grid-cols-[auto_1fr_1fr_auto] items-end">
+                <label className="flex items-center gap-2 text-sm pb-2.5">
+                    <input type="checkbox" checked={form.enabled} onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))} /> Update daily
+                </label>
+                <Field label="Feed address (https)"><input type="url" value={form.url} placeholder="https://api.metals.dev/v1/metal/authority?authority=ibja&currency=INR&unit=g" onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} className={inputCls} /></Field>
+                <Field label={feed.has_key ? 'API key (saved; type to replace)' : 'API key'}><input type="password" autoComplete="off" value={form.api_key} onChange={(e) => setForm((f) => ({ ...f, api_key: e.target.value }))} className={inputCls} /></Field>
+                <button type="submit" className="btn-gold !py-2.5">Save</button>
+            </form>
+            <div className="flex flex-wrap items-center gap-3 mt-4 text-sm">
+                <span>Status: <strong>{feed.active ? 'On' : 'Off'}</strong></span>
+                <button type="button" onClick={runNow} disabled={!feed.active || busy} className="btn-outline !py-1.5 !px-3 disabled:opacity-40">{busy ? 'Fetching…' : 'Fetch now'}</button>
+                {feed.has_key && <button type="button" onClick={(e) => save(e, { clear_key: true })} className="text-maroon/70 hover:text-maroon text-xs">Remove saved key</button>}
+            </div>
+            {last && (
+                <p className={`text-sm mt-3 ${tone}`}>
+                    Last attempt {new Date(last.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST: {last.detail}
+                </p>
+            )}
+            {msg && <p className="text-sm text-gold-ink mt-3">{msg}</p>}
+            {err && <p className="text-sm text-maroon mt-3">{err}</p>}
         </Card>
     );
 }

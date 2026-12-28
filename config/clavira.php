@@ -36,6 +36,10 @@ return [
         // page. Blank means nothing is fetched even if auto_fetch is on.
         'source_url' => env('GOLD_RATE_SOURCE_URL', ''),
 
+        // Key for the feed, if it needs one (added as api_key=… or in place of
+        // {key} in the URL). Admin > Settings can store one instead.
+        'api_key' => env('GOLD_RATE_API_KEY', ''),
+
         // Label written to gold_rates.source so a fetched row is distinguishable
         // from a staff-entered one ("manual").
         'source' => env('GOLD_RATE_SOURCE', 'ibja'),

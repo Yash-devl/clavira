@@ -6,11 +6,18 @@ use App\Models\GoldRate;
 use App\Services\GoldRateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class GoldRateFreshnessTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local'); // the feed records its last attempt in storage
+    }
 
     private function seedRate(array $overrides = []): GoldRate
     {
