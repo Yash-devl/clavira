@@ -16,6 +16,11 @@ import { motion, useReducedMotion } from 'framer-motion';
  * does not start on its own.
  */
 
+// Browsers paint a turning card once, at its own size, then stretch that picture to
+// the size it has on screen. The front card is a third larger than its box, so the
+// pieces looked soft. Paint the ring twice as large and show it at half size.
+const PAINT = 2;
+
 const SPIN_SECONDS = 70; // one full turn; the ring is header-wide, so slow
 
 function useCardWidth() {
@@ -169,11 +174,11 @@ export function ShowcaseRing({ images }) {
                     transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
                     style={{ transformStyle: 'preserve-3d' }}
                 >
+                    <div style={{ width: cardW, height: cardH, transformStyle: 'preserve-3d' }}>
+                    <div style={{ width: cardW * PAINT, height: cardH * PAINT, transform: `scale3d(${1 / PAINT}, ${1 / PAINT}, ${1 / PAINT})`, transformOrigin: '0 0', transformStyle: 'preserve-3d' }}>
                     <div
-                        className="relative"
+                        className="relative w-full h-full"
                         style={{
-                            width: cardW,
-                            height: cardH,
                             transformStyle: 'preserve-3d',
                             animation: spinning ? `showcase-spin ${SPIN_SECONDS}s linear infinite` : 'none',
                             animationPlayState: paused ? 'paused' : 'running',
@@ -182,12 +187,14 @@ export function ShowcaseRing({ images }) {
                         {cards.map((src, i) => (
                             <div
                                 key={i}
-                                className="showcase-card live-light absolute inset-0 border border-gold/40 stage-bg shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
-                                style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius}px)`, '--glint-delay': `${(i * 0.45).toFixed(2)}s` }}
+                                className="showcase-card live-light absolute inset-0 border-2 border-gold/40 stage-bg shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
+                                style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius * PAINT}px)`, '--glint-delay': `${(i * 0.45).toFixed(2)}s` }}
                             >
                                 <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
                             </div>
                         ))}
+                    </div>
+                    </div>
                     </div>
                 </motion.div>
             </div>

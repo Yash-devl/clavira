@@ -169,7 +169,8 @@ password (default XAMPP). `MAIL_MAILER=log` locally — emails land in
   `similar-index.json` (photo-search fingerprints).
 - `public/images/` — catalog + uploaded imagery (the SOURCE; served on prod via an
   `images` symlink so admin uploads appear instantly).
-- `scripts/` — `cad-stage.py` (CAD design pictures), `piece-stage.py` (product photos),
+- `scripts/` — `cad-stage.py` (CAD design pictures), `showcase-cards.py` (category carousel
+  cards, made from the `cad-zoom` pictures), `piece-stage.py` (product photos),
   `generate-guides.py` (jewellery guide data from the owners' workbook).
 - `deploy/` — `hostinger-setup.sh` (one-time, DESTRUCTIVE — see rule 5),
   `hostinger-deploy.sh` (the OLD server's cron script, no longer used), `set-domain.sh`
