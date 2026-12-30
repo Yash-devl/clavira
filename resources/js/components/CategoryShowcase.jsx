@@ -100,7 +100,7 @@ export function ShowcaseRingSpace() {
     return <div aria-hidden="true" style={{ height: ringHeight(useCardWidth()) }} />;
 }
 
-export function ShowcaseRing({ images }) {
+export function ShowcaseRing({ images, big = [] }) {
     const reduceMotion = useReducedMotion();
     const [paused, setPaused] = useState(false);
     const cardW = useCardWidth();
@@ -125,6 +125,27 @@ export function ShowcaseRing({ images }) {
         })).then(done);
         return () => { live = false; clearTimeout(timer); };
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Once the ring is turning, swap in the large cards (up to 2000x2600) one at a
+    // time. Phones keep the first ones: they already have more pixels than the
+    // screen can show. So does anyone who asked their browser to save data.
+    const [sharp, setSharp] = useState({});
+    const large = cardW >= 160;
+    useEffect(() => {
+        let live = true;
+        setSharp({});
+        if (!ready || !large || navigator.connection?.saveData) return undefined;
+        (async () => {
+            for (let i = 0; i < images.length && live; i++) {
+                if (!big[i]) continue;
+                const img = new Image();
+                img.src = `/${big[i]}`;
+                const ok = await img.decode().then(() => true, () => false);
+                if (ok && live) setSharp((s) => ({ ...s, [images[i]]: big[i] }));
+            }
+        })();
+        return () => { live = false; };
+    }, [key, ready, large]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // The ring is as wide as the header: its front half reaches from the left
     // edge to the right edge. Measure the stage, size the ring to it, then put
@@ -190,7 +211,7 @@ export function ShowcaseRing({ images }) {
                                 className="showcase-card live-light absolute inset-0 border-2 border-gold/40 stage-bg shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
                                 style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${radius * PAINT}px)`, '--glint-delay': `${(i * 0.45).toFixed(2)}s` }}
                             >
-                                <img src={`/${src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
+                                <img src={`/${sharp[src] ?? src}`} alt="" loading="eager" decoding="async" className="w-full h-full object-cover" />
                             </div>
                         ))}
                     </div>

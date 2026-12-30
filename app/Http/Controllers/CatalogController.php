@@ -112,8 +112,10 @@ class CatalogController extends Controller
             'showcase' => [
                 'video' => $this->showcaseVideo($category->slug),
                 // Curated cards only while the category has something to buy or order.
-                'images' => ($hasDesigns || $pieces->isNotEmpty() ? $this->curatedShowcase($category->slug) : [])
+                'images' => $ring = ($hasDesigns || $pieces->isNotEmpty() ? $this->curatedShowcase($category->slug) : [])
                     ?: $this->showcaseImages($pieces),
+                // The same cards at up to 2000x2600, for larger screens; null where there is none.
+                'images_big' => array_map($this->bigShowcaseCard(...), $ring),
             ],
             'designs' => $designFilter ? \App\Support\CadDesigns::paginate([], 1) : \App\Support\CadDesigns::page($category->slug, (int) $request->query('page', 1)),
             'products' => $query->paginate(24)->through(fn ($p) => $this->card($p)),
@@ -405,6 +407,14 @@ class CatalogController extends Controller
         $paths = array_map(fn (string $f) => "images/showcase/categories/{$slug}/".basename($f), array_slice($files, 0, 10));
 
         return count($paths) >= 3 ? $paths : [];
+    }
+
+    /** The large version of a ring card (scripts/showcase-cards.py), when it has one. */
+    private function bigShowcaseCard(string $path): ?string
+    {
+        $big = preg_replace(['#/categories/#', '#\.jpg$#'], ['/categories-big/', '.webp'], $path);
+
+        return $big !== $path && str_contains($big, '/categories-big/') && is_file(public_path($big)) ? $big : null;
     }
 
     /**

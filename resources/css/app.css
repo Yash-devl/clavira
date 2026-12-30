@@ -190,7 +190,7 @@ body {
 .live-light img { filter: brightness(0.84) saturate(1.04); }
 /* Pictures remade from the large originals (scripts/cad-stage.py, and the ring's
    -hd cards from scripts/showcase-cards.py) are toned already: show them as made. */
-.live-light img[data-hd], .live-light img[src*="/images/cad-"], .live-light img[src*="/images/showcase/categories/"][src$="-hd.jpg"] { filter: none; }
+.live-light img[data-hd], .live-light img[src*="/images/cad-"], .live-light img[src*="/images/showcase/categories"][src*="-hd."] { filter: none; }
 
 .img-zoom { overflow: hidden; }
 /* Design page close-up (DesignPage.jsx): a click or tap magnifies the

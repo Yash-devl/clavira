@@ -129,4 +129,17 @@ class CategoryShowcaseTest extends TestCase
         $this->getJson('/api/categories/showcase-test')->assertOk()
             ->assertJsonPath('showcase.video.poster', self::VIDEOS.'/showcase-test.jpg');
     }
+
+    public function test_ring_cards_come_with_their_large_versions(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $showcase = $this->getJson('/api/categories/rings')->assertOk()->json('showcase');
+
+        $this->assertCount(count($showcase['images']), $showcase['images_big']);
+        $this->assertNotEmpty(array_filter($showcase['images_big']));
+        foreach (array_filter($showcase['images_big']) as $i => $big) {
+            $this->assertFileExists(public_path($big));
+            $this->assertSame(pathinfo($showcase['images'][$i], PATHINFO_FILENAME), pathinfo($big, PATHINFO_FILENAME));
+        }
+    }
 }

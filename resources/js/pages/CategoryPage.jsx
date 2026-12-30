@@ -99,7 +99,7 @@ export default function CategoryPage() {
                     )}
                     {showcase.images?.length > 0 && (
                         <div className="relative mt-6 md:mt-8">
-                            <ShowcaseRing images={showcase.images} />
+                            <ShowcaseRing images={showcase.images} big={showcase.images_big} />
                         </div>
                     )}
                 </section>
